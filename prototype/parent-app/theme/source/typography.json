@@ -1,0 +1,25 @@
+{
+  "font": {
+    "family": "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif",
+    "mono": "'JetBrains Mono', ui-monospace, monospace"
+  },
+  "text": {
+    "xs": "12px",
+    "sm": "13px",
+    "md": "15px",
+    "lg": "16px",
+    "xl": "18px",
+    "2xl": "22px",
+    "3xl": "28px"
+  },
+  "weight": {
+    "medium": 500,
+    "semibold": 600,
+    "bold": 700,
+    "heavy": 800
+  },
+  "leading": {
+    "tight": 1.25,
+    "normal": 1.45
+  }
+}

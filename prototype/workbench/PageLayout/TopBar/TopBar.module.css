@@ -1,0 +1,21 @@
+.bar { flex: none; min-height: 60px; height: auto; display: flex; align-items: center; gap: 14px; padding: 8px 16px; background: var(--wb-bg-2); border-bottom: 1px solid var(--wb-line); overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
+.brand { display: flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--wb-text); font-weight: 800; font-size: 16px; cursor: pointer; flex: none; }
+.tile { width: 34px; height: 34px; border-radius: 9px; background: #fff; display: grid; place-items: center; }
+.domains { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--wb-panel); border: 1px solid var(--wb-line); flex: none; }
+.dom { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--wb-text-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.dom:hover { color: var(--wb-text); }
+.on { background: var(--acc); color: #0B1220; font-weight: 800; }
+.on:hover { color: #0B1220; }
+.title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; flex: none; }
+.sid { padding: 3px 8px; border-radius: 6px; background: var(--acc); color: #0B1220; font: 700 12px var(--wb-mono); }
+.group { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
+.frame, .role { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--wb-text-2); }
+.sel { height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--wb-line); background: var(--wb-panel); color: var(--wb-text); font: 600 14px var(--wb-font); cursor: pointer; }
+.zoom, .flow { display: flex; border: 1px solid var(--wb-line); border-radius: 8px; overflow: hidden; }
+.zoom button, .flow button { height: 32px; min-width: 36px; border: 0; background: var(--wb-panel); color: var(--wb-text-2); font: 700 13px var(--wb-mono); cursor: pointer; display: grid; place-items: center; }
+.zoom button + button, .flow button + button { border-left: 1px solid var(--wb-line); }
+.zon { background: var(--wb-panel-2) !important; color: var(--wb-text) !important; }
+.flow button:disabled { opacity: 0.35; cursor: default; }
+.ver { font: 600 13px var(--wb-mono); color: var(--wb-text-2); }
+.reset { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(242,109,109,0.55); background: transparent; color: var(--wb-danger); font-weight: 700; font-size: 14px; cursor: pointer; }
+.icon { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--wb-line); background: var(--wb-panel); color: var(--wb-text); font-weight: 700; font-size: 14px; cursor: pointer; }

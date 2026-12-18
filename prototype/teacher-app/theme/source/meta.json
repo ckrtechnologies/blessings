@@ -1,0 +1,13 @@
+{
+  "project": "Blessings",
+  "domain": "teacher-app",
+  "look": "branded",
+  "intakeVersion": "Intake v1.0 (draft)",
+  "tokensVersion": "Tokens v1.0",
+  "updatedAt": "2026-11-30",
+  "decidedBy": {
+    "primary": "ckr (draft)",
+    "spacing": "ckr",
+    "font": "ckr"
+  }
+}

@@ -1,0 +1,35 @@
+.page { min-height: 100%; background: radial-gradient(circle at 1px 1px, #1A2540 1px, transparent 0) 0 0/22px 22px, var(--wb-bg); padding-bottom: 32px; }
+.head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 28px; background: var(--wb-bg-2); border-bottom: 1px solid var(--wb-line); flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand b { display: block; font-size: 17px; font-weight: 800; letter-spacing: 0.06em; }
+.brand small { font-size: 12px; font-weight: 700; color: var(--wb-text-3); letter-spacing: 0.1em; }
+.tile { width: 44px; height: 44px; border-radius: 12px; background: #fff; display: grid; place-items: center; }
+.right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.user { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--wb-panel); border: 1px solid var(--wb-line); font: 600 14px var(--wb-mono); color: var(--wb-text-2); }
+.user i { width: 8px; height: 8px; border-radius: 50%; background: var(--wb-ok); }
+.out, .sign { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--wb-line); background: var(--wb-panel); color: var(--wb-text); font-weight: 700; font-size: 14px; cursor: pointer; }
+.out { color: var(--wb-danger); border-color: rgba(242,109,109,0.5); }
+.hero { text-align: center; padding: 48px 20px 28px; max-width: 900px; margin: 0 auto; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: rgba(46,196,182,0.1); border: 1px solid rgba(46,196,182,0.35); color: var(--wb-accent-teal); font-size: 12px; font-weight: 800; letter-spacing: 0.08em; }
+.hero h1 { font-size: 36px; font-weight: 800; margin: 18px 0 10px; letter-spacing: -0.02em; }
+.hero p { color: var(--wb-text-2); font-size: 16px; font-weight: 500; margin: 0; }
+.legend { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; margin-top: 18px; font-size: 14px; font-weight: 600; color: var(--wb-text-2); }
+.legend span { display: flex; align-items: center; gap: 8px; }
+.ok { color: var(--wb-ok); } .lock { color: var(--wb-accent-violet); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 318px)); justify-content: center; gap: 22px; padding: 0 24px; }
+.card { background: var(--wb-panel); border: 1px solid var(--wb-line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+.band { height: 92px; background: var(--acc); display: flex; align-items: flex-start; justify-content: space-between; padding: 18px; }
+.ic { width: 56px; height: 56px; border-radius: 14px; background: rgba(255,255,255,0.92); color: #16263F; display: grid; place-items: center; }
+.count { padding: 6px 12px; border-radius: 999px; background: rgba(11,18,32,0.55); color: #fff; font: 700 12px var(--wb-mono); }
+.cbody { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.range { font: 700 12px var(--wb-mono); color: var(--wb-text-3); }
+.cat { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--acc); }
+.cbody h2 { margin: 2px 0; font-size: 21px; font-weight: 800; }
+.cbody p { margin: 0 0 6px; color: var(--wb-text-2); font-size: 15px; font-weight: 500; line-height: 1.45; }
+.kc { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: var(--wb-text-3); text-transform: uppercase; }
+.cbody ul { list-style: none; padding: 0; margin: 2px 0 14px; display: flex; flex-direction: column; gap: 6px; }
+.cbody li { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--wb-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cbody li svg { color: var(--acc); flex: none; }
+.launch { margin-top: auto; height: 48px; border: 0; border-radius: 12px; background: var(--acc); color: #0B1220; font: 800 15px var(--wb-font); cursor: pointer; }
+.launch:hover { filter: brightness(1.08); }
+.foot { text-align: center; color: var(--wb-text-3); font-size: 13px; font-weight: 600; margin-top: 32px; }

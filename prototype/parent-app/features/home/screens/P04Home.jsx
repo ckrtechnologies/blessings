@@ -1,0 +1,63 @@
+import { IconCircleCheck } from '@tabler/icons-react';
+import { Avatar, Badge, SectionTitle, StateView, ListRow } from '@shared/ui';
+import MobileScreen from '@shared/layout/MobileScreen';
+import useMockQuery from '@shared/hooks/useMockQuery';
+import useComingSoon from '@shared/hooks/useComingSoon';
+import { formatINR, formatDate, monthLabel } from '@shared/utils/format';
+import avatars from '@shared/assets/avatars';
+import { VideoThumb } from '@shared/ui';
+import { videos } from '../../../data/content';
+import LockedTile from '../../../components/LockedTile';
+import useGo from '../../../hooks/useGo';
+import useChild from '../../../hooks/useChild';
+import { quickActions } from '../data/actions';
+import s from '../home.module.css';
+import c from '../../../components/Card/screen.module.css';
+
+export const meta = { id: 'P-04', title: 'Home', path: 'home', section: 'Home', header: 'root', tabBar: true, tab: 'home', states: ['default', 'loading', 'error'] };
+
+export default function P04Home() {
+  const go = useGo();
+  const soon = useComingSoon();
+  const b = useChild();
+  const q = useMockQuery(() => b, [b.child.id]);
+  return (
+    <MobileScreen sunken>
+      <StateView q={q} rows={7}>{(d) => (
+        <>
+          <div className={s.childCard}>
+            <Avatar id={d.child.id} size="lg" />
+            <div>
+              <div className={s.cName}>{d.child.name}</div>
+              <div className={s.cMeta}>{d.child.adm} · {d.child.age} yrs · {d.child.hours} hrs/day plan</div>
+              <div className={s.tags}>{d.therapies.map((t) => <Badge key={t.id} tone="brand">{t.name}</Badge>)}</div>
+            </div>
+          </div>
+          {d.totalDue > 0 ? (
+            <div className={s.due}>
+              <div className={s.dueTop}><span>Fee due · {monthLabel(d.dues[0].month)}</span><Badge>{d.dues.some((x) => x.status === 'Overdue') ? 'Overdue' : 'Due'}</Badge></div>
+              <span className={s.dueAmt}>{formatINR(d.totalDue)}</span>
+              <span className={s.dueTop}>Due by {formatDate(d.dues[0].due)}{d.dues.length > 1 ? ` · ${d.dues.length} months pending` : ''}</span>
+              <button className={s.dueBtn} onClick={() => go('pay')}>Pay now</button>
+            </div>
+          ) : (
+            <div className={s.paid}><IconCircleCheck size={26} />All fees paid. Thank you!</div>
+          )}
+          <button className={s.hours} onClick={() => go('attendance')}>
+            <div className={s.hTop}>November hours<span>{d.summary.hoursDone} / {d.summary.hoursPlan} hrs</span></div>
+            <div className={s.bar}><i style={{ width: `${Math.round((d.summary.hoursDone / d.summary.hoursPlan) * 100)}%` }} /></div>
+            <div className={s.hSub}>{d.summary.attended} days attended · {d.summary.absent} absent · {d.summary.cancelled} cancelled</div>
+          </button>
+          <SectionTitle action="Week" onAction={() => go('sessions')}>Today's sessions</SectionTitle>
+          {d.timetable[0].sessions.map((x) => <ListRow key={x.start} avatar={avatars[x.therapist]} title={`${x.start} – ${x.end}`} subtitle={`${x.therapyName} · ${x.therapistObj.name}`} onClick={() => go('sessions')} />)}
+          <SectionTitle>Quick actions</SectionTitle>
+          <div className={c.grid4}>
+            {quickActions.map((a) => <LockedTile key={a.label} {...a} onClick={() => (a.phase ? soon({ title: a.label, phase: a.phase, note: a.note }) : go(a.path))} />)}
+          </div>
+          <SectionTitle action="See all" onAction={() => go('learn')}>New on Learn</SectionTitle>
+          <div className={s.rail}>{videos.slice(0, 4).map((v) => <button key={v.id} className={s.railItem} onClick={() => go(`video/${v.id}`)}><VideoThumb video={v} /><b>{v.title}</b></button>)}</div>
+        </>
+      )}</StateView>
+    </MobileScreen>
+  );
+}

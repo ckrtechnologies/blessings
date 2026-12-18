@@ -1,0 +1,13 @@
+/* Fixed CKR workbench theme — never inherits client tokens. */
+:root {
+  --wb-bg: #0B1220; --wb-bg-2: #111A2E; --wb-panel: #141F36; --wb-panel-2: #1B2744; --wb-line: #26355A;
+  --wb-text: #F1F5FB; --wb-text-2: #C3CEE0; --wb-text-3: #93A2BD;
+  --wb-accent-teal: #2EC4B6; --wb-accent-amber: #F4A230; --wb-accent-violet: #8B7CF6; --wb-danger: #F26D6D; --wb-ok: #34D399;
+  --wb-font: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; --wb-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --wb-r: 10px; --wb-r-lg: 16px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--wb-bg); color: var(--wb-text); font-family: var(--wb-font); -webkit-font-smoothing: antialiased; }
+button { font-family: inherit; }

@@ -1,0 +1,22 @@
+.page { min-height: 100%; display: grid; place-items: center; padding: 32px 16px; background: radial-gradient(circle at 1px 1px, #1A2540 1px, transparent 0) 0 0/22px 22px, var(--wb-bg); }
+.card { width: 100%; max-width: 440px; background: var(--wb-panel); border: 1px solid var(--wb-line); border-radius: 20px; padding: 32px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 24px 60px rgba(0,0,0,0.4); }
+.tile { width: 76px; height: 76px; border-radius: 18px; background: #fff; display: grid; place-items: center; margin-bottom: 6px; }
+.eyebrow { color: var(--wb-accent-amber); font-size: 12px; font-weight: 800; letter-spacing: 0.14em; }
+.title { margin: 0; font-size: 28px; font-weight: 800; }
+.sub { margin: 0 0 10px; color: var(--wb-text-2); font-size: 15px; font-weight: 500; line-height: 1.45; }
+.label { font-size: 14px; font-weight: 600; color: var(--wb-text-2); }
+.row { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.auto { border: 0; background: none; color: var(--wb-accent-teal); font-weight: 700; font-size: 14px; cursor: pointer; }
+.field { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 14px; border-radius: 12px; background: var(--wb-bg-2); border: 1.5px solid var(--wb-line); color: var(--wb-text-3); }
+.field:focus-within { border-color: var(--wb-accent-teal); }
+.bad { border-color: var(--wb-danger); }
+.field input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--wb-text); font: 600 15px var(--wb-font); }
+.eye { border: 0; background: none; color: var(--wb-text-3); cursor: pointer; display: flex; }
+.err { margin: 0; color: var(--wb-danger); font-size: 14px; font-weight: 600; }
+.preset { display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; background: rgba(46,196,182,0.08); border: 1px dashed rgba(46,196,182,0.4); color: var(--wb-accent-teal); font-size: 14px; margin-top: 6px; }
+.preset div { display: flex; flex-direction: column; gap: 4px; color: var(--wb-text-2); }
+.preset b { color: var(--wb-text); }
+.preset code { font-family: var(--wb-mono); font-size: 13px; color: var(--wb-text); }
+.cta { height: 52px; border: 0; border-radius: 12px; background: var(--wb-accent-teal); color: #062B28; font: 800 16px var(--wb-font); cursor: pointer; margin-top: 8px; }
+.cta:hover { filter: brightness(1.08); }
+.foot { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--wb-text-3); font-size: 13px; font-weight: 600; margin-top: 6px; }

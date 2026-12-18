@@ -1,0 +1,12 @@
+{
+  "size": {
+    "touch": "48px",
+    "icon-tab": "26px",
+    "icon-bar": "24px",
+    "icon-row": "24px",
+    "icon-inline": "18px",
+    "avatar-sm": "36px",
+    "avatar-md": "44px",
+    "avatar-lg": "64px"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "sidebar": {
+    "width": "256px",
+    "bg": "{neutral-0}",
+    "fg": "#C9D4E3",
+    "active-bg": "{primary-600}",
+    "active-fg": "{neutral-0}"
+  }
+}

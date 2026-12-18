@@ -1,0 +1,10 @@
+{
+  "input": {
+    "height": "52px",
+    "radius": "{radius-md}",
+    "bg": "{color-bg-surface}",
+    "border": "{color-border-strong}",
+    "border-focus": "{color-action-primary}",
+    "border-error": "{color-error}"
+  }
+}

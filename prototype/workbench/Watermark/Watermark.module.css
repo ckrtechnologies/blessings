@@ -1,0 +1,2 @@
+.wm { position: absolute; inset: 0; z-index: 80; pointer-events: none; display: grid; place-items: center; overflow: hidden; }
+.wm span { transform: rotate(-32deg); font: 800 64px 'Plus Jakarta Sans', sans-serif; letter-spacing: 0.2em; color: rgba(15, 23, 42, 0.045); white-space: nowrap; }

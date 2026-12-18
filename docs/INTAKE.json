@@ -1,0 +1,42 @@
+{
+  "$status": "DRAFT — CKR-proposed brand inputs, not yet locked by the client. Lock as v1.0 when the client approves logo and colours.",
+  "version": "v1.0-draft",
+  "updatedAt": "2026-12-11",
+  "approver": { "name": "Ms Maninder Kaur", "role": "Owner", "note": "name to confirm (D1)" },
+  "business": {
+    "name": "Blessings",
+    "legalName": "Blessings — Center for Special Education",
+    "tagline": "A Ray of Hope",
+    "address": "251-R, Model Town, Karnal 132001 (Haryana)",
+    "phones": ["+91 72062 02044", "+91 86070 41609"],
+    "email": "blessingskarnal@gmail.com",
+    "social": { "youtube": "@BLESSINGSMANINDER", "instagram": "@blessingskarnal" },
+    "services": ["Autism Spectrum Disorder", "ADHD", "Learning Disability", "Global developmental delay", "Speech and language delay", "Cerebral Palsy", "Down Syndrome"]
+  },
+  "brand": {
+    "logo": "[TO BE PROVIDED] — client's tree-in-circle logo artwork (vector) from the questionnaire letterhead",
+    "colors": { "primary": "#0F6E6E", "accent": "#F4A230", "ink": "#16263F" },
+    "font": "Plus Jakarta Sans",
+    "corners": "soft",
+    "iconStyle": "Tabler outline, stroke 1.75",
+    "cardStyle": "full-bleed rows, light cards",
+    "density": "comfortable",
+    "imagery": "real photos of the centre [TO BE PROVIDED]; avatars for staff",
+    "darkMode": false
+  },
+  "domains": {
+    "parent-app": { "look": "branded", "storeName": "Blessings Parent", "bundleId": "in.blessingskarnal.parent" },
+    "therapist-app": { "look": "branded", "storeName": "Blessings Therapist", "bundleId": "in.blessingskarnal.therapist" },
+    "frontdesk-web": { "look": "neutral", "path": "/frontdesk" },
+    "admin-web": { "look": "neutral", "path": "/admin" },
+    "public-web": { "look": "branded", "path": "/" }
+  },
+  "assetsNeeded": [
+    "Logo (SVG or high-res PNG, transparent)",
+    "App icon 1024×1024 + Android adaptive foreground/background + monochrome notification icon",
+    "Splash logo",
+    "Centre photos (optional)",
+    "UPI QR image / UPI ID",
+    "YouTube channel ID or URL"
+  ]
+}

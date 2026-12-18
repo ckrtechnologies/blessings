@@ -1,0 +1,16 @@
+.days { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-gutter); overflow-x: auto; scrollbar-width: none; background: var(--color-bg-surface); border-bottom: 1px solid var(--color-border); }
+.days::-webkit-scrollbar { display: none; }
+.day { flex: 1; min-width: 48px; height: 56px; border-radius: var(--radius-md); border: 1.5px solid var(--color-border-strong); background: var(--color-bg-surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; font-family: var(--font-family); color: var(--color-text-primary); }
+.day small { font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--color-text-secondary); }
+.day b { font-size: var(--text-lg); font-weight: var(--weight-heavy); }
+.dayOn { background: var(--color-action-primary); border-color: var(--color-action-primary); color: var(--color-text-inverse); }
+.dayOn small { color: var(--color-text-inverse); }
+.slot { display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-gutter); background: var(--color-bg-surface); border-bottom: 1px solid var(--color-border); }
+.time { width: 76px; flex: none; display: flex; flex-direction: column; gap: 2px; }
+.time b { font-size: var(--text-md); font-weight: var(--weight-bold); color: var(--color-text-primary); white-space: nowrap; }
+.time small { font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--color-text-muted); white-space: nowrap; }
+.info { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); padding-left: var(--space-3); border-left: 3px solid var(--color-action-primary); }
+.info img { width: 40px; height: 40px; border-radius: 50%; flex: none; }
+.info div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.info b { font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--color-text-primary); }
+.info span { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-text-secondary); }

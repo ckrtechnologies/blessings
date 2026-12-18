@@ -1,0 +1,12 @@
+{
+  "button": {
+    "height": "52px",
+    "height-sm": "40px",
+    "radius": "{radius-md}",
+    "primary-bg": "{color-action-primary}",
+    "primary-bg-pressed": "{color-action-primary-pressed}",
+    "primary-fg": "{color-text-inverse}",
+    "secondary-bg": "{color-action-primary-soft}",
+    "secondary-fg": "{color-text-brand}"
+  }
+}

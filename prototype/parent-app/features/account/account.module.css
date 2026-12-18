@@ -1,0 +1,6 @@
+.head { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-5) var(--space-gutter); background: var(--color-bg-surface); border-bottom: 1px solid var(--color-border); }
+.head div { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.head b { font-size: var(--text-xl); font-weight: var(--weight-bold); color: var(--color-text-primary); }
+.head span { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-text-secondary); }
+.note { margin: var(--space-4) var(--space-gutter) var(--space-6); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-text-secondary); line-height: var(--leading-normal); }
+.req { padding: var(--space-3) var(--space-gutter); background: var(--color-bg-surface); border-bottom: 1px solid var(--color-border); }
