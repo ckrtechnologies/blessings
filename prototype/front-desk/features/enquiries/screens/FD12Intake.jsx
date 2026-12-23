@@ -18,8 +18,10 @@ export default function FD12Intake() {
   const { '*': id } = useParams();
   const go = useGo();
   const toast = useToast();
-  const { enquiries, intakeStatus, intakes, savePaperIntake } = useProtoStore();
+  const { enquiries, students, intakeStatus, intakes, savePaperIntake } = useProtoStore();
   const e = enquiries.find((x) => x.id === id) || enquiries[0];
+  const admittedStudent = e ? students.find((s) => s.enquiryId === e.id) : null;
+  const isAlreadyAdmitted = e?.status === 'Converted' || !!admittedStudent;
 
   const saved = e ? (intakes[e.id] || {}) : {};
   const [form, setForm] = useState(() => ({
@@ -64,8 +66,10 @@ export default function FD12Intake() {
 
   const handleSave = (andAdmit = false) => {
     savePaperIntake(e.id, { ...form, conditions: yes, file, agree });
-    toast("Questionnaire saved · pre-filled for admission & Manpreet Ma'am");
-    go(andAdmit ? `admission/${e.id}` : 'enquiries');
+    toast(isAlreadyAdmitted ? 'Questionnaire saved & synced to student profile' : "Questionnaire saved · pre-filled for admission & Manpreet Ma'am");
+    if (andAdmit && !isAlreadyAdmitted) go(`admission/${e.id}`);
+    else if (andAdmit && admittedStudent) go(`student/${admittedStudent.id}`);
+    else go('enquiries');
   };
 
   return (
@@ -79,7 +83,11 @@ export default function FD12Intake() {
           <Badge>{intakeStatus[e.id] || 'Not started'}</Badge>
           <Button size="sm" block={false} variant="outline" onClick={() => go('enquiries')}><IconArrowLeft size={16} />Back</Button>
           <Button size="sm" block={false} variant="secondary" disabled={!agree} onClick={() => handleSave(false)}><IconDeviceFloppy size={16} />Save</Button>
-          <Button size="sm" block={false} disabled={!agree} onClick={() => handleSave(true)}><IconUserPlus size={16} />Save &amp; Admit</Button>
+          {!isAlreadyAdmitted ? (
+            <Button size="sm" block={false} disabled={!agree} onClick={() => handleSave(true)}><IconUserPlus size={16} />Save &amp; Admit</Button>
+          ) : admittedStudent ? (
+            <Button size="sm" block={false} onClick={() => handleSave(true)}>Save &amp; View Student</Button>
+          ) : null}
         </span>}
       />
       <Section title="Child information">

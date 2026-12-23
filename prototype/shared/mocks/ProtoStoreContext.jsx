@@ -300,6 +300,44 @@ export function ProtoStoreProvider({ children }) {
     admitStudent: ({ enquiryId, avatar, name, age, dob, gender, concern, weight, height, aadhaar, parent, relation, phone, email, area, address, father, mother, hours, discount = 0, therapies, therapy, therapistId, conditions = [], allergyNote = '', medicines = '', startDate }) => {
       let admCode = '';
       setState((prev) => {
+        const existingStudent = enquiryId ? prev.students.find((s) => s.enquiryId === enquiryId) : null;
+        if (existingStudent) {
+          admCode = existingStudent.adm;
+          const hrs = Number(hours) || existingStudent.hours || 1;
+          const disc = Number(discount) || 0;
+          const alerts = conditions.filter((c) => ['Fits', 'Seizures', 'Food Allergy'].includes(c));
+          const finalTherapies = Array.isArray(therapies) && therapies.length ? therapies : existingStudent.therapies;
+          return {
+            ...prev,
+            students: prev.students.map((s) => (s.id === existingStudent.id ? {
+              ...s,
+              avatar: avatar || s.avatar,
+              name: name.trim(),
+              age: Number(age) || s.age,
+              dob: dob || s.dob,
+              gender: gender || s.gender,
+              weight: weight || s.weight,
+              height: height || s.height,
+              aadhaar: aadhaar || s.aadhaar,
+              parent: parent.trim(),
+              relation: relation || s.relation,
+              phone: phone.startsWith('+91') ? phone : `+91 ${phone.trim()}`,
+              email: email || s.email,
+              area: area?.trim() || s.area,
+              address: address?.trim() || s.address,
+              father: father || s.father,
+              mother: mother || s.mother,
+              concern: concern || s.concern,
+              hours: hrs,
+              discount: disc,
+              alerts,
+              conditions,
+              allergyNote,
+              medicines,
+              therapies: finalTherapies,
+            } : s)),
+          };
+        }
         const nextIdx = prev.students.reduce((m, s) => Math.max(m, Number(s.id.replace(/\D/g, '')) || 0), 0) + 1;
         const nextAdm = prev.students.reduce((m, s) => Math.max(m, Number((s.adm || '').split('-').pop()) || 0), 0) + 1;
         const id = `c${String(nextIdx).padStart(2, '0')}`;
@@ -309,7 +347,7 @@ export function ProtoStoreProvider({ children }) {
         const slab = feeSlabs.find((f) => f.hours === hrs) || feeSlabs[0];
         const feeId = `FEE-${String(prev.fees.length + 1).padStart(4, '0')}`;
         const alerts = conditions.filter((c) => ['Fits', 'Seizures', 'Food Allergy'].includes(c));
-        const finalTherapies = Array.isArray(therapies) && therapies.length ? therapies : [{ t: therapy || 'speech', th: therapistId || 'th1' }];
+        const finalTherapies = Array.isArray(therapies) && therapies.length ? therapies : (therapy ? [{ t: therapy, th: therapistId || '' }] : []);
         const newFee = {
           id: feeId,
           studentId: id,
@@ -326,6 +364,7 @@ export function ProtoStoreProvider({ children }) {
         };
         const newStudent = {
           id,
+          enquiryId: enquiryId || '',
           adm: admCode,
           avatar: avatar || `c${String(((nextIdx - 1) % 12) + 1).padStart(2, '0')}`,
           name: name.trim(),
@@ -499,16 +538,34 @@ export function ProtoStoreProvider({ children }) {
     },
 
     savePaperIntake: (enquiryId, data) => {
-      setState((prev) => ({
-        ...prev,
-        intakeStatus: { ...prev.intakeStatus, [enquiryId]: 'Filled · paper' },
-        intakes: { ...(prev.intakes || {}), [enquiryId]: { ...(data || {}), savedAt: nowStamp() } },
-        enquiries: prev.enquiries.map((e) => {
-          if (e.id !== enquiryId) return e;
-          const log = { id: `${enquiryId}-${Date.now()}`, at: nowStamp(), by: 'Ritika (Front desk)', channel: 'Questionnaire', note: 'Paper intake questionnaire saved' };
-          return { ...e, interactions: [log, ...(e.interactions || [])] };
-        }),
-      }));
+      setState((prev) => {
+        const conds = data?.conditions || [];
+        const alerts = conds.filter((c) => ['Fits', 'Seizures', 'Food Allergy'].includes(c));
+        const nextStudents = prev.students.map((st) => {
+          if (st.enquiryId !== enquiryId) return st;
+          return {
+            ...st,
+            conditions: conds,
+            alerts,
+            medicines: data?.medicines ?? st.medicines,
+            weight: data?.weight || st.weight,
+            height: data?.height || st.height,
+            aadhaar: data?.aadhaar || st.aadhaar,
+            concern: data?.diagnosis || st.concern,
+          };
+        });
+        return {
+          ...prev,
+          students: nextStudents,
+          intakeStatus: { ...prev.intakeStatus, [enquiryId]: 'Filled · paper' },
+          intakes: { ...(prev.intakes || {}), [enquiryId]: { ...(data || {}), savedAt: nowStamp() } },
+          enquiries: prev.enquiries.map((e) => {
+            if (e.id !== enquiryId) return e;
+            const log = { id: `${enquiryId}-${Date.now()}`, at: nowStamp(), by: 'Ritika (Front desk)', channel: 'Questionnaire', note: 'Paper intake questionnaire saved' };
+            return { ...e, interactions: [log, ...(e.interactions || [])] };
+          }),
+        };
+      });
     },
 
     scheduleSessions: ({ childId, therapy, therapistId, date, start, end, hrs, room, assignment }) => {

@@ -67,7 +67,7 @@ export default function FD15Admission() {
   }));
   const [status, setStatus] = useState(existing?.status || 'Active');
   const [consent, setConsent] = useState(true);
-  const [rows, setRows] = useState(() => (existing?.therapies?.length ? existing.therapies.map((x) => ({ ...x })) : [{ t: activeTherapies[0]?.id || 'speech', th: therapists[0]?.id || 'th1' }]));
+  const [rows, setRows] = useState(() => (existing?.therapies?.length ? existing.therapies.map((x) => ({ ...x })) : [{ t: activeTherapies[0]?.id || 'speech', th: therapists[0]?.id || '' }]));
   const [slab, setSlab] = useState(existing?.hours || 1);
   const [disc, setDisc] = useState(existing?.discount || 0);
   const [startDate, setStartDate] = useState(() => existing?.since || new Date().toISOString().slice(0, 10));

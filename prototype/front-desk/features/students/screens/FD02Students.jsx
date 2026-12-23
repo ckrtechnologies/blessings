@@ -19,11 +19,9 @@ export default function FD02Students() {
   const go = useGo();
   const toast = useToast();
   const { students, therapists, admitStudent } = useProtoStore();
-  const therapistById = (id) => therapists.find((t) => t.id === id) || { id, name: 'Teacher' };
+  const therapistById = (id) => (id ? therapists.find((t) => t.id === id) : null) || { id, name: 'Unassigned' };
   const [st, setSt] = useState('Active');
   const [term, setTerm] = useState('');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
   const [admitOpen, setAdmitOpen] = useState(false);
   const [form, setForm] = useState(DEFAULT_ADM);
 
@@ -31,8 +29,6 @@ export default function FD02Students() {
   const rows = (q.data || []).filter((x) => {
     if (st !== 'All' && x.status !== st) return false;
     if (!(x.name + x.adm + x.parent + x.phone).toLowerCase().includes(term.toLowerCase())) return false;
-    if (fromDate && (!x.since || x.since < fromDate)) return false;
-    if (toDate && (!x.since || x.since > toDate)) return false;
     return true;
   });
   const setField = (k) => (e) => setForm((prev) => ({ ...prev, [k]: e.target.value }));
@@ -57,7 +53,7 @@ export default function FD02Students() {
   const exportRows = rows.map((x) => [x.adm, x.name, x.age, x.parent, x.phone, x.therapies.map((t) => `${therapyName(t.t)} (${therapistById(t.th).name})`).join(', '), x.hours, x.since, x.status]);
   const onExcel = () => { exportExcel('blessings-students.csv', exportHeaders, exportRows); toast(`Exported ${rows.length} students to Excel (CSV)`); };
   const onPdf = () => { if (!exportPdf('Students', exportHeaders, exportRows)) toast('Allow popups to export PDF'); };
-  const activeFilters = (st !== 'Active' ? 1 : 0) + (term ? 1 : 0) + (fromDate ? 1 : 0) + (toDate ? 1 : 0);
+  const activeFilters = (st !== 'Active' ? 1 : 0) + (term ? 1 : 0);
 
   return (
     <>
@@ -73,9 +69,6 @@ export default function FD02Students() {
         activeFilterCount={activeFilters}
         toolbar={<>
           <label className={p.search}><IconSearch size={18} /><input placeholder="Name, mobile or admission no." value={term} onChange={(e) => setTerm(e.target.value)} /></label>
-          <input className={p.select} type="date" aria-label="From date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} title="Admitted from" />
-          <input className={p.select} type="date" aria-label="To date" value={toDate} onChange={(e) => setToDate(e.target.value)} title="Admitted to" />
-          {(fromDate || toDate) && <Button size="sm" block={false} variant="ghost" onClick={() => { setFromDate(''); setToDate(''); }}>Clear</Button>}
           {['Active', 'Paused', 'All'].map((x) => <Chip key={x} active={st === x} onClick={() => setSt(x)}>{x}</Chip>)}
         </>}
       />

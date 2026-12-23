@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { IconSearch } from '@tabler/icons-react';
-import { Avatar, Badge, Button, Chip } from '@shared/ui';
+import { Avatar, Badge, Chip } from '@shared/ui';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
 import { formatDate, formatINR } from '@shared/utils/format';
@@ -19,10 +19,8 @@ export default function A05Students() {
   const { students, therapists, specialities, fees } = useProtoStore();
   const [stFilter, setStFilter] = useState('Active');
   const [term, setTerm] = useState('');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
 
-  const therapistById = (id) => therapists.find((t) => t.id === id) || { id, name: 'Teacher' };
+  const therapistById = (id) => (id ? therapists.find((t) => t.id === id) : null) || { id, name: 'Unassigned' };
   const therapyName = (id) => (specialities.find((sp) => sp.id === id) || {}).name || id;
 
   const enriched = useMemo(() => {
@@ -40,11 +38,9 @@ export default function A05Students() {
     return (q.data || []).filter((x) => {
       if (stFilter !== 'All' && x.status !== stFilter) return false;
       if (term && !(x.name + x.adm + x.parent + x.phone).toLowerCase().includes(term.toLowerCase())) return false;
-      if (fromDate && (!x.since || x.since < fromDate)) return false;
-      if (toDate && (!x.since || x.since > toDate)) return false;
       return true;
     });
-  }, [q.data, stFilter, term, fromDate, toDate]);
+  }, [q.data, stFilter, term]);
 
   const exportHeaders = ['S.No', 'Admission No', 'Student', 'Age', 'Parent', 'Phone', 'Therapies', 'Plan (hrs/day)', 'Admitted On', 'Pending Due', 'Status'];
   const exportRows = rows.map((x, i) => [
@@ -74,7 +70,7 @@ export default function A05Students() {
     { key: 'status', label: 'Status', render: (x) => <Badge>{x.status}</Badge> },
   ];
 
-  const activeFilters = (stFilter !== 'Active' ? 1 : 0) + (term ? 1 : 0) + (fromDate ? 1 : 0) + (toDate ? 1 : 0);
+  const activeFilters = (stFilter !== 'Active' ? 1 : 0) + (term ? 1 : 0);
 
   return (
     <>
@@ -94,9 +90,6 @@ export default function A05Students() {
         activeFilterCount={activeFilters}
         toolbar={<>
           <label className={p.search}><IconSearch size={18} /><input placeholder="Search student, admission no. or parent…" value={term} onChange={(e) => setTerm(e.target.value)} /></label>
-          <input className={p.select} type="date" aria-label="From date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
-          <input className={p.select} type="date" aria-label="To date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
-          {(fromDate || toDate) && <Button size="sm" block={false} variant="ghost" onClick={() => { setFromDate(''); setToDate(''); }}>Clear</Button>}
           {['Active', 'Paused', 'All'].map((x) => <Chip key={x} active={stFilter === x} onClick={() => setStFilter(x)}>{x}</Chip>)}
         </>}
       />

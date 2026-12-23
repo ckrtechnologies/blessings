@@ -153,25 +153,35 @@ export default function FD09Sessions() {
   const therapyOptions = useMemo(() => {
     if (!selectedStudent) return [];
     const allocatedIds = [...new Set((selectedStudent.therapies || []).map((x) => x.t))];
-    return allocatedIds.map((tId) => ({
-      value: tId,
-      label: therapyName(tId),
-      sub: 'Allocated in student plan',
+    const active = specialities.filter((sp) => sp.active !== false);
+    const prioritized = [
+      ...active.filter((sp) => allocatedIds.includes(sp.id)),
+      ...active.filter((sp) => !allocatedIds.includes(sp.id)),
+    ];
+    return prioritized.map((sp) => ({
+      value: sp.id,
+      label: sp.name,
+      sub: allocatedIds.includes(sp.id) ? 'Allocated in student plan' : 'Therapy type',
     }));
   }, [selectedStudent, specialities]);
 
   const teacherOptions = useMemo(() => {
     if (!selectedStudent || !f.therapy) return [];
+    const spName = therapyName(f.therapy);
     const allocThIds = [...new Set((selectedStudent.therapies || []).filter((x) => x.t === f.therapy).map((x) => x.th))];
-    return allocThIds
-      .map((thId) => therapists.find((t) => t.id === thId))
-      .filter((t) => t && (t.status || 'Active') === 'Active')
-      .map((t) => ({
-        value: t.id,
-        label: t.name,
-        sub: `${t.specialities?.length ? t.specialities.join(', ') : t.speciality} · Allocated · ${t.room || 'Room 1'}`,
-      }));
-  }, [f.therapy, selectedStudent, therapists]);
+    const activeTeachers = therapists.filter((t) => (t.status || 'Active') === 'Active');
+    const matchesSpec = (t) => (t.specialities?.length ? t.specialities.includes(spName) : t.speciality === spName);
+    const ordered = [
+      ...activeTeachers.filter((t) => allocThIds.includes(t.id)),
+      ...activeTeachers.filter((t) => !allocThIds.includes(t.id) && matchesSpec(t)),
+      ...activeTeachers.filter((t) => !allocThIds.includes(t.id) && !matchesSpec(t)),
+    ];
+    return ordered.map((t) => ({
+      value: t.id,
+      label: t.name,
+      sub: `${t.specialities?.length ? t.specialities.join(', ') : t.speciality}${allocThIds.includes(t.id) ? ' · Allocated' : ''} · ${t.room || 'Room 1'}`,
+    }));
+  }, [f.therapy, selectedStudent, therapists, specialities]);
 
   const onSelectStudent = (childId) => {
     const st = students.find((x) => x.id === childId);
@@ -187,12 +197,16 @@ export default function FD09Sessions() {
   };
 
   const onSelectTherapy = (therapyId) => {
-    const allocThId = selectedStudent?.therapies?.find((x) => x.t === therapyId)?.th || '';
-    const thObj = therapists.find((t) => t.id === allocThId);
+    const allocThId = selectedStudent?.therapies?.find((x) => x.t === therapyId)?.th;
+    const spName = therapyName(therapyId);
+    const matchesSpec = (t) => (t.specialities?.length ? t.specialities.includes(spName) : t.speciality === spName);
+    const fallbackTh = therapists.find((t) => (t.status || 'Active') === 'Active' && matchesSpec(t))?.id || '';
+    const nextTh = allocThId || (thFilter !== 'all' ? thFilter : fallbackTh);
+    const thObj = therapists.find((t) => t.id === nextTh);
     setF((prev) => ({
       ...prev,
       therapy: therapyId,
-      th: allocThId,
+      th: nextTh,
       room: thObj?.room || prev.room || rooms[0]?.name || 'Room 1',
     }));
   };
@@ -363,12 +377,12 @@ export default function FD09Sessions() {
         </Section>
 
         {f.child && (
-          <Section title="2. Therapy, teacher & room" desc="Strictly restricted to therapies & teachers allocated to this student.">
+          <Section title="2. Therapy, teacher & room" desc="Allocated therapies & teachers appear first; all active therapy types are available.">
             <SearchSelect
               label="Therapy *"
               value={f.therapy}
               onChange={onSelectTherapy}
-              placeholder={therapyOptions.length ? 'Choose allocated therapy…' : 'No therapies allocated — update Allocations first'}
+              placeholder="Choose therapy…"
               options={therapyOptions}
             />
             {f.therapy && (

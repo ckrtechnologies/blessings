@@ -23,8 +23,8 @@ export default function FD04Student360() {
   const { '*': id } = useParams();
   const go = useGo();
   const toast = useToast();
-  const { students, therapists, specialities, enquiries, timetables, fees, attendanceLogs, updateStudent } = useProtoStore();
-  const therapistById = (thId) => therapists.find((t) => t.id === thId) || { id: thId, name: 'Teacher' };
+  const { students, therapists, specialities, enquiries, intakes, intakeStatus, timetables, fees, attendanceLogs, updateStudent } = useProtoStore();
+  const therapistById = (thId) => (thId ? therapists.find((t) => t.id === thId) : null) || { id: thId, name: 'Unassigned' };
   const therapyName = (tId) => (specialities.find((sp) => sp.id === tId) || {}).name || tId;
   const x = students.find((c) => c.id === id) || students[0];
   const [tab, setTab] = useState('overview');
@@ -108,7 +108,7 @@ export default function FD04Student360() {
     <>
       <PageHeader root="Front desk" crumbs={['Students', x.name]} title={x.name} desc={`${x.adm} · ${x.age} yrs · ${x.concern} · since ${formatDate(x.since)}`}
         actions={<span className={s.btnRow}><Button size="sm" block={false} variant="outline" onClick={() => go('students')}><IconArrowLeft size={16} />Back to Students</Button><Button size="sm" block={false} variant="outline" onClick={() => go(`student-edit/${x.id}`)}><IconEdit size={16} />Edit student</Button><Button size="sm" block={false} variant="outline" onClick={() => go('allocations')}>Edit teacher allocation</Button><Button size="sm" block={false} onClick={() => go('sessions')}><IconCalendarPlus size={18} />Book sessions</Button></span>} />
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'overview', label: 'Overview' }, { value: 'fees', label: `Fee ledger (${studentSessionLedger.length})` }, { value: 'schedule', label: 'Schedule' }, { value: 'attendance', label: 'Attendance & hours' }, { value: 'journey', label: 'Lifecycle' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'overview', label: 'Overview' }, { value: 'profile', label: 'Intake & Profile' }, { value: 'fees', label: `Fee ledger (${studentSessionLedger.length})` }, { value: 'schedule', label: 'Schedule' }, { value: 'attendance', label: 'Attendance & hours' }, { value: 'journey', label: 'Lifecycle' }]} />
       {tab === 'overview' && (
         <div className={s.half}>
           <div className={s.panel}>
@@ -129,6 +129,44 @@ export default function FD04Student360() {
           </div>
         </div>
       )}
+      {tab === 'profile' && (() => {
+        const intake = (x.enquiryId && intakes?.[x.enquiryId]) || {};
+        const iStatus = (x.enquiryId && intakeStatus?.[x.enquiryId]) || (x.conditions?.length ? 'Filled at admission' : 'Not filled');
+        const father = x.father || {};
+        const mother = x.mother || {};
+        return (
+          <div className={s.half}>
+            <div className={s.panel}>
+              <h3 className={s.pTitle}>
+                Child &amp; Admission Details
+                {x.enquiryId && <Button size="sm" block={false} variant="outline" onClick={() => go(`intake/${x.enquiryId}`)}>Edit Intake</Button>}
+              </h3>
+              <div className={s.kv}>Admission No.<b>{x.adm}</b></div>
+              <div className={s.kv}>Full Name<b>{x.name}</b></div>
+              <div className={s.kv}>Date of Birth / Age<b>{x.dob ? formatDate(x.dob) : '—'} · {x.age} yrs</b></div>
+              <div className={s.kv}>Gender<b>{x.gender || intake.gender || '—'}</b></div>
+              <div className={s.kv}>Weight / Height<b>{x.weight || intake.weight || '—'} kg · {x.height || intake.height || '—'} cm</b></div>
+              <div className={s.kv}>Child Aadhaar (last 4)<b>{x.aadhaar || intake.aadhaar || '—'}</b></div>
+              <div className={s.kv}>Diagnosis / Concern<b>{x.concern || intake.diagnosis || '—'}</b></div>
+              <div className={s.kv}>Address<b>{x.address || x.area || intake.place || '—'}</b></div>
+              <div className={s.kv}>Intake Status<b><Badge>{iStatus}</Badge></b></div>
+            </div>
+
+            <div className={s.panel}>
+              <h3 className={s.pTitle}>Parents &amp; Intake Questionnaire</h3>
+              <div className={s.kv}>Father<b>{father.name || intake.fatherName || '—'}{father.occ || intake.fatherOcc ? ` (${father.occ || intake.fatherOcc})` : ''}</b></div>
+              <div className={s.kv}>Father Contact / Aadhaar<b>{father.phone || intake.fatherPhone || '—'} · {father.aadhaar || intake.fatherAadhaar || '—'}</b></div>
+              <div className={s.kv}>Mother<b>{mother.name || intake.motherName || (x.relation === 'Mother' ? x.parent : '—')}{mother.occ || intake.motherOcc ? ` (${mother.occ || intake.motherOcc})` : ''}</b></div>
+              <div className={s.kv}>Mother Contact / Aadhaar<b>{mother.phone || intake.motherPhone || (x.relation === 'Mother' ? x.phone : '—')} · {mother.aadhaar || intake.motherAadhaar || '—'}</b></div>
+              <div className={s.kv}>Primary App Login<b>{x.relation} · {x.phone}</b></div>
+              <div className={s.kv}>Medical Alerts<b>{(x.alerts || []).length ? x.alerts.join(', ') : 'None'}</b></div>
+              <div className={s.kv}>Reported Conditions<b>{(x.conditions || intake.conditions || []).length ? (x.conditions || intake.conditions).join(', ') : 'None'}</b></div>
+              <div className={s.kv}>Allergy Note<b>{x.allergyNote || 'None'}</b></div>
+              <div className={s.kv}>Current Medicines<b>{x.medicines || intake.medicines || 'None'}</b></div>
+            </div>
+          </div>
+        );
+      })()}
       {tab === 'fees' && (() => {
         const feeCols = [
           { key: 'date', label: 'Date', sortValue: (r) => r.date || '', render: (r) => <b>{r.date ? formatDate(r.date) : r.day}</b> },
