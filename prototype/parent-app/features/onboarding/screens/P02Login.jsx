@@ -15,7 +15,7 @@ export default function P02Login() {
   const go = useGo();
   const { screenState } = useProto();
   const [help, setHelp] = useState(false);
-  const { students, setActiveChildId } = useChild();
+  const { students, setActiveChildId, exitGuest } = useChild();
   const [phone, setPhone] = useState('');
   const [pw, setPw] = useState('');
   const [errs, setErrs] = useState({});
@@ -31,6 +31,7 @@ export default function P02Login() {
     }
     setErrs(e);
     if (Object.keys(e).length) return;
+    exitGuest();
     if (matched) setActiveChildId(matched.id);
     setBusy(true);
     setTimeout(() => go(pw === 'Temp@1234' ? 'set-password' : 'home'), 500);
@@ -47,6 +48,7 @@ export default function P02Login() {
       <Input label="Password" icon={IconLock} type="password" autoComplete="new-password" placeholder="Enter password" value={pw} onChange={(e) => setPw(e.target.value)} error={errs.pw} hint="First time? Use the temporary password from the centre." />
       <button className={s.forgot} onClick={() => setHelp(true)}>Forgot password?</button>
       <Button loading={busy} onClick={submit}>Log in</Button>
+      <Button variant="outline" onClick={() => go('guest-signup')}>Continue as Guest / Explore App</Button>
       <p className={s.help}>Need help logging in? Contact the Blessings front desk.</p>
       <BottomSheet open={help} onClose={() => setHelp(false)} title="Forgot password?">
         <p className={s.lSub}>Call or visit the Blessings front desk. Staff will reset your password and share a new temporary one.</p>

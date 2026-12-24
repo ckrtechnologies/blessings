@@ -141,6 +141,7 @@ export function ProtoStoreProvider({ children }) {
   const [dateRange, setDateRange] = useState('all');
   const [activeTeacherId, setActiveTeacherId] = useState('');
   const [activeChildId, setActiveChildId] = useState('');
+  const [guestUser, setGuestUser] = useState(null);
 
   useEffect(() => {
     try {
@@ -178,7 +179,21 @@ export function ProtoStoreProvider({ children }) {
     resetStore: () => {
       const fresh = buildInitialState();
       setState(fresh);
+      setGuestUser(null);
       try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    },
+
+    loginAsGuest: ({ name, phone }) => {
+      const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
+      setGuestUser({
+        name: String(name || '').trim(),
+        phone: cleanPhone ? `+91 ${cleanPhone}` : '',
+        joinedAt: new Date().toISOString(),
+      });
+    },
+
+    exitGuest: () => {
+      setGuestUser(null);
     },
 
     addEnquiry: (form, appt) => {
@@ -997,6 +1012,8 @@ export function ProtoStoreProvider({ children }) {
       setActiveTeacherId,
       activeChildId,
       setActiveChildId,
+      guestUser,
+      isGuest: !!guestUser,
       students: state.students,
       enquiries: state.enquiries,
       appointments,
@@ -1018,7 +1035,7 @@ export function ProtoStoreProvider({ children }) {
       holidays: state.holidays || [],
       ...actions,
     }),
-    [dateRange, activeTeacherId, activeChildId, state.students, state.enquiries, appointments, state.intakeStatus, state.intakes, state.timetables, state.fees, state.therapists, state.staffMembers, state.rooms, state.specialities, state.attendanceLogs, state.staffLoginLogs, state.qrProofs, state.receipts, state.leaveRequests, state.feeSlabs, state.centreSettings, state.holidays, actions]
+    [dateRange, activeTeacherId, activeChildId, guestUser, state.students, state.enquiries, appointments, state.intakeStatus, state.intakes, state.timetables, state.fees, state.therapists, state.staffMembers, state.rooms, state.specialities, state.attendanceLogs, state.staffLoginLogs, state.qrProofs, state.receipts, state.leaveRequests, state.feeSlabs, state.centreSettings, state.holidays, actions]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

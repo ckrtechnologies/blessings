@@ -2,6 +2,8 @@
 import P01Splash, { meta as m01 } from './features/onboarding/screens/P01Splash';
 import P02Login, { meta as m02 } from './features/onboarding/screens/P02Login';
 import P03SetPassword, { meta as m03 } from './features/onboarding/screens/P03SetPassword';
+import P27GuestSignup, { meta as m27 } from './features/onboarding/screens/P27GuestSignup';
+import P29GuestEnquiry, { meta as m29 } from './features/account/screens/P29GuestEnquiry';
 import P04Home, { meta as m04 } from './features/home/screens/P04Home';
 import P05Fees, { meta as m05 } from './features/fees/screens/P05Fees';
 import P06Pay, { meta as m06 } from './features/fees/screens/P06Pay';
@@ -22,8 +24,8 @@ import P22Sessions, { meta as m22 } from './features/attendance/screens/P22Sessi
 import P23Notifications, { meta as m23 } from './features/home/screens/P23Notifications';
 
 export default [
-  [P01Splash, m01], [P02Login, m02], [P03SetPassword, m03], [P04Home, m04], [P05Fees, m05], [P06Pay, m06], [P24PayQr, m24], [P25QrPayments, m25],
+  [P01Splash, m01], [P02Login, m02], [P03SetPassword, m03], [P27GuestSignup, m27], [P04Home, m04], [P05Fees, m05], [P06Pay, m06], [P24PayQr, m24], [P25QrPayments, m25],
   [P07PaySuccess, m07], [P08PayFailed, m08], [P09PayPending, m09], [P10Receipts, m10], [P11ReceiptDetail, m11],
-  [P12Attendance, m12], [P13ChildProfile, m13], [P14ChangePassword, m14], [P15Help, m15],
+  [P12Attendance, m12], [P13ChildProfile, m13], [P29GuestEnquiry, m29], [P14ChangePassword, m14], [P15Help, m15],
   [P22Sessions, m22], [P23Notifications, m23], [P18Learn, m18], [P19VideoPlayer, m19],
 ].map(([Component, meta]) => ({ Component, meta }));
