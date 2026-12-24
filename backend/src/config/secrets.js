@@ -11,15 +11,12 @@ export const appConfig = {
 };
 
 export const dbConfig = {
-  databaseUrl:
-    process.env.DATABASE_URL ||
-    'postgresql://blessings_user:blessings_pass@127.0.0.1:5432/postgres',
+  databaseUrl: process.env.DATABASE_URL || 'postgresql://blessings_user:blessings_pass@127.0.0.1:5432/postgres',
 };
 
 export const authConfig = {
   jwtSecret: process.env.JWT_SECRET || 'dev-insecure-jwt-secret-change-in-prod',
-  jwtRefreshSecret:
-    process.env.JWT_REFRESH_SECRET || 'dev-insecure-refresh-secret-change-in-prod',
+  jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || 'dev-insecure-refresh-secret-change-in-prod',
   accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
   refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '30d',
 };
@@ -35,6 +32,12 @@ export const storageConfig = {
 
 export const integrationConfig = {
   youtubeApiKey: process.env.YOUTUBE_API_KEY || '',
+  razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || 'dev-razorpay-webhook-secret',
+};
+
+export const docsConfig = {
+  user: process.env.DOCS_USER || 'ckr',
+  pass: process.env.DOCS_PASS || 'blessings-docs',
 };
 
 export default {
@@ -44,4 +47,5 @@ export default {
   redis: redisConfig,
   storage: storageConfig,
   integrations: integrationConfig,
+  docs: docsConfig,
 };

@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatINR, formatDate, monthLabel, computeProrataPaise, generateTimeSlots, intakeSchema } from '../src/index.js';
+import {
+  formatINR,
+  formatDate,
+  monthLabel,
+  computeProrataPaise,
+  generateTimeSlots,
+  intakeSchema,
+} from '../src/index.js';
 
 test('formatINR formats integer paise in Indian grouping', () => {
   assert.equal(formatINR(1100000), '₹11,000');

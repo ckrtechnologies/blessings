@@ -94,24 +94,19 @@ function buildTestApp() {
       return row;
     },
     findActiveSession: async (userId, tokenHash) =>
-      sessionsStore.find(
-        (s) => s.user_id === userId && s.token_hash === tokenHash && !s.revoked_at
-      ) || null,
+      sessionsStore.find((s) => s.user_id === userId && s.token_hash === tokenHash && !s.revoked_at) || null,
     revokeSession: async (id) => {
       const s = sessionsStore.find((x) => x.id === id);
       if (s) s.revoked_at = new Date().toISOString();
     },
     revokeSessionByHash: async (userId, tokenHash) => {
-      const s = sessionsStore.find(
-        (x) => x.user_id === userId && s.token_hash === tokenHash && !s.revoked_at
-      );
+      const s = sessionsStore.find((x) => x.user_id === userId && s.token_hash === tokenHash && !s.revoked_at);
       if (s) s.revoked_at = new Date().toISOString();
     },
   };
 
   const usersRepo = {
-    listUsers: async ({ role }) =>
-      role ? usersStore.filter((u) => u.role === role) : usersStore,
+    listUsers: async ({ role }) => (role ? usersStore.filter((u) => u.role === role) : usersStore),
     findById: async (id) => usersStore.find((u) => u.id === id) || null,
     createUser: async (ado) => {
       const user = {
@@ -223,9 +218,7 @@ function buildTestApp() {
   return buildApp({
     authRouter: createAuthRouter(createAuthController(createAuthService(authRepo))),
     usersRouter: createUsersRouter(createUsersController(createUsersService(usersRepo))),
-    settingsRouter: createSettingsRouter(
-      createSettingsController(createSettingsService(settingsRepo))
-    ),
+    settingsRouter: createSettingsRouter(createSettingsController(createSettingsService(settingsRepo))),
   });
 }
 
@@ -245,18 +238,23 @@ describe('Phase 1 Backend (ckr-backend-node) — Health, OpenAPI, Auth, Users, S
     });
   });
 
-  test('GET /api/openapi.json generates OpenAPI 3.1 spec from domain docs.js', async () => {
-    const res = await request(app).get('/api/openapi.json');
+  test('GET /api/docs/openapi.json requires Basic Auth (401) and returns OpenAPI 3.1 spec (200)', async () => {
+    const unauth = await request(app).get('/api/docs/openapi.json');
+    expect(unauth.status).toBe(401);
+    expect(unauth.headers['x-robots-tag']).toBe('noindex, nofollow');
+
+    const basic = Buffer.from('ckr:blessings-docs').toString('base64');
+    const res = await request(app).get('/api/docs/openapi.json').set('Authorization', `Basic ${basic}`);
     expect(res.status).toBe(200);
     expect(res.body.openapi).toBe('3.1.0');
     expect(res.body.paths['/auth/login']).toBeDefined();
     expect(res.body.paths['/owner/availability']).toBeDefined();
+    expect(res.body.paths['/enquiries']).toBeDefined();
+    expect(res.body.paths['/students']).toBeDefined();
   });
 
   test('POST /api/v1/auth/login validates mobile with zod (422)', async () => {
-    const res = await request(app)
-      .post('/api/v1/auth/login')
-      .send({ mobile: '123', password: 'abc' });
+    const res = await request(app).post('/api/v1/auth/login').send({ mobile: '123', password: 'abc' });
     expect(res.status).toBe(422);
     expect(res.body.success).toBe(false);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
@@ -280,48 +278,36 @@ describe('Phase 1 Backend (ckr-backend-node) — Health, OpenAPI, Auth, Users, S
   });
 
   test('POST /api/v1/auth/guest creates guest session', async () => {
-    const res = await request(app)
-      .post('/api/v1/auth/guest')
-      .send({ name: 'Rohan Sharma', mobile: '9812999888' });
+    const res = await request(app).post('/api/v1/auth/guest').send({ name: 'Rohan Sharma', mobile: '9812999888' });
     expect(res.status).toBe(201);
     expect(res.body.data.user.role).toBe('guest');
     guestToken = res.body.data.accessToken;
   });
 
   test('RBAC: front_desk and guest cannot create staff users (403)', async () => {
-    const resFd = await request(app)
-      .post('/api/v1/users')
-      .set('Authorization', `Bearer ${frontDeskToken}`)
-      .send({
-        name: 'Teacher One',
-        mobile: '9812000003',
-        role: 'therapist',
-        password: 'Password@123',
-      });
+    const resFd = await request(app).post('/api/v1/users').set('Authorization', `Bearer ${frontDeskToken}`).send({
+      name: 'Teacher One',
+      mobile: '9812000003',
+      role: 'therapist',
+      password: 'Password@123',
+    });
     expect(resFd.status).toBe(403);
 
-    const resGuest = await request(app)
-      .get('/api/v1/users/guests')
-      .set('Authorization', `Bearer ${guestToken}`);
+    const resGuest = await request(app).get('/api/v1/users/guests').set('Authorization', `Bearer ${guestToken}`);
     expect(resGuest.status).toBe(403);
   });
 
   test('super_admin can create staff and front_desk can list guest users', async () => {
-    const createRes = await request(app)
-      .post('/api/v1/users')
-      .set('Authorization', `Bearer ${ownerToken}`)
-      .send({
-        name: 'Teacher One',
-        mobile: '9812000003',
-        role: 'therapist',
-        password: 'Password@123',
-      });
+    const createRes = await request(app).post('/api/v1/users').set('Authorization', `Bearer ${ownerToken}`).send({
+      name: 'Teacher One',
+      mobile: '9812000003',
+      role: 'therapist',
+      password: 'Password@123',
+    });
     expect(createRes.status).toBe(201);
     expect(createRes.body.data.role).toBe('therapist');
 
-    const guestsRes = await request(app)
-      .get('/api/v1/users/guests')
-      .set('Authorization', `Bearer ${frontDeskToken}`);
+    const guestsRes = await request(app).get('/api/v1/users/guests').set('Authorization', `Bearer ${frontDeskToken}`);
     expect(guestsRes.status).toBe(200);
     expect(guestsRes.body.data).toHaveLength(1);
     expect(guestsRes.body.data[0].mobile).toBe('9812999888');
@@ -340,9 +326,7 @@ describe('Phase 1 Backend (ckr-backend-node) — Health, OpenAPI, Auth, Users, S
     expect(putRes.body.data.opd.weekdays).toEqual([1, 2, 3, 4, 5]);
     expect(putRes.body.data.opd.slots).toEqual(['09:30', '10:00', '11:30']);
 
-    const guestGet = await request(app)
-      .get('/api/v1/owner/availability')
-      .set('Authorization', `Bearer ${guestToken}`);
+    const guestGet = await request(app).get('/api/v1/owner/availability').set('Authorization', `Bearer ${guestToken}`);
     expect(guestGet.status).toBe(200);
     expect(guestGet.body.data.ptm.slots).toEqual(['11:00']);
   });
@@ -360,9 +344,7 @@ describe('Phase 1 Backend (ckr-backend-node) — Health, OpenAPI, Auth, Users, S
       .send({ name: 'Speech Room 1', floor: 'Ground Floor', capacity: 2 });
     expect(rRes.status).toBe(201);
 
-    const ttRes = await request(app)
-      .get('/api/v1/therapy-types')
-      .set('Authorization', `Bearer ${frontDeskToken}`);
+    const ttRes = await request(app).get('/api/v1/therapy-types').set('Authorization', `Bearer ${frontDeskToken}`);
     expect(ttRes.status).toBe(200);
     expect(ttRes.body.data[0].short).toBe('ST');
   });

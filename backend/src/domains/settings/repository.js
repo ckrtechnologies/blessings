@@ -107,14 +107,7 @@ export function createSettingsRepository(db = null) {
              active = COALESCE($6, active)
          WHERE id = $1
          RETURNING id, name, floor, room_type, capacity, active, created_at`,
-        [
-          id,
-          ado.name ?? null,
-          ado.floor ?? null,
-          ado.room_type ?? null,
-          ado.capacity ?? null,
-          ado.active ?? null,
-        ]
+        [id, ado.name ?? null, ado.floor ?? null, ado.room_type ?? null, ado.capacity ?? null, ado.active ?? null]
       );
       return mapRow(rows[0] || null);
     },

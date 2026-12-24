@@ -7,6 +7,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "worker": "node src/worker.js",
+    "postman": "node scripts/generate-postman.js",
+    "api:diff": "node scripts/api-diff.js",
     "test": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js"
   },
   "dependencies": {
@@ -19,6 +21,7 @@
     "helmet": "^8.0.0",
     "hpp": "^0.2.3",
     "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
     "pg": "^8.13.1",
     "pino": "^9.6.0",
     "pino-http": "^10.4.0",
@@ -27,6 +30,7 @@
   },
   "devDependencies": {
     "jest": "^29.7.0",
+    "openapi-to-postmanv2": "^4.21.0",
     "supertest": "^7.0.0"
   }
 }

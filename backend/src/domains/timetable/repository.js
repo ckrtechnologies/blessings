@@ -1,0 +1,121 @@
+import { query } from '../../shared/db/query.js';
+import { mapRow, mapRows } from '../../shared/db/mapRow.js';
+
+export function createTimetableRepository(db = null) {
+  return {
+    async listSlots({ onDate, weekday, studentId, therapistId }) {
+      const params = [onDate];
+      const conds = [`t.valid_from <= $1::date`, `(t.valid_to IS NULL OR t.valid_to >= $1::date)`];
+
+      if (weekday) {
+        params.push(weekday);
+        conds.push(`t.weekday = $${params.length}`);
+      }
+      if (studentId) {
+        params.push(studentId);
+        conds.push(`t.student_id = $${params.length}`);
+      }
+      if (therapistId) {
+        params.push(therapistId);
+        conds.push(`t.therapist_id = $${params.length}`);
+      }
+
+      const { rows } = await query(
+        db,
+        `SELECT t.id, t.student_id, s.name AS student_name, s.admission_no,
+                t.enrolment_id, tt.name AS therapy_name, tt.short AS therapy_short,
+                t.therapist_id, th.name AS therapist_name,
+                t.weekday, t.start_at, t.end_at, t.room, t.valid_from, t.valid_to
+         FROM timetable_slots t
+         JOIN students s ON s.id = t.student_id
+         JOIN enrolments e ON e.id = t.enrolment_id
+         JOIN therapy_types tt ON tt.id = e.therapy_type_id
+         JOIN users th ON th.id = t.therapist_id
+         WHERE ${conds.join(' AND ')}
+         ORDER BY t.weekday ASC, t.start_at ASC`,
+        params
+      );
+      return mapRows(rows);
+    },
+
+    async findEnrolment(enrolmentId, tx = db) {
+      const { rows } = await query(
+        tx,
+        `SELECT id, student_id, therapy_type_id, therapist_id, active
+         FROM enrolments
+         WHERE id = $1 AND active = true
+         LIMIT 1`,
+        [enrolmentId]
+      );
+      return mapRow(rows[0] || null);
+    },
+
+    async findSlotById(id, tx = db) {
+      const { rows } = await query(
+        tx,
+        `SELECT id, student_id, enrolment_id, therapist_id, weekday, start_at, end_at,
+                room, valid_from, valid_to, created_by
+         FROM timetable_slots
+         WHERE id = $1
+         LIMIT 1`,
+        [id]
+      );
+      return mapRow(rows[0] || null);
+    },
+
+    async findClashes(tx, { studentId, therapistId, weekday, startAt, endAt, validFrom, excludeId }) {
+      const params = [therapistId, studentId, weekday, startAt, endAt, validFrom];
+      let excludeClause = '';
+      if (excludeId) {
+        params.push(excludeId);
+        excludeClause = `AND t.id <> $${params.length}`;
+      }
+      const { rows } = await query(
+        tx || db,
+        `SELECT t.id, t.weekday, t.start_at, t.end_at,
+                th.name AS therapist_name, s.name AS student_name
+         FROM timetable_slots t
+         JOIN users th ON th.id = t.therapist_id
+         JOIN students s ON s.id = t.student_id
+         WHERE t.weekday = $3
+           AND (t.therapist_id = $1 OR t.student_id = $2)
+           AND (t.valid_to IS NULL OR t.valid_to >= $6::date)
+           AND t.start_at < $5::time
+           AND t.end_at > $4::time
+           ${excludeClause}`,
+        params
+      );
+      return mapRows(rows);
+    },
+
+    async insertSlot(tx, ado) {
+      const { rows } = await query(
+        tx || db,
+        `INSERT INTO timetable_slots
+           (student_id, enrolment_id, therapist_id, weekday, start_at, end_at, room, valid_from, valid_to, created_by)
+         VALUES
+           ($1, $2, $3, $4, $5::time, $6::time, $7, $8::date, $9::date, $10)
+         RETURNING id, student_id, enrolment_id, therapist_id, weekday, start_at, end_at, room, valid_from, valid_to`,
+        [
+          ado.student_id,
+          ado.enrolment_id,
+          ado.therapist_id,
+          ado.weekday,
+          ado.start_at,
+          ado.end_at,
+          ado.room,
+          ado.valid_from,
+          ado.valid_to,
+          ado.created_by,
+        ]
+      );
+      return mapRow(rows[0]);
+    },
+
+    async endSlot(tx, id, validToDate) {
+      await query(tx || db, `UPDATE timetable_slots SET valid_to = $2::date WHERE id = $1`, [id, validToDate]);
+    },
+  };
+}
+
+export const timetableRepository = createTimetableRepository();

@@ -39,8 +39,12 @@ export function computeProrataPaise(monthlyPaise, discountPaise = 0, startDateIs
  * @returns {string[]}
  */
 export function generateTimeSlots(start24 = '09:00', end24 = '18:00', stepMins = 30) {
-  const [sh, sm] = String(start24 || '09:00').split(':').map(Number);
-  const [eh, em] = String(end24 || '18:00').split(':').map(Number);
+  const [sh, sm] = String(start24 || '09:00')
+    .split(':')
+    .map(Number);
+  const [eh, em] = String(end24 || '18:00')
+    .split(':')
+    .map(Number);
   const startMin = (sh || 0) * 60 + (sm || 0);
   const endMin = (eh || 18) * 60 + (em || 0);
   const step = Math.max(15, Number(stepMins) || 30);

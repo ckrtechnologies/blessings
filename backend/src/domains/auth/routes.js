@@ -11,12 +11,7 @@ export function createAuthRouter(controller = authController) {
   router.post('/guest', validate({ body: guestSignupBody }), controller.guestSignup);
   router.post('/refresh', validate({ body: refreshBody }), controller.refresh);
   router.post('/logout', authenticate, controller.logout);
-  router.post(
-    '/change-password',
-    authenticate,
-    validate({ body: changePasswordBody }),
-    controller.changePassword
-  );
+  router.post('/change-password', authenticate, validate({ body: changePasswordBody }), controller.changePassword);
   router.get('/me', authenticate, controller.me);
 
   return router;

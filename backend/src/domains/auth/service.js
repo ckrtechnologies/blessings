@@ -23,11 +23,9 @@ function issueTokens(user) {
     expiresIn: authConfig.accessExpiresIn,
   });
 
-  const refreshToken = jwt.sign(
-    { sub: user.id, role: user.role, type: 'refresh' },
-    authConfig.jwtRefreshSecret,
-    { expiresIn: authConfig.refreshExpiresIn }
-  );
+  const refreshToken = jwt.sign({ sub: user.id, role: user.role, type: 'refresh' }, authConfig.jwtRefreshSecret, {
+    expiresIn: authConfig.refreshExpiresIn,
+  });
 
   return { accessToken, refreshToken };
 }
@@ -51,23 +49,16 @@ export function createAuthService(repo = authRepository) {
         throw new Unauthorized('INVALID_CREDENTIALS', 'Invalid mobile number or password');
       }
       if (user.status !== 'active') {
-        throw new Forbidden(
-          'ACCOUNT_INACTIVE',
-          'Your account is deactivated. Contact the centre admin.'
-        );
+        throw new Forbidden('ACCOUNT_INACTIVE', 'Your account is deactivated. Contact the centre admin.');
       }
       if (user.locked_until && new Date(user.locked_until) > new Date()) {
-        throw new Forbidden(
-          'ACCOUNT_LOCKED',
-          'Account temporarily locked due to failed logins. Try again later.'
-        );
+        throw new Forbidden('ACCOUNT_LOCKED', 'Account temporarily locked due to failed logins. Try again later.');
       }
 
       const valid = user.password_hash ? await bcrypt.compare(password, user.password_hash) : false;
       if (!valid) {
         const attempts = (user.failed_logins || 0) + 1;
-        const lockedUntil =
-          attempts >= MAX_FAILED_ATTEMPTS ? new Date(Date.now() + LOCK_DURATION_MS) : null;
+        const lockedUntil = attempts >= MAX_FAILED_ATTEMPTS ? new Date(Date.now() + LOCK_DURATION_MS) : null;
         await repo.recordFailedLogin(user.id, attempts, lockedUntil);
         throw new Unauthorized('INVALID_CREDENTIALS', 'Invalid mobile number or password');
       }
@@ -152,9 +143,7 @@ export function createAuthService(repo = authRepository) {
       if (!user) {
         throw new NotFound('NOT_FOUND', 'User not found');
       }
-      const valid = user.password_hash
-        ? await bcrypt.compare(currentPassword, user.password_hash)
-        : false;
+      const valid = user.password_hash ? await bcrypt.compare(currentPassword, user.password_hash) : false;
       if (!valid) {
         throw new BadRequest('INVALID_PASSWORD', 'Current password is incorrect');
       }

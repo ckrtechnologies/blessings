@@ -52,10 +52,7 @@ export function createSettingsController(service = settingsService) {
     },
 
     async updateTherapyType(req, res) {
-      return respond.ok(
-        res,
-        await service.updateTherapyType(req.validated.params.id, req.validated.body)
-      );
+      return respond.ok(res, await service.updateTherapyType(req.validated.params.id, req.validated.body));
     },
   };
 }

@@ -19,10 +19,7 @@ export function createUsersController(service = usersService) {
     },
 
     async resetPassword(req, res) {
-      const result = await service.resetPassword(
-        req.validated.params.id,
-        req.validated.body.newPassword
-      );
+      const result = await service.resetPassword(req.validated.params.id, req.validated.body.newPassword);
       return respond.ok(res, result);
     },
 

@@ -1,12 +1,6 @@
 import { z } from '../shared/docs/zod.js';
 
-export const UserRoleEnum = z.enum([
-  'super_admin',
-  'admin',
-  'front_desk',
-  'therapist',
-  'parent',
-]);
+export const UserRoleEnum = z.enum(['super_admin', 'admin', 'front_desk', 'therapist', 'parent']);
 
 export const AdminAccessEnum = z.enum(['full', 'fees_reports']);
 export const UserStatusEnum = z.enum(['active', 'inactive']);

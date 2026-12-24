@@ -17,61 +17,67 @@ import {
 export function createSettingsRouter(controller = settingsController) {
   const router = Router();
 
-  router.use(authenticate);
-
-  router.get('/settings', controller.getSettings);
+  router.get('/settings', authenticate, controller.getSettings);
   router.patch(
     '/settings',
+    authenticate,
     authorize('super_admin'),
     validate({ body: updateSettingsBody }),
     controller.updateSettings
   );
 
-  router.get('/owner/availability', controller.getAvailability);
+  router.get('/owner/availability', authenticate, controller.getAvailability);
   router.put(
     '/owner/availability',
+    authenticate,
     authorize('super_admin'),
     validate({ body: updateAvailabilityBody }),
     controller.updateAvailability
   );
 
-  router.get('/holidays', controller.listHolidays);
+  router.get('/holidays', authenticate, controller.listHolidays);
   router.post(
     '/holidays',
+    authenticate,
     authorize('super_admin'),
     validate({ body: createHolidayBody }),
     controller.createHoliday
   );
   router.delete(
     '/holidays/:id',
+    authenticate,
     authorize('super_admin'),
     validate({ params: idParams }),
     controller.deleteHoliday
   );
 
-  router.get('/rooms', controller.listRooms);
+  router.get('/rooms', authenticate, controller.listRooms);
   router.post(
     '/rooms',
+    authenticate,
     authorize('super_admin'),
     validate({ body: createRoomBody }),
     controller.createRoom
   );
   router.patch(
     '/rooms/:id',
+    authenticate,
     authorize('super_admin'),
     validate({ params: idParams, body: updateRoomBody }),
     controller.updateRoom
   );
 
-  router.get('/therapy-types', controller.listTherapyTypes);
+  router.get('/therapy-types', authenticate, controller.listTherapyTypes);
   router.post(
     '/therapy-types',
+    authenticate,
     authorize('super_admin'),
     validate({ body: createTherapyTypeBody }),
     controller.createTherapyType
   );
   router.patch(
     '/therapy-types/:id',
+    authenticate,
     authorize('super_admin'),
     validate({ params: idParams, body: updateTherapyTypeBody }),
     controller.updateTherapyType
