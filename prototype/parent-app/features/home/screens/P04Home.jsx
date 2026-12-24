@@ -86,6 +86,7 @@ export default function P04Home() {
           {d.todaySessions.length ? d.todaySessions.map((x) => (
             <ListRow key={`${x.start}-${x.therapy}`} avatar={avatars[x.therapistObj?.avatar] || avatars[x.therapist]} title={`${x.start} – ${x.end}`} subtitle={`${x.therapyName} · ${x.therapistObj.name}`} onClick={() => go('sessions')} />
           )) : <ListRow icon={IconCalendarOff} title="No sessions scheduled today" subtitle="Tap Week to view all scheduled sessions" onClick={() => go('sessions')} />}
+          <ListRow icon={IconCalendarOff} title="Book PTM with Manpreet Ma'am" subtitle="Check live free slots & schedule a meeting" onClick={() => go('book-ptm')} />
           <SectionTitle>Quick actions</SectionTitle>
           <div className={c.grid4}>
             {quickActions.map((a) => <LockedTile key={a.label} {...a} onClick={() => (a.phase ? soon({ title: a.label, phase: a.phase, note: a.note }) : go(a.path))} />)}

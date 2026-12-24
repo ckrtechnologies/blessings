@@ -12,6 +12,7 @@ import FD15Admission, { meta as m15 } from './features/students/screens/FD15Admi
 const m15Edit = { ...m15, id: 'FD-19', title: 'Edit Student', path: 'student-edit' };
 import FD04Student360, { meta as m04 } from './features/students/screens/FD04Student360';
 import FD13Allocations, { meta as m13 } from './features/students/screens/FD13Allocations';
+import FD24GuestUsers, { meta as m24 } from './features/students/screens/FD24GuestUsers';
 import FD16Teachers, { meta as m16 } from './features/staff/screens/FD16Teachers';
 import FD20TeacherForm, { meta as m20 } from './features/staff/screens/FD20TeacherForm';
 const m20Edit = { ...m20, id: 'FD-21', title: 'Edit Teacher', path: 'teacher-edit' };
@@ -24,6 +25,6 @@ import FD10FeeStructure, { meta as m10 } from './features/fees/screens/FD10FeeSt
 
 export default [
   [FD01Login, m01], [FD00Overview, m00], [FD22Attendance, m22], [FD23StaffLogins, m23], [FD03Enquiries, m03], [FD14EnquiryDetail, m14], [FD12Intake, m12], [FD07Appointments, m07],
-  [FD02Students, m02], [FD15Admission, m15], [FD15Admission, m15Edit], [FD04Student360, m04], [FD16Teachers, m16], [FD20TeacherForm, m20], [FD20TeacherForm, m20Edit], [FD17Rooms, m17], [FD18Specialities, m18], [FD13Allocations, m13], [FD09Sessions, m09],
+  [FD02Students, m02], [FD15Admission, m15], [FD15Admission, m15Edit], [FD04Student360, m04], [FD24GuestUsers, m24], [FD16Teachers, m16], [FD20TeacherForm, m20], [FD20TeacherForm, m20Edit], [FD17Rooms, m17], [FD18Specialities, m18], [FD13Allocations, m13], [FD09Sessions, m09],
   [FD11FeeLedger, m11], [FD06Dues, m06], [FD10FeeStructure, m10],
 ].map(([Component, meta]) => ({ Component, meta }));

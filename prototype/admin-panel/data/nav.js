@@ -6,6 +6,7 @@ export const buildNavGroups = ({ enquiries = 0, dues = 0, qr = 0, appointments =
   { title: 'Students', items: [
     { id: 'A-05', label: 'Students', icon: 'IconUsers', path: 'students' },
     { id: 'A-03', label: 'Enquiries', icon: 'IconPhoneCall', path: 'enquiries', badge: enquiries || undefined },
+    { id: 'A-34', label: 'Guests', icon: 'IconUserPlus', path: 'guests' },
     { id: 'A-12', label: 'Attendance', icon: 'IconCalendarStats', path: 'attendance' },
   ] },
   { title: 'Calendars', items: [

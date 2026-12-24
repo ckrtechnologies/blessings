@@ -32,6 +32,7 @@ export default {
     ],
     drawer: [
       { label: 'Child profile', icon: 'IconUserHeart', path: 'profile' },
+      { label: 'Book PTM', icon: 'IconCalendarEvent', path: 'book-ptm' },
       { label: 'Receipts', icon: 'IconReceipt2', path: 'receipts' },
       { label: 'Attendance & hours', icon: 'IconCalendarCheck', path: 'attendance' },
       { label: 'Notifications', icon: 'IconBell', path: 'notifications' },

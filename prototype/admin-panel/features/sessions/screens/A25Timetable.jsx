@@ -105,26 +105,82 @@ export default function A25Timetable() {
 
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-          <Button size="sm" block={false} variant="outline" onClick={() => setAnchor(addDays(anchor, view === 'Day' ? -1 : -7))}><IconChevronLeft size={16} /></Button>
+          <Button size="sm" block={false} variant="outline" onClick={() => setAnchor(addDays(anchor, view === 'Year' ? -365 : view === 'Month' ? -30 : view === 'Day' ? -1 : -7))}><IconChevronLeft size={16} /></Button>
           <Button size="sm" block={false} variant="outline" onClick={() => setAnchor(TODAY_ISO)}>Today</Button>
-          <Button size="sm" block={false} variant="outline" onClick={() => setAnchor(addDays(anchor, view === 'Day' ? 1 : 7))}><IconChevronRight size={16} /></Button>
-          <b style={{ marginLeft: 4 }}>{view === 'Month' ? monthDays.label : `${formatDate(weekDays[0].date)} – ${formatDate(weekDays[5].date)}`}</b>
+          <Button size="sm" block={false} variant="outline" onClick={() => setAnchor(addDays(anchor, view === 'Year' ? 365 : view === 'Month' ? 30 : view === 'Day' ? 1 : 7))}><IconChevronRight size={16} /></Button>
+          <b style={{ marginLeft: 4 }}>
+            {view === 'Year'
+              ? `Year ${anchor.slice(0, 4)}`
+              : view === 'Month'
+                ? monthDays.label
+                : view === 'Day'
+                  ? formatDate(anchor)
+                  : `${formatDate(weekDays[0].date)} – ${formatDate(weekDays[5].date)}`}
+          </b>
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <SearchSelect compact allowAll allLabel="All Teachers" value={thFilter} onChange={setThFilter} options={therapists.map((t) => ({ value: t.id, label: t.name }))} />
           <SearchSelect compact allowAll allLabel="All Students" value={stFilter} onChange={setStFilter} options={students.map((c) => ({ value: c.id, label: c.name }))} />
           <SearchSelect compact allowAll allLabel="All Rooms" value={rmFilter} onChange={setRmFilter} options={rooms.map((r) => ({ value: r.name, label: r.name }))} />
-          <Segmented value={view} onChange={setView} options={['Day', 'Week', 'Month']} />
+          <Segmented value={view} onChange={setView} options={['Day', 'Week', 'Month', 'Year'].map((x) => ({ value: x, label: x }))} />
         </div>
       </div>
 
-      <TimeGrid
-        columns={columns}
-        slotMinutes={30}
-        minColWidth={220}
-        onEventClick={(x) => setDetail(x)}
-      />
+      {view === 'Year' ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
+          {Array.from({ length: 12 }, (_, mIdx) => {
+            const yr = anchor.slice(0, 4);
+            const ym = `${yr}-${String(mIdx + 1).padStart(2, '0')}`;
+            const label = new Date(Number(yr), mIdx, 1).toLocaleDateString('en-IN', { month: 'long' });
+            const items = flat.filter((x) => !x.date || x.date.startsWith(ym));
+            const hrs = Math.round(items.reduce((sum, x) => sum + (Number(x.hours) || 0), 0) * 10) / 10;
+            return (
+              <button
+                key={ym}
+                type="button"
+                className={s.panel}
+                style={{ textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 6 }}
+                onClick={() => { setAnchor(`${ym}-01`); setView('Month'); }}
+              >
+                <b style={{ fontSize: 15 }}>{label} {yr}</b>
+                <span className={s.muted}>{items.length} sessions · {hrs} hrs</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : view === 'Month' ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 8 }}>
+          {monthDays.days.map((d) => {
+            const dayItems = flat.filter((x) => (x.date ? x.date === d.date : x.day === d.day));
+            return (
+              <div key={d.date} className={s.panel} style={{ minHeight: 96, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <b style={{ fontSize: 12 }}>{d.day} · {formatDate(d.date).slice(0, 6)}</b>
+                  {dayItems.length > 0 && <Badge>{dayItems.length}</Badge>}
+                </div>
+                {dayItems.map((x, idx) => (
+                  <button
+                    key={`${x.c.id}-${x.start}-${idx}`}
+                    type="button"
+                    onClick={() => setDetail(x)}
+                    style={{ border: 0, borderRadius: 6, padding: '4px 6px', textAlign: 'left', cursor: 'pointer', fontSize: 11, fontWeight: 600, background: '#E6F4F1', color: '#0F172A' }}
+                  >
+                    {x.start} · {x.c.name} ({therapistById(x.therapist).name})
+                  </button>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <TimeGrid
+          columns={columns}
+          slotMinutes={30}
+          minColWidth={145}
+          onEventClick={(x) => setDetail(x)}
+        />
+      )}
 
       <Modal
         open={!!detail}

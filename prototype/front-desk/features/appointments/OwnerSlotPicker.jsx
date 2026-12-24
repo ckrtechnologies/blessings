@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { IconChevronLeft, IconChevronRight, IconCheck } from '@tabler/icons-react';
 import { Button } from '@shared/ui';
 import { formatDate } from '@shared/utils/format';
-import { ownerAvailability, toMin } from '../../data/content';
+import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
+import { toMin } from '../../data/content';
 import s from '../desk.module.css';
 
 const DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -39,8 +40,10 @@ const mondayOf = (iso) => {
 };
 
 export default function OwnerSlotPicker({ appointments, value, onChange }) {
+  const { ownerAvailability, holidays } = useProtoStore();
   const [anchor, setAnchor] = useState(() => mondayOf(value?.date || TODAY_ISO));
   const weekDates = useMemo(() => Array.from({ length: 6 }, (_, i) => addDays(anchor, i)), [anchor]);
+  const isHoliday = (d) => (holidays || []).some((h) => h.date === d);
 
   return (
     <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -60,7 +63,7 @@ export default function OwnerSlotPicker({ appointments, value, onChange }) {
         <div className={s.ttGrid}>
           <div className={s.ttCorner}>Time</div>
           {weekDates.map((d, i) => {
-            const works = ownerAvailability.days.includes(DAYN[i]) && !ownerAvailability.blocked.includes(d);
+            const works = (ownerAvailability?.days || DAYN).includes(DAYN[i]) && !(ownerAvailability?.blocked || []).includes(d) && !isHoliday(d);
             return (
               <div key={d} className={[s.ttDayHead, d === TODAY_ISO ? s.ttDayOn : ''].join(' ')}>
                 <b>{DAYN[i]} · {formatDate(d).slice(0, 6)}</b>
@@ -69,11 +72,11 @@ export default function OwnerSlotPicker({ appointments, value, onChange }) {
             );
           })}
 
-          {ownerAvailability.slots.map((slot) => (
+          {(ownerAvailability?.slots || []).map((slot) => (
             <>
-              <div key={`pt-${slot}`} className={s.ttTime}>{fmtRange(slot, ownerAvailability.mins)}</div>
+              <div key={`pt-${slot}`} className={s.ttTime}>{fmtRange(slot, ownerAvailability?.mins || 30)}</div>
               {weekDates.map((d, i) => {
-                const works = ownerAvailability.days.includes(DAYN[i]) && !ownerAvailability.blocked.includes(d);
+                const works = (ownerAvailability?.days || DAYN).includes(DAYN[i]) && !(ownerAvailability?.blocked || []).includes(d) && !isHoliday(d);
                 const hit = appointments.find((a) => a.date === d && a.time === slot && !['Cancelled', 'No-show'].includes(a.status));
                 const picked = value?.date === d && value?.time === slot;
                 return (

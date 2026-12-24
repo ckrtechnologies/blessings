@@ -12,6 +12,7 @@ export const navGroups = [
   { title: 'Students', items: [
     { id: 'FD-02', label: 'Students', icon: 'IconUsers', path: 'students' },
     { id: 'FD-13', label: 'Allocations', icon: 'IconUserCheck', path: 'allocations' },
+    { id: 'FD-24', label: 'Guests', icon: 'IconUserPlus', path: 'guests' },
   ] },
   { title: 'Management', items: [
     { id: 'FD-16', label: 'Teachers', icon: 'IconUserHeart', path: 'teachers' },

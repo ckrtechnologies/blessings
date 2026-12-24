@@ -48,6 +48,42 @@ const DEFAULT_ROOMS = [
 
 const DEFAULT_SPECIALITIES = seedSpecialities.map(({ id, name, short, active }) => ({ id, name, short, active }));
 
+export function generateTimeSlots(start24 = '09:00', end24 = '18:00', stepMins = 30) {
+  const [sh, sm] = String(start24 || '09:00').split(':').map(Number);
+  const [eh, em] = String(end24 || '18:00').split(':').map(Number);
+  const startMin = (sh || 0) * 60 + (sm || 0);
+  const endMin = (eh || 18) * 60 + (em || 0);
+  const step = Math.max(15, Number(stepMins) || 30);
+  const out = [];
+  for (let m = startMin; m + step <= endMin; m += step) {
+    let h = Math.floor(m / 60);
+    const min = m % 60;
+    const ap = h >= 12 ? 'pm' : 'am';
+    h = h % 12 || 12;
+    out.push(`${h}:${String(min).padStart(2, '0')} ${ap}`);
+  }
+  return out;
+}
+
+const DEFAULT_SLOTS_9_TO_6 = generateTimeSlots('09:00', '18:00', 30);
+
+const DEFAULT_OWNER_AVAILABILITY = {
+  days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  slots: DEFAULT_SLOTS_9_TO_6,
+  opdDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  opdStart: '09:00',
+  opdEnd: '18:00',
+  opdStep: 30,
+  opdSlots: DEFAULT_SLOTS_9_TO_6,
+  ptmDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  ptmStart: '09:00',
+  ptmEnd: '18:00',
+  ptmStep: 30,
+  ptmSlots: DEFAULT_SLOTS_9_TO_6,
+  mins: 30,
+  blocked: [],
+};
+
 const DEFAULT_CENTRE_SETTINGS = {
   name: 'Blessings — Center for Special Education, Karnal',
   owner: 'Ms Maninder Kaur',
@@ -100,6 +136,8 @@ const buildInitialState = () => ({
   attendanceLogs: [],
   staffLoginLogs: [],
   holidays: [],
+  guestUsers: [],
+  ownerAvailability: DEFAULT_OWNER_AVAILABILITY,
 });
 
 const readSaved = () => {
@@ -185,10 +223,31 @@ export function ProtoStoreProvider({ children }) {
 
     loginAsGuest: ({ name, phone }) => {
       const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
+      const formattedPhone = cleanPhone ? `+91 ${cleanPhone}` : '';
+      const cleanName = String(name || '').trim();
+      const todayIso = new Date().toISOString().slice(0, 10);
       setGuestUser({
-        name: String(name || '').trim(),
-        phone: cleanPhone ? `+91 ${cleanPhone}` : '',
+        name: cleanName,
+        phone: formattedPhone,
         joinedAt: new Date().toISOString(),
+      });
+      setState((prev) => {
+        const list = prev.guestUsers || [];
+        const existing = list.find((g) => (g.phone || '').replace(/\D/g, '').slice(-10) === cleanPhone);
+        if (existing) {
+          return {
+            ...prev,
+            guestUsers: list.map((g) => (g.id === existing.id ? { ...g, name: cleanName || g.name, lastActiveAt: nowStamp() } : g)),
+          };
+        }
+        const entry = {
+          id: `GST-${String(list.length + 1).padStart(3, '0')}`,
+          name: cleanName,
+          phone: formattedPhone,
+          joinedDate: todayIso,
+          lastActiveAt: nowStamp(),
+        };
+        return { ...prev, guestUsers: [entry, ...list] };
       });
     },
 
@@ -304,14 +363,17 @@ export function ProtoStoreProvider({ children }) {
     },
 
     bookPtmAppointment: ({ studentId, date, time, endTime, note }) => {
+      let id = '';
       setState((prev) => {
         const oaNum = prev.appointments.reduce((m, x) => Math.max(m, Number(x.id.replace(/\D/g, '')) || 0), 50) + 1;
-        const newAppt = { id: `PTM-${String(oaNum).padStart(3, '0')}`, kind: 'PTM', studentId, date, time, ...(endTime ? { endTime } : {}), ...(note ? { note } : {}), status: 'Booked' };
+        id = `PTM-${String(oaNum).padStart(3, '0')}`;
+        const newAppt = { id, kind: 'PTM', studentId, date, time, ...(endTime ? { endTime } : {}), ...(note ? { note } : {}), status: 'Booked' };
         return {
           ...prev,
           appointments: [newAppt, ...prev.appointments],
         };
       });
+      return id;
     },
 
     updateAppointment: (id, patch) => {
@@ -1002,6 +1064,13 @@ export function ProtoStoreProvider({ children }) {
         holidays: (prev.holidays || []).filter((h) => h.id !== id),
       }));
     },
+
+    updateOwnerAvailability: (patch) => {
+      setState((prev) => ({
+        ...prev,
+        ownerAvailability: { ...(prev.ownerAvailability || DEFAULT_OWNER_AVAILABILITY), ...patch },
+      }));
+    },
   }), []);
 
   const value = useMemo(
@@ -1033,9 +1102,11 @@ export function ProtoStoreProvider({ children }) {
       feeSlabs: state.feeSlabs || feeSlabs,
       centreSettings: state.centreSettings || DEFAULT_CENTRE_SETTINGS,
       holidays: state.holidays || [],
+      guestUsers: state.guestUsers || [],
+      ownerAvailability: state.ownerAvailability || DEFAULT_OWNER_AVAILABILITY,
       ...actions,
     }),
-    [dateRange, activeTeacherId, activeChildId, guestUser, state.students, state.enquiries, appointments, state.intakeStatus, state.intakes, state.timetables, state.fees, state.therapists, state.staffMembers, state.rooms, state.specialities, state.attendanceLogs, state.staffLoginLogs, state.qrProofs, state.receipts, state.leaveRequests, state.feeSlabs, state.centreSettings, state.holidays, actions]
+    [dateRange, activeTeacherId, activeChildId, guestUser, state.students, state.enquiries, appointments, state.intakeStatus, state.intakes, state.timetables, state.fees, state.therapists, state.staffMembers, state.rooms, state.specialities, state.attendanceLogs, state.staffLoginLogs, state.qrProofs, state.receipts, state.leaveRequests, state.feeSlabs, state.centreSettings, state.holidays, state.guestUsers, state.ownerAvailability, actions]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

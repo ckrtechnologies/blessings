@@ -27,10 +27,11 @@ import A27LeaveRequests, { meta as m27 } from './features/staff/screens/A27Leave
 import A28LeavePolicy, { meta as m28 } from './features/staff/screens/A28LeavePolicy';
 import A31Teachers, { meta as m31 } from './features/staff/screens/A31Teachers';
 import A32Holidays, { meta as m32 } from './features/appointments/screens/A32Holidays';
+import A34GuestUsers, { meta as m34 } from './features/students/screens/A34GuestUsers';
 
 const m04Edit = { ...m04, id: 'A-33', title: 'Edit Student', path: 'student-edit', navId: 'A-05' };
 
-export default [[A01Login, m01], [A02Dashboard, m02], [A05Students, m05], [A03Enquiries, m03], [A29EnquiryDetail, m29], [A19Intake, m19], [A04NewAdmission, m04], [A04NewAdmission, m04Edit], [A06StudentDetail, m06],
+export default [[A01Login, m01], [A02Dashboard, m02], [A05Students, m05], [A03Enquiries, m03], [A34GuestUsers, m34], [A29EnquiryDetail, m29], [A19Intake, m19], [A04NewAdmission, m04], [A04NewAdmission, m04Edit], [A06StudentDetail, m06],
   [A25Timetable, m25], [A12AttendanceReport, m12], [A08Dues, m08], [A18QrVerify, m18], [A09RecordPayment, m09], [A10Receipts, m10], [A11Collections, m11], [A07FeeSlabs, m07],
   [A24Appointments, m24], [A23BookingSettings, m23], [A32Holidays, m32], [A22Videos, m22], [A31Teachers, m31], [A26StaffAttendance, m26], [A27LeaveRequests, m27], [A28LeavePolicy, m28], [A13TherapyTypes, m13], [A15StaffRoles, m15], [A30StaffDetail, m30], [A16Settings, m16], [A17NoAccess, m17]]
   .map(([Component, meta]) => ({ Component, meta }));

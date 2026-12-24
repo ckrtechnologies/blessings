@@ -19,6 +19,9 @@ export default function useChild() {
     intakes,
     feeSlabs,
     centreSettings,
+    holidays,
+    ownerAvailability,
+    appointments,
     activeChildId,
     setActiveChildId,
     guestUser,
@@ -26,12 +29,35 @@ export default function useChild() {
     loginAsGuest,
     exitGuest,
     addEnquiry,
+    bookPtmAppointment,
     submitQrProof,
     recordOfflinePayment,
   } = useProtoStore();
 
   const todayIso = new Date().toISOString().slice(0, 10);
   const todayDayName = WEEKDAYS_FULL[new Date().getDay()];
+
+  const getFreeOwnerSlots = (dateIso, kind = 'OPD') => {
+    if (!dateIso) return { availableDay: false, holiday: null, freeSlots: [], bookedSlots: [] };
+    const dt = new Date(`${dateIso}T00:00:00`);
+    const dayShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getDay()];
+    const holiday = (holidays || []).find((h) => h.date === dateIso) || null;
+    const isBlocked = (ownerAvailability?.blocked || []).includes(dateIso);
+    const activeDays = kind === 'PTM'
+      ? (ownerAvailability?.ptmDays || ownerAvailability?.days || [])
+      : (ownerAvailability?.opdDays || ownerAvailability?.days || []);
+    const activeSlots = kind === 'PTM'
+      ? (ownerAvailability?.ptmSlots || ownerAvailability?.slots || [])
+      : (ownerAvailability?.opdSlots || ownerAvailability?.slots || []);
+    const availableDay = activeDays.includes(dayShort) && !isBlocked && !holiday;
+    const bookedSlots = (appointments || [])
+      .filter((a) => a.date === dateIso && !['Cancelled', 'No-show'].includes(a.status))
+      .map((a) => a.time);
+    const freeSlots = availableDay
+      ? activeSlots.filter((sl) => !bookedSlots.includes(sl))
+      : [];
+    return { availableDay, holiday, freeSlots, bookedSlots };
+  };
 
   const therapyName = (id) => (specialities.find((sp) => sp.id === id) || {}).name || id;
   const therapistById = (id) => (therapists || []).find((t) => t.id === id) || { id: id || '', name: 'Unassigned', speciality: '' };
@@ -79,11 +105,15 @@ export default function useChild() {
         summary: { days: 0, attended: 0, absent: 0, cancelled: 0, hoursDone: 0, hoursPlan: 0 },
         upi: { id: centreSettings?.upiId || 'blessings.karnal@okaxis', name: centreSettings?.name || 'Blessings' },
         todayIso,
+        appointments: appointments || [],
+        ownerAvailability,
+        getFreeOwnerSlots,
         guestUser,
         isGuest,
         loginAsGuest,
         exitGuest,
         addEnquiry,
+        bookPtmAppointment,
         setActiveChildId,
         submitQrProof,
         recordOfflinePayment,
@@ -211,11 +241,15 @@ export default function useChild() {
       },
       upi: { id: centreSettings?.upiId || 'blessings.karnal@okaxis', name: centreSettings?.name || 'Blessings' },
       todayIso,
+      appointments: appointments || [],
+      ownerAvailability,
+      getFreeOwnerSlots,
       guestUser,
       isGuest,
       loginAsGuest,
       exitGuest,
       addEnquiry,
+      bookPtmAppointment,
       setActiveChildId,
       submitQrProof,
       recordOfflinePayment,
@@ -232,6 +266,9 @@ export default function useChild() {
     intakes,
     feeSlabs,
     centreSettings,
+    holidays,
+    ownerAvailability,
+    appointments,
     activeChildId,
     presetChildId,
     guestUser,
@@ -241,6 +278,7 @@ export default function useChild() {
     loginAsGuest,
     exitGuest,
     addEnquiry,
+    bookPtmAppointment,
     setActiveChildId,
     submitQrProof,
     recordOfflinePayment,
