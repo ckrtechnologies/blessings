@@ -39,6 +39,7 @@ export default function P24PayQr() {
     if (utr.replace(/\s/g, '').length !== 12) return setErr('UTR / reference number has 12 digits');
     submitQrProof({
       studentId: child.id,
+      feeId: dues[0]?.id || '',
       month: dues[0]?.month || todayIso.slice(0, 7),
       amount: Number(String(paidAmt).replace(/\D/g, '')) || amount,
       utr: utr.replace(/\s/g, ''),

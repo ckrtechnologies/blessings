@@ -864,7 +864,10 @@ export function ProtoStoreProvider({ children }) {
         const nextNum = (prev.receipts || []).length + 1;
         receiptNo = `${prefix}${String(nextNum).padStart(4, '0')}`;
         const dateStr = new Date().toISOString().slice(0, 10);
-        const targetFee = (prev.fees || []).find((f) => f.id === proof.feeId || f.studentId === proof.studentId);
+        const targetFee =
+          (prev.fees || []).find((f) => f.id === proof.feeId) ||
+          (prev.fees || []).find((f) => f.studentId === proof.studentId && f.status !== 'Paid') ||
+          (prev.fees || []).find((f) => f.studentId === proof.studentId);
         const nextFees = targetFee
           ? (prev.fees || []).map((f) => {
               if (f.id !== targetFee.id) return f;
