@@ -2,11 +2,17 @@ import { z } from '../../shared/docs/zod.js';
 import { LeaveRequestEntity, LeaveStatusEnum } from '../../models/index.js';
 
 export const staffMonthQuery = z.object({
-  month: z.string().regex(/^\d{4}-\d{2}$/, 'Use YYYY-MM').optional(),
+  month: z
+    .string()
+    .regex(/^\d{4}-\d{2}$/, 'Use YYYY-MM')
+    .optional(),
 });
 
 export const staffBoardQuery = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').optional(),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
+    .optional(),
 });
 
 export const leaveIdParams = z.object({
@@ -31,7 +37,10 @@ export const decideLeaveBody = z.object({
 });
 
 export const putLeavePolicyBody = z.object({
-  lateAfter: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+  lateAfter: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .optional(),
   types: z
     .array(
       z.object({

@@ -23,7 +23,7 @@ registry.registerPath({
   summary: 'Download receipt PDF',
   request: { params: receiptIdParams },
   responses: {
-    200: { description: 'PDF stream', content: { 'application/pdf': {} } },
+    200: { description: 'PDF stream', content: { 'application/pdf': { schema: z.string() } } },
     ...errorResponses([401, 403, 404]),
   },
 });

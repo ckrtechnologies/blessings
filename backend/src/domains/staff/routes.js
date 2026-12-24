@@ -16,19 +16,9 @@ import {
 export function createStaffRouter(controller = staffController) {
   const router = Router();
 
-  router.post(
-    '/staff/check-in',
-    authenticate,
-    authorize('therapist', 'front_desk'),
-    controller.checkIn
-  );
+  router.post('/staff/check-in', authenticate, authorize('therapist', 'front_desk'), controller.checkIn);
 
-  router.post(
-    '/staff/check-out',
-    authenticate,
-    authorize('therapist', 'front_desk'),
-    controller.checkOut
-  );
+  router.post('/staff/check-out', authenticate, authorize('therapist', 'front_desk'), controller.checkOut);
 
   router.get(
     '/staff/me/attendance',

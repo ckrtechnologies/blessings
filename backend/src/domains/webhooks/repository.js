@@ -24,11 +24,7 @@ export function createWebhooksRepository(db = null) {
     },
 
     async markProcessed(tx, id, error = null) {
-      await query(
-        tx || db,
-        `UPDATE webhook_events SET processed_at = NOW(), error = $2 WHERE id = $1`,
-        [id, error]
-      );
+      await query(tx || db, `UPDATE webhook_events SET processed_at = NOW(), error = $2 WHERE id = $1`, [id, error]);
     },
   };
 }

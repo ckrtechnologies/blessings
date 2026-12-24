@@ -3,13 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "workspaces": [
-    "packages/*",
     "backend"
   ],
   "scripts": {
-    "lint": "eslint packages/shared/src backend/src",
-    "format:check": "prettier --check \"packages/**/*.js\" \"backend/src/**/*.js\"",
-    "test:shared": "node --test packages/shared/tests/*.test.js",
+    "lint": "eslint backend/src",
+    "format:check": "prettier --check \"backend/src/**/*.js\"",
     "test:api": "npm --workspace=backend test"
   },
   "devDependencies": {

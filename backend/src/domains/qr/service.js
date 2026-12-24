@@ -4,10 +4,7 @@ import { feesService as defaultFeesService } from '../fees/service.js';
 import { qrRepository } from './repository.js';
 import { CreateQrProofADO } from './validation.js';
 
-export function createQrService(
-  repo = qrRepository,
-  { feesService = defaultFeesService, runInTx = withTx } = {}
-) {
+export function createQrService(repo = qrRepository, { feesService = defaultFeesService, runInTx = withTx } = {}) {
   return {
     async listProofs(status) {
       return repo.listProofs(status);

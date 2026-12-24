@@ -18,19 +18,11 @@ export function verifyRazorpaySignature(rawBodyBuffer, signatureHeader, secret) 
 
 export function createWebhooksService(
   repo = webhooksRepository,
-  {
-    feesService = defaultFeesService,
-    paymentsRepo = defaultPaymentsRepo,
-    runInTx = withTx,
-  } = {}
+  { feesService = defaultFeesService, paymentsRepo = defaultPaymentsRepo, runInTx = withTx } = {}
 ) {
   return {
     async handleRazorpay({ rawBody, signature, eventIdHeader }) {
-      const valid = verifyRazorpaySignature(
-        rawBody,
-        signature,
-        integrationConfig.razorpayWebhookSecret
-      );
+      const valid = verifyRazorpaySignature(rawBody, signature, integrationConfig.razorpayWebhookSecret);
       if (!valid) {
         throw new Unauthorized('INVALID_SIGNATURE', 'Webhook signature verification failed');
       }

@@ -8,13 +8,7 @@ import { listQrQuery, qrProofIdParams, rejectQrBody, submitQrBody } from './vali
 export function createQrRouter(controller = qrController) {
   const router = Router();
 
-  router.get(
-    '/',
-    authenticate,
-    authorize('super_admin', 'admin'),
-    validate({ query: listQrQuery }),
-    controller.list
-  );
+  router.get('/', authenticate, authorize('super_admin', 'admin'), validate({ query: listQrQuery }), controller.list);
 
   router.post(
     '/',

@@ -1,4 +1,4 @@
-import { intakeSchema } from '@blessings/shared';
+import { intakeSchema } from '../../shared/utils/intakeSchema.js';
 import { z } from '../../shared/docs/zod.js';
 import { ConsentEntity, IntakeEntity } from '../../models/index.js';
 

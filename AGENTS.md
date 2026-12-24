@@ -18,18 +18,13 @@ blessings/
   AGENTS.md  GEMINI.md  README.md  .editorconfig  .eslintrc.cjs  .prettierrc
   docs/                      # all project documents (read-only for the agent unless told)
   prototype/                 # signed clickable prototype v1.5 — visual reference only, never import from it
-  backend/                   # Express 5 API + BullMQ worker + db/ (npm workspace, per ckr-backend-node & ckr-database)
-  admin-web/                 # Super admin panel, React + Vite, base '/admin/'
-  frontdesk-web/             # Front desk panel, React + Vite, base '/frontdesk/'
-  public-web/                # '/' + '/q/:token' questionnaire, React + Vite
-  parent-app/                # React Native bare CLI (standalone, per ckr-frontend-native)
-  therapist-app/             # React Native bare CLI (standalone, per ckr-frontend-native)
-  packages/
-    web-ui/                  # shared web components (Button, Input, Modal, DataTable, SearchableSelect…)
-    shared/                  # pure JS shared by web + backend: formatters (₹, dates), enums, intake zod schemas
-    shared-native/           # shared RN components/Screen shell (created on second use)
+  backend/                   # Express 5 API + BullMQ worker + db/ (per ckr-backend-node & ckr-database)
+  frontend/
+    admin-web/               # Super admin panel, React 19 + Vite, base '/admin/'
+    frontdesk-web/           # Front desk panel (+ /q/:token public intake), React 19 + Vite, base '/frontdesk/'
+    parent-app/              # React Native bare CLI (latest stable, per ckr-frontend-native)
+    therapist-app/           # React Native bare CLI (latest stable, per ckr-frontend-native)
 ```
-RN apps copy `packages/shared` as a local file dependency (`"@blessings/shared": "file:../packages/shared"`) with Metro `watchFolders`.
 
 ## 3. Stack & versions (fixed — ask before deviating)
 

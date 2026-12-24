@@ -1,4 +1,4 @@
-import { generateTimeSlots } from '@blessings/shared';
+import { generateTimeSlots } from '../../shared/utils/pricing.js';
 import { NotFound } from '../../shared/errors/index.js';
 import { settingsRepository } from './repository.js';
 import {

@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^7.3.0",
-    "@blessings/shared": "file:../packages/shared",
     "bcrypt": "^5.1.1",
     "cors": "^2.8.5",
     "express": "^5.0.1",

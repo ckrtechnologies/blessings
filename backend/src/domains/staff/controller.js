@@ -12,10 +12,7 @@ export function createStaffController(service = staffService) {
     },
 
     async myAttendance(req, res) {
-      return respond.ok(
-        res,
-        await service.getMyAttendance(req.user.id, req.validated.query.month)
-      );
+      return respond.ok(res, await service.getMyAttendance(req.user.id, req.validated.query.month));
     },
 
     async staffBoard(req, res) {
@@ -35,10 +32,7 @@ export function createStaffController(service = staffService) {
     },
 
     async applyLeave(req, res) {
-      return respond.created(
-        res,
-        await service.applyLeave({ userId: req.user.id, input: req.validated.body })
-      );
+      return respond.created(res, await service.applyLeave({ userId: req.user.id, input: req.validated.body }));
     },
 
     async listLeaveRequests(req, res) {

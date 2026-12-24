@@ -53,16 +53,7 @@ export function createQrRepository(db = null) {
            ('QR-' || LPAD((SELECT COUNT(*) + 1 FROM qr_proofs)::text, 4, '0'),
             $1, $2, $3, $4::date, $5, $6, $7::qr_status, $8)
          RETURNING id, code, fee_id, utr, amount_paise, paid_on, upi_app, file_id, status, created_at`,
-        [
-          ado.fee_id,
-          ado.utr,
-          ado.amount_paise,
-          ado.paid_on,
-          ado.upi_app,
-          ado.file_id,
-          ado.status,
-          ado.uploaded_by,
-        ]
+        [ado.fee_id, ado.utr, ado.amount_paise, ado.paid_on, ado.upi_app, ado.file_id, ado.status, ado.uploaded_by]
       );
       return mapRow(rows[0]);
     },

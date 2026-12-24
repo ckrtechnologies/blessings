@@ -3,10 +3,7 @@ import { randomUuid } from '../../shared/utils/crypto.js';
 import { feesService as defaultFeesService } from '../fees/service.js';
 import { paymentsRepository } from './repository.js';
 
-export function createPaymentsService(
-  repo = paymentsRepository,
-  { feesService = defaultFeesService } = {}
-) {
+export function createPaymentsService(repo = paymentsRepository, { feesService = defaultFeesService } = {}) {
   return {
     async createOrder({ feeId, provider, user }) {
       const fee = await feesService.lockFee(feeId);

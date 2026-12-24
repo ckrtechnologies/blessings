@@ -8,10 +8,7 @@ export function createFeesController(service = feesService) {
     },
 
     async replaceSlabs(req, res) {
-      return respond.ok(
-        res,
-        await service.replaceSlabs({ ...req.validated.body, userId: req.user.id })
-      );
+      return respond.ok(res, await service.replaceSlabs({ ...req.validated.body, userId: req.user.id }));
     },
 
     async studentLedger(req, res) {

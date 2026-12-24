@@ -23,6 +23,13 @@ import defaultStudentsRouter from './domains/students/routes.js';
 import defaultTimetableRouter from './domains/timetable/routes.js';
 import defaultAttendanceRouter from './domains/attendance/routes.js';
 import defaultStaffRouter from './domains/staff/routes.js';
+import defaultFeesRouter from './domains/fees/routes.js';
+import defaultPaymentsRouter from './domains/payments/routes.js';
+import defaultWebhooksRouter from './domains/webhooks/routes.js';
+import defaultQrRouter from './domains/qr/routes.js';
+import defaultReceiptsRouter from './domains/receipts/routes.js';
+import defaultLearnRouter from './domains/learn/routes.js';
+import defaultReportsRouter from './domains/reports/routes.js';
 
 /**
  * Build the Express 5 app per ckr-backend-node lifecycle.
@@ -35,6 +42,9 @@ export function buildApp(deps = {}) {
   app.use(helmet());
   app.use(cors({ origin: appConfig.corsOrigins, credentials: false }));
   app.use(requestId, attachRequestLogger, httpLogger);
+
+  // Raw-body webhook routes MUST be mounted before express.json()
+  app.use('/api/v1/webhooks', deps.webhooksRouter || defaultWebhooksRouter);
 
   app.use(express.json({ limit: '1mb' }));
   app.use(hpp());
@@ -60,7 +70,13 @@ export function buildApp(deps = {}) {
   app.use('/api/v1', deps.studentsRouter || defaultStudentsRouter);
   app.use('/api/v1/timetable', deps.timetableRouter || defaultTimetableRouter);
   app.use('/api/v1', deps.attendanceRouter || defaultAttendanceRouter);
-  app.use('/api/v1/staff', deps.staffRouter || defaultStaffRouter);
+  app.use('/api/v1', deps.staffRouter || defaultStaffRouter);
+  app.use('/api/v1', deps.feesRouter || defaultFeesRouter);
+  app.use('/api/v1/payments', deps.paymentsRouter || defaultPaymentsRouter);
+  app.use('/api/v1/qr-proofs', deps.qrRouter || defaultQrRouter);
+  app.use('/api/v1/receipts', deps.receiptsRouter || defaultReceiptsRouter);
+  app.use('/api/v1/videos', deps.learnRouter || defaultLearnRouter);
+  app.use('/api/v1', deps.reportsRouter || defaultReportsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

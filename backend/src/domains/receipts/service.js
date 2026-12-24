@@ -1,4 +1,4 @@
-import { formatINR } from '@blessings/shared';
+import { formatINR } from '../../shared/utils/format.js';
 import { Forbidden, NotFound } from '../../shared/errors/index.js';
 import { receiptsRepository } from './repository.js';
 

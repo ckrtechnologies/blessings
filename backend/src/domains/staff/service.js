@@ -77,10 +77,7 @@ export function createStaffService(repo = staffRepository, { lateAfter = '09:45'
     },
 
     async getMyLeave(userId) {
-      const [types, requests] = await Promise.all([
-        repo.listLeaveTypes(),
-        repo.listUserLeaveRequests(userId),
-      ]);
+      const [types, requests] = await Promise.all([repo.listLeaveTypes(), repo.listUserLeaveRequests(userId)]);
 
       const balances = types
         .filter((t) => t.active)
@@ -128,10 +125,7 @@ export function createStaffService(repo = staffRepository, { lateAfter = '09:45'
       const left = Number(leaveType.daysPerYear || 0) - used;
 
       if (days > left) {
-        throw new Unprocessable(
-          'INSUFFICIENT_BALANCE',
-          `Only ${Math.max(0, left)} day(s) left for ${leaveType.name}`
-        );
+        throw new Unprocessable('INSUFFICIENT_BALANCE', `Only ${Math.max(0, left)} day(s) left for ${leaveType.name}`);
       }
 
       const ado = CreateLeaveRequestADO.parse({

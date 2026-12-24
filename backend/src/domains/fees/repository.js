@@ -145,11 +145,9 @@ export function createFeesRepository(db = null) {
     },
 
     async nextReceiptNo(tx, fy) {
-      await query(
-        tx || db,
-        `INSERT INTO receipt_sequences (fy, last_no) VALUES ($1, 0) ON CONFLICT (fy) DO NOTHING`,
-        [fy]
-      );
+      await query(tx || db, `INSERT INTO receipt_sequences (fy, last_no) VALUES ($1, 0) ON CONFLICT (fy) DO NOTHING`, [
+        fy,
+      ]);
       const { rows } = await query(
         tx || db,
         `UPDATE receipt_sequences SET last_no = last_no + 1 WHERE fy = $1 RETURNING last_no`,

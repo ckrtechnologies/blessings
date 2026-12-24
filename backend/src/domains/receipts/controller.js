@@ -13,10 +13,7 @@ export function createReceiptsController(service = receiptsService) {
         user: req.user,
       });
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader(
-        'Content-Disposition',
-        `attachment; filename="${receipt.no.replace(/\//g, '-')}.pdf"`
-      );
+      res.setHeader('Content-Disposition', `attachment; filename="${receipt.no.replace(/\//g, '-')}.pdf"`);
       return res.send(buffer);
     },
   };

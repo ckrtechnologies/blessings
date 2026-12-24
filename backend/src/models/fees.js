@@ -1,12 +1,6 @@
 import { z } from '../shared/docs/zod.js';
 
-export const FeeStatusEnum = z.enum([
-  'due',
-  'overdue',
-  'awaiting_verification',
-  'part_paid',
-  'paid',
-]);
+export const FeeStatusEnum = z.enum(['due', 'overdue', 'awaiting_verification', 'part_paid', 'paid']);
 
 export const PaymentSourceEnum = z.enum(['gateway', 'upi_qr', 'cash', 'cheque', 'transfer']);
 export const QrStatusEnum = z.enum(['pending', 'verified', 'rejected']);

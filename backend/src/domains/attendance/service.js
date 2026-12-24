@@ -1,4 +1,4 @@
-import { HEALTH_ALERTS } from '@blessings/shared';
+import { HEALTH_ALERTS } from '../../shared/utils/enums.js';
 import { Conflict, Forbidden, NotFound } from '../../shared/errors/index.js';
 import { todayIST } from '../../shared/utils/dates.js';
 import { attendanceRepository } from './repository.js';

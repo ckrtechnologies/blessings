@@ -12,6 +12,13 @@ import '../../domains/students/docs.js';
 import '../../domains/timetable/docs.js';
 import '../../domains/attendance/docs.js';
 import '../../domains/staff/docs.js';
+import '../../domains/fees/docs.js';
+import '../../domains/payments/docs.js';
+import '../../domains/webhooks/docs.js';
+import '../../domains/qr/docs.js';
+import '../../domains/receipts/docs.js';
+import '../../domains/learn/docs.js';
+import '../../domains/reports/docs.js';
 
 export function buildOpenApiSpec() {
   const generator = new OpenApiGeneratorV31(registry.definitions);
