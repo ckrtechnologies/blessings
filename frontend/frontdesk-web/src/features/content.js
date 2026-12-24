@@ -1,0 +1,1 @@
+export { centre, feeSlabs, therapyTypes, therapists, students, enquiries, studentById, therapistById, therapyName, receiptsFor, duesFor, attendanceFor, timetableFor, WEEKDAYS, toMin, ownerAppointments, ownerAvailability, cashRegister, qrPayments, intakeFor, intakeStatus, INTAKE_CONDITIONS } from '@shared/mocks/seed';

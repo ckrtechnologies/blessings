@@ -44,7 +44,7 @@ export default function A01Login() {
   };
 
   return (
-    <div className={s.page}>
+    <div className={s.page} data-domain="admin-panel">
       <div className={s.brandSide}>
         <Logo size={52} light />
         <h2>Admissions, fees and receipts — in one place.</h2>

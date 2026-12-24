@@ -145,7 +145,7 @@ export default function A02Dashboard() {
         <StatCard
           title="Collections"
           value={formatINR(totalFiltered)}
-          sub={`Range: ${dateRange} · Today ${formatINR(d.collections?.todayPaise || 0)}`}
+          sub={`Range: ${dateRange === 'today' ? 'Today' : dateRange === '7days' ? '7 Days' : dateRange === '30days' ? '30 Days' : 'All Time'} · Today ${formatINR(d.collections?.todayPaise || 0)}`}
           icon={IconCash}
           onClick={() => navigate('/collections')}
         />

@@ -14,21 +14,28 @@ const rawBaseQuery = fetchBaseQuery({
   },
 });
 
+let refreshPromise = null;
+
 const baseQueryWithReauth = async (args, api, extraOptions) => {
   let result = await rawBaseQuery(args, api, extraOptions);
 
   if (result.error && result.error.status === 401) {
     const refreshToken = api.getState().auth?.refreshToken;
     if (refreshToken) {
-      const refreshRes = await rawBaseQuery(
-        {
-          url: '/auth/refresh',
-          method: 'POST',
-          body: { refreshToken },
-        },
-        api,
-        extraOptions
-      );
+      if (!refreshPromise) {
+        refreshPromise = rawBaseQuery(
+          {
+            url: '/auth/refresh',
+            method: 'POST',
+            body: { refreshToken },
+          },
+          api,
+          extraOptions
+        ).finally(() => {
+          refreshPromise = null;
+        });
+      }
+      const refreshRes = await refreshPromise;
 
       if (refreshRes.data?.success && refreshRes.data?.data?.accessToken) {
         api.dispatch(setCredentials(refreshRes.data.data));

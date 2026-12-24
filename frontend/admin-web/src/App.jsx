@@ -21,6 +21,14 @@ import A09RecordPayment from './features/finance/screens/A09RecordPayment.jsx';
 import A10Receipts from './features/finance/screens/A10Receipts.jsx';
 import A11Collections from './features/finance/screens/A11Collections.jsx';
 import A07FeeSlabs from './features/finance/screens/A07FeeSlabs.jsx';
+import A31Teachers from './features/staff/screens/A31Teachers.jsx';
+import A15StaffRoles from './features/staff/screens/A15StaffRoles.jsx';
+import A26StaffAttendance from './features/staff/screens/A26StaffAttendance.jsx';
+import A27LeaveRequests from './features/staff/screens/A27LeaveRequests.jsx';
+import A28LeavePolicy from './features/staff/screens/A28LeavePolicy.jsx';
+import A13TherapyTypes from './features/staff/screens/A13TherapyTypes.jsx';
+import A22Videos from './features/staff/screens/A22Videos.jsx';
+import A16Settings from './features/staff/screens/A16Settings.jsx';
 
 function RequireAuth({ children }) {
   const user = useSelector((st) => st.auth.user);
@@ -29,22 +37,6 @@ function RequireAuth({ children }) {
     return <Navigate to="/login" replace />;
   }
   return children;
-}
-
-function ComingInNextPart({ title }) {
-  return (
-    <div
-      style={{
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border)',
-        borderRadius: 12,
-        padding: 24,
-        color: 'var(--text-secondary)',
-      }}
-    >
-      <strong style={{ color: 'var(--text-primary)' }}>{title}</strong> — scheduled in the next part of Phase 3.
-    </div>
-  );
 }
 
 const wrap = (title, node) => (
@@ -77,7 +69,14 @@ export default function App() {
         <Route path="/receipts" element={wrap('Receipts', <A10Receipts />)} />
         <Route path="/collections" element={wrap('Collections', <A11Collections />)} />
         <Route path="/fee-slabs" element={wrap('Slabs', <A07FeeSlabs />)} />
-        <Route path="/:section" element={wrap('Admin', <ComingInNextPart title="Module" />)} />
+        <Route path="/teachers" element={wrap('Teachers', <A31Teachers />)} />
+        <Route path="/users" element={wrap('Users', <A15StaffRoles />)} />
+        <Route path="/staff-shifts" element={wrap('Shifts', <A26StaffAttendance />)} />
+        <Route path="/leave-requests" element={wrap('Leaves', <A27LeaveRequests />)} />
+        <Route path="/leave-policy" element={wrap('Policy', <A28LeavePolicy />)} />
+        <Route path="/therapy-types" element={wrap('Specialities', <A13TherapyTypes />)} />
+        <Route path="/videos" element={wrap('Videos', <A22Videos />)} />
+        <Route path="/settings" element={wrap('Settings', <A16Settings />)} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </BrowserRouter>

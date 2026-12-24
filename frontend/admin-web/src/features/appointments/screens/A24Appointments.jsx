@@ -1,186 +1,246 @@
-// A-24 OPD & PTM Calendar — matches prototype/admin-panel/features/appointments/screens/A24Appointments.jsx
+// A-24 OPD & PTM Calendar — 1:1 prototype TimeGrid + Segmented Week/Day/List views wired to adminApi
 import { useMemo, useState } from 'react';
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
-import { Badge, Button, DataTable, SearchableSelect } from '../../../shared/ui/index.js';
+import { IconCheck, IconChevronLeft, IconChevronRight, IconUserOff, IconX } from '@tabler/icons-react';
+import { Badge, Button, DataTable, Modal, SearchableSelect, Segmented, StateView } from '../../../shared/ui/index.js';
+import PageHeader from '@shared/web/PageHeader';
+import TimeGrid from '@shared/web/TimeGrid/TimeGrid';
+import useToast from '@shared/hooks/useToast';
 import { formatDate } from '../../../shared/utils/format.js';
 import { useGetAppointmentsQuery, usePatchAppointmentMutation } from '../api.js';
+import p from '@shared/web/page.module.css';
 
-function getDateBounds(view, anchorIso) {
-  const [y, m, d] = anchorIso.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  const toIso = (x) =>
-    `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+const DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-  if (view === 'Day') return { from: anchorIso, to: anchorIso, label: formatDate(anchorIso) };
-  if (view === 'Week') {
-    const wd = dt.getDay();
-    const mon = new Date(dt);
-    mon.setDate(dt.getDate() + (wd === 0 ? -6 : 1 - wd));
-    const sat = new Date(mon);
-    sat.setDate(mon.getDate() + 5);
-    return { from: toIso(mon), to: toIso(sat), label: `${formatDate(toIso(mon))} – ${formatDate(toIso(sat))}` };
-  }
-  if (view === 'Month') {
-    const first = new Date(y, m - 1, 1);
-    const last = new Date(y, m, 0);
+const toIso = (x) =>
+  `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+
+const parseIso = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+
+const addDays = (iso, n) => {
+  const d = parseIso(iso);
+  d.setDate(d.getDate() + n);
+  return toIso(d);
+};
+
+const mondayOf = (iso) => {
+  const d = parseIso(iso);
+  const dow = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - dow);
+  return toIso(d);
+};
+
+const hhmmToMin = (hhmm) => {
+  const [h, m] = (hhmm || '10:00').split(':').map(Number);
+  return (h || 10) * 60 + (m || 0);
+};
+
+export default function A24Appointments() {
+  const toast = useToast();
+  const todayIso = useMemo(() => toIso(new Date()), []);
+  const [view, setView] = useState('Week');
+  const [anchor, setAnchor] = useState(todayIso);
+  const [kindFilter, setKindFilter] = useState('');
+  const [selected, setSelected] = useState(null);
+
+  const weekDates = useMemo(() => {
+    const mon = mondayOf(anchor);
+    return Array.from({ length: 6 }, (_, i) => addDays(mon, i));
+  }, [anchor]);
+
+  const bounds = useMemo(() => {
+    if (view === 'Day') return { from: anchor, to: anchor, label: formatDate(anchor) };
+    if (view === 'Week') {
+      return {
+        from: weekDates[0],
+        to: weekDates[5],
+        label: `${formatDate(weekDates[0])} – ${formatDate(weekDates[5])}`,
+      };
+    }
+    const d = parseIso(anchor);
+    const first = new Date(d.getFullYear(), d.getMonth(), 1);
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0);
     return {
       from: toIso(first),
       to: toIso(last),
       label: first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }),
     };
-  }
-  return { from: `${y}-01-01`, to: `${y}-12-31`, label: String(y) };
-}
+  }, [view, anchor, weekDates]);
 
-export default function A24Appointments() {
-  const [view, setView] = useState('Week');
-  const [anchor, setAnchor] = useState(new Date().toISOString().slice(0, 10));
-  const [kindFilter, setKindFilter] = useState('');
-
-  const bounds = useMemo(() => getDateBounds(view, anchor), [view, anchor]);
   const { data, isLoading, isError, refetch } = useGetAppointmentsQuery({
     from: bounds.from,
     to: bounds.to,
     kind: kindFilter || undefined,
   });
-  const [patchAppointment, { isLoading: updating }] = usePatchAppointmentMutation();
+  const [patchAppointment, { isLoading: patching }] = usePatchAppointmentMutation();
 
-  const shiftAnchor = (dir) => {
-    const [y, m, d] = anchor.split('-').map(Number);
-    const dt = new Date(y, m - 1, d);
-    if (view === 'Day') dt.setDate(dt.getDate() + dir);
-    else if (view === 'Week') dt.setDate(dt.getDate() + dir * 7);
-    else if (view === 'Month') dt.setMonth(dt.getMonth() + dir);
-    else dt.setFullYear(dt.getFullYear() + dir);
-    setAnchor(
-      `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
-    );
+  const appts = useMemo(() => data?.data || [], [data]);
+
+  const columns = useMemo(() => {
+    const dates = view === 'Day' ? [anchor] : weekDates;
+    return dates.map((iso, idx) => {
+      const dayAppts = appts.filter((a) => (a.scheduledOn || a.startsAt || '').slice(0, 10) === iso);
+      return {
+        key: iso,
+        title: `${view === 'Day' ? formatDate(iso).slice(0, 6) : DAYN[idx]} · ${iso.slice(8, 10)}`,
+        sub: 'OPD / PTM',
+        isToday: iso === todayIso,
+        events: dayAppts.map((a) => {
+          const timeStr = a.slotTime || (a.startsAt ? a.startsAt.slice(11, 16) : '10:00');
+          const st = hhmmToMin(timeStr);
+          return {
+            id: a.id,
+            startMin: st,
+            endMin: st + 30,
+            title: `${(a.kind || 'opd').toUpperCase()} · ${a.childName || a.studentName || 'Family'}`,
+            sub: `${a.code || ''} · ${(a.status || 'booked').replace('_', ' ')}`,
+            tone: a.status === 'cancelled' || a.status === 'no_show' ? 'amber' : a.kind === 'ptm' ? 'blue' : 'green',
+            meta: a,
+          };
+        }),
+      };
+    });
+  }, [view, anchor, weekDates, appts, todayIso]);
+
+  const updateStatus = async (appt, status) => {
+    try {
+      await patchAppointment({ id: appt.id, status }).unwrap();
+      toast(`${appt.code || 'Appointment'} marked ${status.replace('_', ' ')}`);
+      setSelected(null);
+    } catch (err) {
+      toast(err?.data?.error?.message || 'Failed to update appointment');
+    }
   };
 
-  const rows = data?.data || [];
-
-  const columns = [
-    { key: 'code', label: 'ID' },
-    {
-      key: 'kind',
-      label: 'Type',
-      render: (r) => <Badge tone={r.kind === 'ptm' ? 'warning' : 'info'}>{String(r.kind).toUpperCase()}</Badge>,
-    },
-    {
-      key: 'startsAt',
-      label: 'Date & Time',
-      render: (r) =>
-        new Date(r.startsAt).toLocaleString('en-IN', {
-          day: '2-digit',
-          month: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-          timeZone: 'Asia/Kolkata',
-        }),
-    },
-    { key: 'childName', label: 'Child', render: (r) => <strong>{r.childName || 'Registered Student'}</strong> },
-    { key: 'parentName', label: 'Parent' },
-    { key: 'mobile', label: 'Mobile' },
-    { key: 'status', label: 'Status', render: (r) => <Badge>{r.status}</Badge> },
-    {
-      key: 'actions',
-      label: 'Actions',
-      render: (r) =>
-        r.status === 'booked' || r.status === 'arrived' ? (
-          <div style={{ display: 'flex', gap: 6 }}>
-            <Button
-              variant="secondary"
-              style={{ height: 28, padding: '0 8px', fontSize: 11 }}
-              disabled={updating}
-              onClick={(e) => {
-                e.stopPropagation();
-                patchAppointment({ id: r.id, status: 'attended' });
-              }}
-            >
-              Attended
-            </Button>
-            <Button
-              variant="secondary"
-              style={{ height: 28, padding: '0 8px', fontSize: 11 }}
-              disabled={updating}
-              onClick={(e) => {
-                e.stopPropagation();
-                patchAppointment({ id: r.id, status: 'cancelled' });
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
-        ) : (
-          '—'
-        ),
-    },
+  const listColumns = [
+    { key: 'code', label: 'Appt', render: (r) => <b>{r.code}</b> },
+    { key: 'kind', label: 'Type', render: (r) => <Badge>{(r.kind || 'opd').toUpperCase()}</Badge> },
+    { key: 'childName', label: 'Child / Family', render: (r) => r.childName || r.studentName || '—' },
+    { key: 'scheduledOn', label: 'Date', render: (r) => formatDate(r.scheduledOn || r.startsAt) },
+    { key: 'slotTime', label: 'Slot', render: (r) => r.slotTime || (r.startsAt ? r.startsAt.slice(11, 16) : '—') },
+    { key: 'status', label: 'Status', render: (r) => <Badge>{(r.status || 'booked').replace('_', ' ')}</Badge> },
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'space-between',
-          gap: 12,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {['Day', 'Week', 'Month', 'Year'].map((v) => (
-            <Button
-              key={v}
-              variant={view === v ? 'primary' : 'secondary'}
-              onClick={() => setView(v)}
-            >
-              {v}
-            </Button>
-          ))}
-          <Button variant="secondary" onClick={() => shiftAnchor(-1)}>
+    <>
+      <PageHeader
+        title="OPD &amp; PTM Calendar"
+        desc="Manpreet Ma'am's OPD &amp; PTM calendar synced live with Front Desk bookings."
+        actions={
+          <div className={p.btnRow}>
+            <div style={{ width: 150 }}>
+              <SearchableSelect
+                compact
+                allLabel="All Types"
+                value={kindFilter}
+                onChange={setKindFilter}
+                options={[
+                  { value: 'opd', label: 'OPD' },
+                  { value: 'ptm', label: 'PTM' },
+                ]}
+              />
+            </div>
+            <Segmented
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'Week', label: 'Week' },
+                { value: 'Day', label: 'Day' },
+                { value: 'List', label: 'List' },
+              ]}
+            />
+          </div>
+        }
+      />
+
+      {view !== 'List' ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+          <Button
+            size="sm"
+            block={false}
+            variant="secondary"
+            onClick={() => setAnchor((a) => addDays(a, view === 'Day' ? -1 : -7))}
+          >
             <IconChevronLeft size={16} />
           </Button>
-          <Button variant="secondary" onClick={() => setAnchor(new Date().toISOString().slice(0, 10))}>
+          <Button size="sm" block={false} variant="secondary" onClick={() => setAnchor(todayIso)}>
             Today
           </Button>
-          <Button variant="secondary" onClick={() => shiftAnchor(1)}>
+          <Button
+            size="sm"
+            block={false}
+            variant="secondary"
+            onClick={() => setAnchor((a) => addDays(a, view === 'Day' ? 1 : 7))}
+          >
             <IconChevronRight size={16} />
           </Button>
-          <strong style={{ marginLeft: 8 }}>{bounds.label}</strong>
+          <b style={{ fontSize: 15 }}>{bounds.label}</b>
         </div>
-
-        <div style={{ width: 200 }}>
-          <SearchableSelect
-            label="Calendar Type"
-            allLabel="All (OPD + PTM)"
-            options={[
-              { value: 'opd', label: 'OPD Only' },
-              { value: 'ptm', label: 'PTM Only' },
-            ]}
-            value={kindFilter}
-            onChange={setKindFilter}
-          />
-        </div>
-      </div>
-
-      {isError && (
-        <div style={{ padding: 20 }}>
-          Unable to load appointments. <Button onClick={refetch}>Retry</Button>
-        </div>
-      )}
+      ) : null}
 
       {isLoading ? (
-        <div style={{ padding: 24 }}>Loading OPD & PTM calendar…</div>
-      ) : (
+        <StateView status="loading" />
+      ) : isError ? (
+        <StateView status="error" title="Unable to load appointments" onRetry={refetch} />
+      ) : view === 'List' ? (
         <DataTable
+          columns={listColumns}
+          rows={appts}
+          exportName="blessings-admin-appointments"
+          onRow={(r) => setSelected(r)}
+        />
+      ) : (
+        <TimeGrid
           columns={columns}
-          rows={rows}
-          exportName="blessings-opd-ptm"
-          searchPlaceholder="Search child, parent, mobile, or code…"
-          emptyText="No OPD or PTM appointments in this window."
+          slotMinutes={30}
+          onSlotClick={() => toast('Book OPD via Enquiries or Front Desk')}
+          onEventClick={(ev) => setSelected(ev.meta)}
         />
       )}
-    </div>
+
+      <Modal
+        open={!!selected}
+        onClose={() => setSelected(null)}
+        title={selected ? `${selected.code || ''} · ${(selected.kind || 'OPD').toUpperCase()}` : ''}
+        width="sm"
+        footer={
+          selected ? (
+            <div className={p.btnRow}>
+              {selected.status === 'booked' ? (
+                <>
+                  <Button size="sm" block={false} loading={patching} disabled={patching} onClick={() => updateStatus(selected, 'arrived')}>
+                    <IconCheck size={15} /> Arrived
+                  </Button>
+                  <Button size="sm" block={false} variant="outline" loading={patching} disabled={patching} onClick={() => updateStatus(selected, 'no_show')}>
+                    <IconUserOff size={15} /> No-show
+                  </Button>
+                </>
+              ) : null}
+              {['booked', 'arrived'].includes(selected.status) ? (
+                <>
+                  <Button size="sm" block={false} loading={patching} disabled={patching} onClick={() => updateStatus(selected, 'completed')}>
+                    <IconCheck size={15} /> Complete
+                  </Button>
+                  <Button size="sm" block={false} variant="danger" loading={patching} disabled={patching} onClick={() => updateStatus(selected, 'cancelled')}>
+                    <IconX size={15} /> Cancel
+                  </Button>
+                </>
+              ) : null}
+            </div>
+          ) : null
+        }
+      >
+        {selected ? (
+          <div className={p.files}>
+            <div className={p.kv}><span>Child / Family</span><b>{selected.childName || selected.studentName || '—'}</b></div>
+            <div className={p.kv}><span>Date</span><b>{formatDate(selected.scheduledOn || selected.startsAt)}</b></div>
+            <div className={p.kv}><span>Slot</span><b>{selected.slotTime || (selected.startsAt ? selected.startsAt.slice(11, 16) : '—')}</b></div>
+            <div className={p.kv}><span>Status</span><Badge>{(selected.status || 'booked').replace('_', ' ')}</Badge></div>
+          </div>
+        ) : null}
+      </Modal>
+    </>
   );
 }
