@@ -1,3 +1,9 @@
+try {
+  process.loadEnvFile?.();
+} catch {
+  // .env optional when env vars are injected by PM2/Docker
+}
+
 const nodeEnv = process.env.NODE_ENV || 'development';
 
 export const appConfig = {

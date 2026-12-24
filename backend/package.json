@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "dev": "nodemon --watch src --watch .env --exec \"node --env-file=.env src/server.js\"",
     "worker": "node src/worker.js",
     "postman": "node scripts/generate-postman.js",
     "api:diff": "node scripts/api-diff.js",
@@ -21,6 +21,7 @@
     "hpp": "^0.2.3",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
+    "nodemon": "^3.1.14",
     "pg": "^8.13.1",
     "pino": "^9.6.0",
     "pino-http": "^10.4.0",
