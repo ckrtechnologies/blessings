@@ -1,0 +1,11 @@
+/**
+ * Return current date string YYYY-MM-DD in Asia/Kolkata.
+ */
+export function todayIST(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}

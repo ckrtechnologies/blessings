@@ -51,16 +51,18 @@ Errors: `401 INVALID_CREDENTIALS` "Mobile number or password is incorrect" · `4
 | Method | Path | Roles | Screen | Notes |
 |---|---|---|---|---|
 | GET | `/parent/home` | PA | P-04 | `{ child, dueTotalPaise, nextDue, todaySessions[], monthHours{attended,plan}, newVideos[] }` |
-| GET | `/parent/child` | PA | P-13 | profile + plan + `intake` (health) + consent summary |
-| POST | `/parent/correction-requests` | PA | P-13 | `{ note }` → notifies SA |
-| GET | `/parent/timetable` | PA | P-22 | `{ week: [{ weekday, sessions:[{start,end,therapy,therapist,room}] }] }` |
-| GET | `/parent/attendance?month=2026-11` | PA | P-12 | `{ days:[{date,mark,hours}], attendedHours, planHours }` |
-| GET | `/parent/fees` | PA | P-05 | `{ plan{hours,slabPaise,discountPaise,netPaise}, open:[Fee], qrProofs:[…2], recentReceipts:[…3] }` |
+| POST | `/auth/guest` | PUB | P-27 | `{ name, mobile }` → `{ guestUser, guestToken }` (upserts `guest_users`) |
+| GET | `/parent/child` | PA | P-13 | Child 360: profile + plan + `intake` (health) + parents + fees + schedule + attendance + consent |
+| GET | `/parent/timetable` | PA | P-22 | `{ sessions: [...] }` (supports `?view=week|month|year|custom&from=&to=`) |
+| GET | `/parent/attendance?from=&to=` | PA | P-12 | `{ days:[{date,mark,hours,therapy,therapist,room,scheduledStart,scheduledEnd}], attendedHours, planHours }` |
+| GET | `/parent/fees` | PA | P-05 | `{ plan{hours,slabPaise,discountPaise,netPaise}, open:[Fee], qrProofs:[…], recentReceipts:[…] }` |
 | GET | `/parent/receipts` | PA | P-10 | paginated `[Receipt]` |
-| GET | `/receipts/:id/pdf` | PA (own), SA, AD | P-11, A-10 | 302 to a signed R2 URL (10 min) |
-| GET | `/parent/upi` | PA | P-24 | `{ vpa, payee, qrImageUrl? , feeId, amountPaise, note }` (QR is generated client-side from `upi://pay?pa=&pn=&am=&tn=` when no image) |
+| GET | `/receipts/:id/pdf` | PA (own), SA, AD | P-11, A-10, A-06 | Official printable/downloadable fee receipt PDF |
+| GET | `/parent/upi` | PA | P-24 | `{ vpa, payee, qrImageUrl? , feeId, amountPaise, note }` |
 | GET | `/parent/qr-proofs` | PA | P-25 | `[QrProof]` |
-| GET | `/parent/recommendations` | PA | P-18 | `[{ video, recommendedBy:{name,role}, createdAt }]` |
+| POST | `/parent/ptm` | PA | P-30 | `{ date, time, note? }` → books PTM against Super Admin PTM availability |
+| POST | `/guest/enquiries` | GU | P-29 | `{ parentName, mobile, childName, age, concern, notes?, appointment?: { date, time } }` |
+| GET | `/owner/slots?date=&kind=OPD|PTM` | FD, SA, PA, GU | P-29, P-30, FD-07 | Live free slots from Super Admin `owner_availability`, minus `holidays` & booked `appointments` |
 | GET | `/notifications` · POST `/notifications/:id/read` | PA, TH | P-23 | paginated |
 | GET | `/settings/public` | any logged in | P-15 | centre name, phones, email, address |
 
@@ -195,7 +197,15 @@ Questionnaire body (same shape for `PUT /enquiries/:id/intake`):
 ```
 201 → `{ paymentId, receiptNo: "BLS/2026-27/0418", feeStatus: "part_paid", balancePaise: 1000000 }`. Rules: `source` cash \| cheque \| transfer; `reference` required for cheque/transfer; `registerRef` required for cash and unique (`409 DUPLICATE_REF`); amount > balance → stored with `excess` for the surplus only if the fee is already paid, otherwise 422 `AMOUNT_EXCEEDS_BALANCE`. **FD always 403.**
 
-## 9. Appointments setup, learn, staff, setup
+## 9. Appointments setup, learn, staff, holidays, guests, setup
+
+| Method | Path | Roles | Notes |
+|---|---|---|---|
+| GET/PUT | `/owner/availability` | SA (M), FD/PA/GU (V) | `{ opdDays, opdStart, opdEnd, opdStep, opdSlots, ptmDays, ptmStart, ptmEnd, ptmStep, ptmSlots, blocked }` |
+| GET/POST/PATCH/DELETE | `/holidays` | SA (M), FD/PA/GU (V) | Centre holiday calendar (`A-32`) |
+| GET | `/guest-users` | SA, AD, FD | Guest Users Master (`FD-24`, `A-34`) with enquiry/OPD/admission status |
+| GET/POST/PATCH | `/rooms` | SA, FD | Therapy rooms master (`FD-17`) |
+| GET | `/videos` · `/playlists/:id` | SA, AD, TH, PA, GU | YouTube Data API v3 synced Videos, Shorts, Playlists, Courses |
 
 | Method | Path | Roles | Screen | Notes |
 |---|---|---|---|---|

@@ -18,18 +18,18 @@ blessings/
   AGENTS.md  GEMINI.md  README.md  .editorconfig  .eslintrc.cjs  .prettierrc
   docs/                      # all project documents (read-only for the agent unless told)
   prototype/                 # signed clickable prototype v1.5 — visual reference only, never import from it
-  apps/
-    api/                     # Express API + BullMQ worker (npm workspace)
-    admin-web/               # Super admin panel, React + Vite, base '/admin/' (workspace)
-    frontdesk-web/           # Front desk panel, React + Vite, base '/frontdesk/' (workspace)
-    public-web/              # '/' + '/q/:token' questionnaire, React + Vite (workspace)
-    parent-app/              # React Native bare CLI (standalone, NOT a workspace — Metro)
-    therapist-app/           # React Native bare CLI (standalone)
+  backend/                   # Express 5 API + BullMQ worker + db/ (npm workspace, per ckr-backend-node & ckr-database)
+  admin-web/                 # Super admin panel, React + Vite, base '/admin/'
+  frontdesk-web/             # Front desk panel, React + Vite, base '/frontdesk/'
+  public-web/                # '/' + '/q/:token' questionnaire, React + Vite
+  parent-app/                # React Native bare CLI (standalone, per ckr-frontend-native)
+  therapist-app/             # React Native bare CLI (standalone, per ckr-frontend-native)
   packages/
-    web-ui/                  # shared web components (Button, Input, Modal, DataTable, PageHeader, Badge…) — no theme values inside; reads CSS variables
-    shared/                  # pure JS shared by web + api: formatters (₹, dates), enums, intake conditions list, zod schemas for the questionnaire
+    web-ui/                  # shared web components (Button, Input, Modal, DataTable, SearchableSelect…)
+    shared/                  # pure JS shared by web + backend: formatters (₹, dates), enums, intake zod schemas
+    shared-native/           # shared RN components/Screen shell (created on second use)
 ```
-RN apps copy `packages/shared` as a local file dependency (`"@blessings/shared": "file:../../packages/shared"`) with Metro `watchFolders`.
+RN apps copy `packages/shared` as a local file dependency (`"@blessings/shared": "file:../packages/shared"`) with Metro `watchFolders`.
 
 ## 3. Stack & versions (fixed — ask before deviating)
 
@@ -46,7 +46,7 @@ RN apps copy `packages/shared` as a local file dependency (`"@blessings/shared":
 ## 4. Design rules (non-negotiable)
 
 1. Read `docs/DESIGN.md` fully before any UI work; match the prototype screen with the same ID (e.g. `P-24` → `prototype/parent-app/features/fees/screens/P24PayQr.jsx`) for layout and copy — but rebuild natively; never copy web code into RN.
-2. **Each domain has its own theme folder** — `apps/parent-app/src/theme/`, `apps/therapist-app/src/theme/`, `apps/admin-web/src/theme/`, `apps/frontdesk-web/src/theme/`, `apps/public-web/src/theme/` — files `colors.js, typography.js, spacing.js, radius.js, elevation.js, standards.js, motion.js, components.js, index.js`, identical token names, values from DESIGN.md §1.
+2. **Each domain has its own theme folder** — `parent-app/src/theme/`, `therapist-app/src/theme/`, `admin-web/src/theme/`, `frontdesk-web/src/theme/`, `public-web/src/theme/` — files `colors.js, typography.js, spacing.js, radius.js, elevation.js, standards.js, motion.js, components.js, index.js`, identical token names, values from DESIGN.md §1.
 3. **No styling in screen or component files.** A `StyleSheet.create` (or CSS) with colours, font sizes, spacing, radii, shadows or durations in a screen file fails review even if it matches a token. Screens contain layout composition, data and handlers; one-off layout math only.
 4. Missing value → stop and propose adding it to DESIGN.md §1. Never invent.
 5. Every data screen implements loading (skeleton), empty, error (retry) and offline states (DESIGN.md §4).
@@ -68,13 +68,13 @@ RN apps copy `packages/shared` as a local file dependency (`"@blessings/shared":
 
 ## 6. Backend rules
 
-- **Domain-driven layout:** `apps/api/src/domains/<name>/{routes.js, controller.js, service.js, repository.js, validation.js}`. Domains: `auth, users, settings, enquiries, appointments, intake, students, timetable, attendance, fees, payments, qr, receipts, reports, learn, notifications, staff, uploads, webhooks`. `app.js` only mounts each domain's `routes.js`. A domain's repository is the only code touching its tables; services call other domains' services, never their repositories.
-- **Secrets gateway:** only `src/config/secrets.js` reads `process.env` (ESLint `no-restricted-properties` bans `process.env` elsewhere). `src/config/database.js` builds the pool from `DATABASE_URL`.
+- **Domain-driven layout (`ckr-backend-node`):** `backend/src/models/` (Central Data Model Registry), `backend/src/domains/<name>/{routes.js, controller.js, service.js, repository.js, validation.js, docs.js}`. Domains: `health, auth, users, settings, enquiries, appointments, intake, students, timetable, attendance, fees, payments, qr, receipts, reports, learn, notifications, staff, uploads, webhooks`. `app.js` only mounts each domain's `routes.js`. Strict ADO boundary between service and repository; services call other domains' services, never their repositories.
+- **Secrets gateway:** only `backend/src/config/secrets.js` reads `process.env` (ESLint `no-restricted-properties` bans `process.env` elsewhere). `backend/src/config/database.js` builds the pool from `DATABASE_URL` (`application_name: 'blessings-api'`).
 - Controllers thin; business rules in services; every route validated with `zod` before any DB access.
-- Response envelope `{ success, data, meta? }` / `{ success:false, error:{ code, message, fields? } }` (API.md §1).
+- Response envelope `{ success, data, meta? }` / `{ success:false, error:{ code, message, details? } }` (API.md §1).
 - **One money function:** `fees.service.settleFee({ feeId, source, ref, amountPaise, receivedOn, enteredBy, collectedBy, orderId?, qrProofId? })` in a single DB transaction: lock fee (`SELECT … FOR UPDATE`), insert payment (unique `(source, ref)` = idempotency), set `paid_paise` and status (`part_paid`/`paid`, or `excess` if already paid), create receipt with the next FY number (`receipt_sequences` row lock), enqueue `receipts.pdf` + `notify.push`. Gateway, QR verify and offline entry all call it. Nothing else changes fee status to paid.
-- Authorisation middleware `requireRole()` + ownership checks per AUTH-MATRIX.md §3; health reads write `audit_log`.
-- Migrations only (`apps/api/migrations/NNN_name.sql`, from `docs/SCHEMA.md`); never edit an applied migration.
+- Authorisation middleware `authenticate` + `authorize()` + ownership checks per AUTH-MATRIX.md §3; health reads write `audit_log`.
+- Migrations only (`backend/db/migrations/0001_baseline.sql` before go-live, numbered `0002_*.sql` after, run by hand per `ckr-database`); never edit an applied migration.
 - Webhook route uses `express.raw()`, verifies the signature, stores the event, replies 200 < 2 s, processes in a job (INTEGRATIONS.md §1).
 - Jobs per `docs/JOBS.md`, Asia/Kolkata time, idempotent.
 - Tests: every endpoint gets Jest + Supertest tests for happy path, validation, role 403/404 and the ACs marked `api` in PRD §9.
@@ -82,8 +82,8 @@ RN apps copy `packages/shared` as a local file dependency (`"@blessings/shared":
 ## 7. Code conventions
 
 - Components PascalCase files (`PayQrScreen.jsx`), other files kebab-case or camelCase as per folder; one component per file; screens ≤ ~250 lines.
-- RN app shape: `src/domains/<domain>/screens/`, `src/domains/<domain>/api.js`, `src/shared/{ui,navigation,store,hooks}`, `src/theme/`, `src/i18n/`.
-- Web app shape: `src/domains/<domain>/pages/`, `src/domains/<domain>/api.js`, `src/shared/{layout,store,hooks}`, `src/theme/`.
+- RN app shape (`ckr-frontend-native`): `src/features/<feature>/{screens/, components/, api.js, slice.js, index.js}`, `src/shared/{layout,ui,navigation,store,hooks}`, `src/theme/`, `src/i18n/`.
+- Web app shape (`ckr-frontend-web`): `src/features/<feature>/{pages/, components/, api.js}`, `src/shared/{layout,store,hooks}`, `src/theme/`.
 - Screen file names carry the Screen Map ID in a header comment: `// P-24 Pay by UPI QR — stories S28, S29`.
 - No `console.log` in committed code (use the logger). ESLint + Prettier must pass; never disable rules to make a build pass.
 - Conventional commits: `feat(payments): verify razorpay webhook (A18)`.

@@ -518,6 +518,40 @@ CREATE TABLE jobs_log (
   ok          BOOLEAN,
   summary     JSONB
 );
+
+-- CR-01 / CR-03 / CR-04 / CR-06 additions (synced with prototype)
+CREATE TABLE guest_users (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  code        TEXT NOT NULL UNIQUE,                 -- GST-001
+  name        TEXT NOT NULL,
+  mobile      TEXT NOT NULL UNIQUE,
+  joined_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  last_active_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE holidays (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  code        TEXT NOT NULL UNIQUE,                 -- HOL-001
+  name        TEXT NOT NULL,
+  holiday_date DATE NOT NULL UNIQUE,
+  category    TEXT NOT NULL DEFAULT 'Festival',     -- National Holiday | Festival | Centre Closure | Half Day
+  applies_to  TEXT NOT NULL DEFAULT 'All (Centre Closed)',
+  note        TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE rooms (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name        TEXT NOT NULL UNIQUE,
+  floor       TEXT NOT NULL DEFAULT 'Ground Floor',
+  room_type   TEXT NOT NULL DEFAULT 'General Therapy',
+  capacity    SMALLINT NOT NULL DEFAULT 2,
+  active      BOOLEAN NOT NULL DEFAULT true
+);
+
+-- owner_availability (stored in settings JSONB or dedicated config):
+-- { opdDays[], opdStart, opdEnd, opdStep, opdSlots[], ptmDays[], ptmStart, ptmEnd, ptmStep, ptmSlots[], blocked[] }
 ```
 
 ## 7. Migration 007 — seed (idempotent)

@@ -11,6 +11,7 @@ Source: Blueprint §18 RBAC, PRD BR-03, BR-13, LD-02. Enforced in the API on **e
 | FD | front_desk | Front desk panel | SA |
 | TH | therapist | Therapist app | SA |
 | PA | parent | Parent app | Admission (`POST /students`) |
+| GU | guest | Parent app (Guest mode) | Self sign-up (`P-27` / `POST /auth/guest`) |
 | PUB | holder of a questionnaire link token | `/q/:token` | FD/SA sends link |
 
 A mobile number may hold at most one panel role and, separately, the parent role (`UNIQUE (mobile, role)` + one-panel-role check in the users service).
@@ -22,15 +23,17 @@ E = create/edit · V = view · A = approve/record · M = manage all · W1 = writ
 | Resource / action | SA | ADf | AD fees | FD | TH | PA |
 |---|---|---|---|---|---|---|
 | Enquiries (list, create, update) | M | V | V | E | – | – |
-| Owner appointments: book, reschedule, cancel, arrived, no-show | M | V | V | E | – | – |
+| Guest users (list, view) | M | V | V | V | – | E own (`GU`) |
+| Owner appointments (OPD): book, reschedule, cancel, arrived, no-show | M | V | V | E | – | E own (`GU` self-book) |
+| Owner appointments (PTM): book, view | M | V | V | E | – | E own (`PA` self-book) |
 | Owner appointments: attended, joined, not interested | M | – | – | – | – | – |
-| Owner availability | M | – | – | V (slots) | – | – |
+| Owner availability (separate OPD & PTM) & holidays | M | – | – | V (slots) | – | V (free slots) |
 | Questionnaire link send | E | – | – | E | – | – |
 | Questionnaire / health read | M (audit) | V (audit) | – | – | V own (audit) | V own |
-| Questionnaire / health write | M | – | – | W1 (paper entry) | – | correction request only |
-| Students: list, search, Student 360 | M | V | V | V (no fees, no health) | own | own |
-| Students: add, status, plan, discount, enrolments | M | – | – | – | – | – |
-| Therapy types | M | V | V | V | V | – |
+| Questionnaire / health write | M | – | – | W1 (paper entry) | – | – |
+| Students: list, search, Student 360 | M | V | V | E (admit/edit, no discount, no health) | own | own (Child 360) |
+| Students: discount, status, plan | M | – | – | – | – | – |
+| Teachers, rooms, therapy types (specialities), allocations | M | V | V | E | V | – |
 | Timetable slots | M | V | V | E | V own | V own |
 | Session attendance mark | M (any date, audit) | V | V | V | E own, today only | V own |
 | Fee slabs | M | V | V | V | – | V (own plan) |
@@ -42,10 +45,9 @@ E = create/edit · V = view · A = approve/record · M = manage all · W1 = writ
 | Receipts | M | V | V | V (numbers on ledger) | – | V own |
 | Reports (collections, attendance, staff) | M | V | V | – | – | – |
 | Dashboard | M | V | V | – | – | – |
-| Videos: list/watch | M | V | V | – | V | V |
+| Videos: list/watch (Videos, Shorts, Playlists, Courses) | M | V | V | – | V | V (`PA` + `GU`) |
 | Videos: topic, pin, hide, sync | M | – | – | – | – | – |
-| Recommend video | E | – | – | – | E own children | – |
-| Staff self check-in/out, own leave | – | – | – | – | E own | – |
+| Staff self check-in/out (Teachers & Front Desk), own leave | – | – | – | E own (shifts) | E own | – |
 | Staff attendance board, leave decisions, leave policy | M | V | V | – | – | – |
 | Users: create, deactivate, reset password | M | – | – | – | – | – |
 | Settings | M | V | V | – | – | – |

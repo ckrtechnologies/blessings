@@ -6,7 +6,14 @@ Rule: any change to signed scope (BLUEPRINT v1.0 + prototype v1.5 + PRD/Screen M
 
 | CR | Date | Requested by | Change | Docs / tables / screens touched | Price | Status |
 |---|---|---|---|---|---|---|
-| — | | | No change requests yet | | | |
+| CR-01 | 25 Dec 2026 | Client / CTO | Guest user quick sign-up (name + phone), Guest walkthrough home, Guest Users Master, and direct Guest OPD booking | `PRD`, `SCREEN-MAP`, `AUTH-MATRIX`, `SCHEMA` (`guest_users`), `API`, `P-27`, `P-29`, `FD-24`, `A-34` | Included (prototype sync) | Approved |
+| CR-02 | 25 Dec 2026 | Client / CTO | Registered parent direct PTM booking from Parent App | `PRD`, `SCREEN-MAP`, `AUTH-MATRIX`, `API`, `P-30` | Included (prototype sync) | Approved |
+| CR-03 | 25 Dec 2026 | Client / CTO | Separate dynamic OPD & PTM availability controls (9 AM–6 PM default, custom duration/slots) as single source of truth | `PRD`, `SCHEMA` (`owner_availability`), `API`, `A-23`, `FD-07`, `P-29`, `P-30` | Included (prototype sync) | Approved |
+| CR-04 | 25 Dec 2026 | Client / CTO | Super Admin Holiday Calendar integrated with OPD & PTM slot availability | `PRD`, `SCREEN-MAP`, `SCHEMA` (`holidays`), `API`, `A-32` | Included (prototype sync) | Approved |
+| CR-05 | 25 Dec 2026 | Client / CTO | Pro-rata first-month fee on admission date; monthly fees due on 1st of every month | `PRD` (BR-07), `SCHEMA`, `API` | Included (prototype sync) | Approved |
+| CR-06 | 25 Dec 2026 | Client / CTO | Expanded Front Desk panel (Overview, My Shifts, Teachers, Rooms, Specialities, Allocations, Attendance monitor, Edit Student/Teacher); removed FD fee ledger/dues sidebar | `PRD`, `SCREEN-MAP`, `AUTH-MATRIX`, `SCHEMA`, `API`, `FD-00`, `FD-13`–`FD-24` | Included (prototype sync) | Approved |
+| CR-07 | 25 Dec 2026 | Client / CTO | Admin Teachers Master, Staff & Teacher 360, Edit Student (Admin-only discount), custom Leave Policy categories, Receipt PDF download | `PRD`, `SCREEN-MAP`, `API`, `A-28`–`A-33` | Included (prototype sync) | Approved |
+| CR-08 | 25 Dec 2026 | Client / CTO | Parent & Teacher Learn YouTube API v3 (Videos/Shorts/Playlists/Courses) + `T-17` player; Child 360 (`P-13`); Month/Year/Custom filters (`P-05`, `P-12`, `P-22`); removed `P-26`, correction request, and video recommendations | `PRD`, `SCREEN-MAP`, `AUTH-MATRIX`, `SCHEMA`, `API` | Included (prototype sync) | Approved |
 
 ## Pre-sign-off scope history (not CRs — revision rounds before the Day-15 signature)
 
