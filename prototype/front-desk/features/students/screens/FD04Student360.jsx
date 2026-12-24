@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { IconArrowLeft, IconCalendarPlus, IconEdit, IconKey, IconLock } from '@tabler/icons-react';
 import { Avatar, Badge, Button, Input, Modal } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
-import { formatDate } from '@shared/utils/format';
+import { formatDate, formatINR, monthLabel } from '@shared/utils/format';
 import { exportExcel, exportPdf } from '@shared/utils/exportData';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import PageHeader from '@shared/web/PageHeader';
@@ -39,27 +39,7 @@ export default function FD04Student360() {
       return { ...f, net, balance };
     });
   const tt = x ? (timetables[x.id] || timetableFor(x)) : [];
-  const studentSessionLedger = tt
-    .flatMap((dd) => (dd.sessions || []).map((z) => {
-      const month = (z.date || '').slice(0, 7);
-      const fee = studentFees.find((f) => !month || f.month === month) || studentFees[0];
-      return {
-        id: z.id || `${x?.id}-${z.date || dd.day}-${z.start}`,
-        date: z.date || '',
-        day: z.day || dd.day,
-        therapyLabel: therapyName(z.therapy),
-        teacherLabel: therapistById(z.therapist).name,
-        start: z.start,
-        end: z.end,
-        hours: z.hours || 1,
-        room: z.room || '—',
-        method: fee?.method || '—',
-        receiptNo: fee?.receiptNo || '—',
-        status: fee?.status || 'Due',
-      };
-    }))
-    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || toMin(a.start) - toMin(b.start));
-  const feeQuery = useMockQuery(() => studentSessionLedger, [studentSessionLedger.length, x?.id]);
+  const feeQuery = useMockQuery(() => studentFees, [studentFees.length, x?.id]);
   if (!x) return <PageHeader root="Front desk" crumbs={['Students']} title="No students admitted yet" desc="Admit a student from Enquiries or Students to view Student 360." />;
   const weeklyPlanHrs = Math.round(tt.reduce((sum, dd) => sum + (dd.sessions || []).reduce((n, z) => n + (z.hours || 0), 0), 0) * 10) / 10;
   const att = x.attendance || [];
@@ -108,11 +88,12 @@ export default function FD04Student360() {
     <>
       <PageHeader root="Front desk" crumbs={['Students', x.name]} title={x.name} desc={`${x.adm} · ${x.age} yrs · ${x.concern} · since ${formatDate(x.since)}`}
         actions={<span className={s.btnRow}><Button size="sm" block={false} variant="outline" onClick={() => go('students')}><IconArrowLeft size={16} />Back to Students</Button><Button size="sm" block={false} variant="outline" onClick={() => go(`student-edit/${x.id}`)}><IconEdit size={16} />Edit student</Button><Button size="sm" block={false} variant="outline" onClick={() => go('allocations')}>Edit teacher allocation</Button><Button size="sm" block={false} onClick={() => go('sessions')}><IconCalendarPlus size={18} />Book sessions</Button></span>} />
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'overview', label: 'Overview' }, { value: 'profile', label: 'Intake & Profile' }, { value: 'fees', label: `Fee ledger (${studentSessionLedger.length})` }, { value: 'schedule', label: 'Schedule' }, { value: 'attendance', label: 'Attendance & hours' }, { value: 'journey', label: 'Lifecycle' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'overview', label: 'Overview' }, { value: 'profile', label: 'Intake & Profile' }, { value: 'fees', label: `Fee ledger (${studentFees.length})` }, { value: 'schedule', label: 'Schedule' }, { value: 'attendance', label: 'Attendance & hours' }, { value: 'journey', label: 'Lifecycle' }]} />
       {tab === 'overview' && (
         <div className={s.half}>
           <div className={s.panel}>
             <h3 className={s.pTitle}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}><Avatar id={x.avatar || x.id} name={x.name} size="md" ring />Therapy plan</span> <Badge>{x.status}</Badge></h3>
+            <div className={s.kv}>Admission Date<b>{formatDate(x.since)}</b></div>
             <div className={s.kv}>Hours per day<b>{x.hours} hrs</b></div>
             {x.therapies.map((t) => <div key={t.t} className={s.kv}>{therapyName(t.t)}<b>{therapistById(t.th).name}</b></div>)}
             <div className={s.kv}>Concern<b>{x.concern}</b></div>
@@ -142,6 +123,7 @@ export default function FD04Student360() {
                 {x.enquiryId && <Button size="sm" block={false} variant="outline" onClick={() => go(`intake/${x.enquiryId}`)}>Edit Intake</Button>}
               </h3>
               <div className={s.kv}>Admission No.<b>{x.adm}</b></div>
+              <div className={s.kv}>Admission Date<b>{formatDate(x.since)}</b></div>
               <div className={s.kv}>Full Name<b>{x.name}</b></div>
               <div className={s.kv}>Date of Birth / Age<b>{x.dob ? formatDate(x.dob) : '—'} · {x.age} yrs</b></div>
               <div className={s.kv}>Gender<b>{x.gender || intake.gender || '—'}</b></div>
@@ -169,26 +151,27 @@ export default function FD04Student360() {
       })()}
       {tab === 'fees' && (() => {
         const feeCols = [
-          { key: 'date', label: 'Date', sortValue: (r) => r.date || '', render: (r) => <b>{r.date ? formatDate(r.date) : r.day}</b> },
-          { key: 'therapy', label: 'Therapy', sortValue: (r) => r.therapyLabel, render: (r) => r.therapyLabel },
-          { key: 'teacher', label: 'Teacher', sortValue: (r) => r.teacherLabel, render: (r) => r.teacherLabel },
-          { key: 'time', label: 'Time', sortValue: (r) => r.start, render: (r) => `${r.start} – ${r.end}` },
-          { key: 'hours', label: 'Hrs', num: true, sortValue: (r) => r.hours, render: (r) => `${r.hours}h` },
-          { key: 'room', label: 'Room', render: (r) => r.room },
-          { key: 'method', label: 'Payment Mode', render: (r) => r.method && r.method !== '—' ? <Badge>{r.method}</Badge> : <span className={s.muted}>—</span> },
-          { key: 'receiptNo', label: 'Receipt', render: (r) => r.receiptNo },
-          { key: 'status', label: 'Status', render: (r) => <Badge>{r.status}</Badge> },
+          { key: 'month', label: 'Month', sortValue: (f) => f.month || '', render: (f) => <span><b>{monthLabel(f.month)}</b>{f.prorataNote ? <span className={s.muted}> · {f.prorataNote}</span> : null}</span> },
+          { key: 'dueDate', label: 'Due Date', render: (f) => formatDate(f.dueDate) },
+          { key: 'net', label: 'Monthly Fee', num: true, render: (f) => formatINR(f.net) },
+          { key: 'paid', label: 'Paid', num: true, render: (f) => <span className={f.paid > 0 ? s.yes : s.muted}>{formatINR(f.paid || 0)}</span> },
+          { key: 'balance', label: 'Balance', num: true, render: (f) => <span className={f.balance > 0 ? s.money : s.yes}>{f.balance ? formatINR(f.balance) : 'Nil'}</span> },
+          { key: 'method', label: 'Payment Mode', render: (f) => f.method && f.method !== '—' ? <Badge>{f.method}</Badge> : <span className={s.muted}>—</span> },
+          { key: 'ref', label: 'Ref / UTR', render: (f) => f.ref || '—' },
+          { key: 'paidOn', label: 'Paid On', render: (f) => (f.paidOn ? formatDate(f.paidOn) : '—') },
+          { key: 'receiptNo', label: 'Receipt', render: (f) => f.receiptNo || '—' },
+          { key: 'status', label: 'Status', render: (f) => <Badge>{f.status}</Badge> },
         ];
-        const hdrs = ['Date', 'Therapy', 'Teacher', 'Time', 'Hours', 'Room', 'Payment Mode', 'Receipt', 'Status'];
-        const rws = studentSessionLedger.map((r) => [r.date ? formatDate(r.date) : r.day, r.therapyLabel, r.teacherLabel, `${r.start} – ${r.end}`, r.hours, r.room, r.method, r.receiptNo, r.status]);
+        const hdrs = ['Month', 'Due Date', 'Monthly Fee', 'Paid', 'Balance', 'Payment Mode', 'Ref / UTR', 'Paid On', 'Receipt', 'Status'];
+        const rws = studentFees.map((f) => [monthLabel(f.month), f.dueDate, f.net, f.paid || 0, f.balance, f.method || '—', f.ref || '—', f.paidOn || '—', f.receiptNo || '—', f.status]);
         return (
           <DataTable
             q={feeQuery}
             columns={feeCols}
-            rows={studentSessionLedger}
-            empty="No sessions booked yet"
-            emptyText="Book sessions from the Sessions calendar or Book sessions button to see them in the fee ledger."
-            onExportCsv={() => { exportExcel(`${x.adm}-session-ledger.csv`, hdrs, rws); toast('Exported fee ledger to CSV'); }}
+            rows={studentFees}
+            empty="No monthly fee invoices yet"
+            emptyText="Monthly fee invoices are generated on admission and on the 1st of each month."
+            onExportCsv={() => { exportExcel(`${x.adm}-fee-ledger.csv`, hdrs, rws); toast('Exported fee ledger to CSV'); }}
             onExportPdf={() => { if (!exportPdf(`${x.name} (${x.adm}) — Fee Ledger`, hdrs, rws)) toast('Allow popups to export PDF'); }}
           />
         );

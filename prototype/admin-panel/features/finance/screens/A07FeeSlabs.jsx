@@ -39,7 +39,7 @@ export default function A07FeeSlabs() {
     `${x.hours} hrs/day`,
     x.fee,
     students.filter((st) => st.status === 'Active' && Number(st.hours) === Number(x.hours)).length,
-    'Raised on 1st · Due on 10th',
+    'Due on 1st of every month (pro-rata for mid-month joining)',
   ]);
   const onCsv = () => { exportExcel('blessings-admin-fee-slabs.csv', exportHeaders, exportRows); toast('Exported fee slabs to CSV'); };
   const onPdf = () => { if (!exportPdf('Fee Slabs', exportHeaders, exportRows)) toast('Allow popups to export PDF'); };
@@ -49,7 +49,7 @@ export default function A07FeeSlabs() {
     { key: 'hours', label: 'Therapy Hours / Day', sortValue: (x) => x.hours, render: (x) => <b>{x.hours} hrs / day</b> },
     { key: 'fee', label: 'Monthly Fee', sortValue: (x) => x.fee, render: (x) => <span className={p.money}>{formatINR(x.fee)} / month</span> },
     { key: 'count', label: 'Active Students', sort: false, render: (x) => `${students.filter((st) => st.status === 'Active' && Number(st.hours) === Number(x.hours)).length} students` },
-    { key: 'cycle', label: 'Billing Cycle', sort: false, render: () => 'Raised on 1st · Due on 10th' },
+    { key: 'cycle', label: 'Billing Cycle', sort: false, render: () => 'Due on 1st of every month (pro-rata mid-month)' },
     { key: 'act', label: 'Actions', num: true, sort: false, render: (x) => (
       <button type="button" className={p.tblBtn} onClick={() => openEdit(x)}><IconEdit size={14} />Edit</button>
     ) },

@@ -278,7 +278,14 @@ export const todaySessionsFor = (thId) => {
     return { ...x, start: fmt(st), end: fmt(en) };
   });
 };
-export const toMin = (t) => { const [hm, ap] = t.split(' '); let [h, m] = hm.split(':').map(Number); if (ap === 'pm' && h !== 12) h += 12; return h * 60 + m; };
+export const toMin = (t) => {
+  if (!t || typeof t !== 'string' || !t.includes(' ')) return 9 * 60;
+  const [hm, ap] = t.split(' ');
+  let [h, m] = hm.split(':').map(Number);
+  if (ap === 'pm' && h !== 12) h += 12;
+  if (ap === 'am' && h === 12) h = 0;
+  return (h || 0) * 60 + (m || 0);
+};
 
 export const leavePolicy = {
   year: '2026-27 (Apr – Mar)',

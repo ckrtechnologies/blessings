@@ -4,7 +4,7 @@ import { IconArrowLeft, IconFileTypePdf, IconPlus, IconTrash } from '@tabler/ico
 import { Button, Chip, Input, Modal } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
 import { formatINR } from '@shared/utils/format';
-import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
+import { computeProrataFee, useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import PageHeader from '@shared/web/PageHeader';
 import { Section, Full } from '@shared/web/FormGrid';
 import SearchSelect from '@shared/web/SearchSelect/SearchSelect';
@@ -76,6 +76,7 @@ export default function FD15Admission() {
 
   const fee = (feeSlabs.find((x) => x.hours === slab) || feeSlabs[0]).fee;
   const netFee = Math.max(0, fee - (Number(disc) || 0));
+  const firstMonthFee = computeProrataFee(fee, disc, startDate);
 
   const errors = useMemo(() => {
     const e = {};
@@ -243,7 +244,7 @@ export default function FD15Admission() {
           <>
             <Input label="Hours per day" value={`${slab} hrs/day · ${formatINR(fee)}/month`} readOnly />
             <Input label="Discount per month (₹)" value={formatINR(disc)} readOnly />
-            <Input label="Start date" type="date" value={startDate} readOnly />
+            <Input label="Admission / Start date" type="date" value={startDate} readOnly />
             <Input label="Monthly fee after discount" value={formatINR(netFee)} readOnly />
           </>
         ) : (
@@ -255,8 +256,11 @@ export default function FD15Admission() {
               options={feeSlabs.map((x) => ({ value: x.hours, label: `${x.hours} hrs/day · ${formatINR(x.fee)}/month` }))}
             />
             <Input label="Discount per month (₹)" type="number" value={disc} onChange={(e) => setDisc(Number(e.target.value) || 0)} />
-            <Input label="Start date *" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} error={errors.startDate} />
-            <Input label="Monthly fee after discount" value={formatINR(netFee)} readOnly />
+            <Input label="Admission / Start date *" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} error={errors.startDate} />
+            <Input label="Monthly fee (from 1st of next month)" value={formatINR(netFee)} readOnly />
+            {firstMonthFee.isProrata && (
+              <Input label={`First month pro-rata (${firstMonthFee.billDays}/${firstMonthFee.daysInMonth} days)`} value={formatINR(firstMonthFee.net)} readOnly />
+            )}
           </>
         )}
       </Section>
@@ -269,7 +273,8 @@ export default function FD15Admission() {
       <Modal open={!!savedAdm} onClose={() => { setSavedAdm(null); go('students'); }} title="Admission saved" width="sm"
         footer={<><Button size="sm" block={false} variant="outline" onClick={() => { setSavedAdm(null); go('sessions'); }}>Book sessions</Button><Button size="sm" block={false} onClick={() => { setSavedAdm(null); go('students'); }}>Go to students</Button></>}>
         <div className={s.kv}>Admission no.<b>{savedAdm}</b></div>
-        <div className={s.kv}>Monthly fee<b>{formatINR(netFee)}</b></div>
+        {firstMonthFee.isProrata && <div className={s.kv}>First month ({firstMonthFee.billDays}/{firstMonthFee.daysInMonth} days)<b>{formatINR(firstMonthFee.net)}</b></div>}
+        <div className={s.kv}>Monthly fee (due 1st)<b>{formatINR(netFee)}</b></div>
         <div className={s.kv}>Parent login<b>+91 {login.phone || mother.phone}</b></div>
         <div className={s.kv}>Temporary password<b>Blessings@26</b></div>
       </Modal>

@@ -17,7 +17,7 @@ export default function FD10FeeStructure() {
   const rows = q.data || [];
 
   const exportHeaders = ['S.No', 'Therapy Hours / Day', 'Monthly Fee (INR)', 'Billing Cycle'];
-  const exportRows = rows.map((x, idx) => [idx + 1, `${x.hours} hrs/day`, x.fee, 'Raised on 1st · Due on 10th']);
+  const exportRows = rows.map((x, idx) => [idx + 1, `${x.hours} hrs/day`, x.fee, 'Due on 1st of every month (pro-rata mid-month)']);
   const onCsv = () => { exportExcel('blessings-fee-slabs.csv', exportHeaders, exportRows); toast('Exported fee slabs to CSV'); };
   const onPdf = () => { if (!exportPdf('Fee Slabs', exportHeaders, exportRows)) toast('Allow popups to export PDF'); };
 
@@ -25,7 +25,7 @@ export default function FD10FeeStructure() {
     { key: 'sno', label: 'S.No', sort: false, render: (_x, idx) => <span className={p.muted}>{idx + 1}</span> },
     { key: 'hours', label: 'Therapy Hours / Day', sortValue: (x) => x.hours, render: (x) => <b>{x.hours} hrs / day</b> },
     { key: 'fee', label: 'Monthly Fee', sortValue: (x) => x.fee, render: (x) => <span className={p.money}>{formatINR(x.fee)} / month</span> },
-    { key: 'cycle', label: 'Billing Cycle', sort: false, render: () => 'Raised on 1st · Due on 10th' },
+    { key: 'cycle', label: 'Billing Cycle', sort: false, render: () => 'Due on 1st of every month (pro-rata mid-month)' },
   ];
 
   return (

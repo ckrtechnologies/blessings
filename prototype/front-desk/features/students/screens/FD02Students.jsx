@@ -3,6 +3,7 @@ import { IconSearch, IconUserPlus } from '@tabler/icons-react';
 import { Avatar, Badge, Button, Chip, Input, Modal } from '@shared/ui';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
+import { formatDate } from '@shared/utils/format';
 import { exportExcel, exportPdf } from '@shared/utils/exportData';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import PageHeader from '@shared/web/PageHeader';
@@ -46,6 +47,7 @@ export default function FD02Students() {
     { key: 'parent', label: 'Parent', render: (x) => <span>{x.parent} <span className={p.muted}>· {x.phone}</span></span> },
     { key: 'therapies', label: 'Therapy · Teacher', sort: false, render: (x) => x.therapies.map((t) => `${therapyName(t.t)} · ${therapistById(t.th).name}`).join(', ') },
     { key: 'hours', label: 'Plan', num: true, render: (x) => `${x.hours} hrs/day` },
+    { key: 'since', label: 'Admitted', render: (x) => (x.since ? formatDate(x.since) : '—') },
     { key: 'status', label: 'Status', render: (x) => <Badge>{x.status}</Badge> },
   ];
 

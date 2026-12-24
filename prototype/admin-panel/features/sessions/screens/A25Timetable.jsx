@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useParams } from 'react-router-dom';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { Badge, Button, Modal, Segmented } from '@shared/ui';
 import { formatDate } from '@shared/utils/format';
@@ -10,9 +11,8 @@ import { WEEKDAYS, toMin } from '../../../data/content';
 import useGo from '../../../hooks/useGo';
 import s from '@shared/web/page.module.css';
 
-export const meta = { id: 'A-25', title: 'Session Calendar', path: 'timetable', section: 'Sessions', states: ['default', 'loading'] };
+export const meta = { id: 'A-25', title: 'Session Calendar', path: 'timetable', section: 'Calendars', states: ['default', 'loading'] };
 
-const BASE_SLOTS = ['9:00 am', '10:00 am', '11:00 am', '12:00 pm', '2:00 pm', '3:00 pm', '4:00 pm', '5:00 pm'];
 const TODAY_ISO = new Date().toISOString().slice(0, 10);
 const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const parseIso = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -21,15 +21,20 @@ const mondayOf = (iso) => { const d = parseIso(iso); const wd = d.getDay(); d.se
 const dayNameFromIso = (iso) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][parseIso(iso).getDay()] || 'Mon';
 
 export default function A25Timetable() {
+  const { '*': teacherParam } = useParams();
   const go = useGo();
   const { students, therapists, specialities, rooms, timetables } = useProtoStore();
 
   const [view, setView] = useState('Week');
   const [anchor, setAnchor] = useState(TODAY_ISO);
-  const [thFilter, setThFilter] = useState('all');
+  const [thFilter, setThFilter] = useState(teacherParam || 'all');
   const [stFilter, setStFilter] = useState('all');
   const [rmFilter, setRmFilter] = useState('all');
   const [detail, setDetail] = useState(null);
+
+  useEffect(() => {
+    setThFilter(teacherParam || 'all');
+  }, [teacherParam]);
 
   const therapistById = (id) => therapists.find((t) => t.id === id) || { id, name: 'Teacher' };
   const therapyName = (id) => (specialities.find((sp) => sp.id === id) || {}).name || id;
@@ -49,12 +54,6 @@ export default function A25Timetable() {
     return { label: first.toLocaleString('en-IN', { month: 'long', year: 'numeric' }), days: out };
   }, [anchor]);
 
-  const columns = useMemo(() => {
-    if (view === 'Day') return [{ key: anchor, day: dayNameFromIso(anchor), date: anchor, title: `${dayNameFromIso(anchor)} · ${formatDate(anchor).slice(0, 6)}`, sub: 'Sessions' }];
-    if (view === 'Month') return monthDays.days.map((x) => ({ key: x.date, day: x.day, date: x.date, title: `${x.day} · ${formatDate(x.date).slice(0, 6)}`, sub: '' }));
-    return weekDays.map((x) => ({ key: x.date, day: x.day, date: x.date, title: `${x.day} · ${formatDate(x.date).slice(0, 6)}`, sub: 'Sessions' }));
-  }, [view, anchor, weekDays, monthDays]);
-
   const flat = useMemo(() => {
     const out = [];
     students.filter((c) => c.status === 'Active').forEach((c) => {
@@ -70,26 +69,38 @@ export default function A25Timetable() {
     return out;
   }, [students, timetables, stFilter, thFilter, rmFilter]);
 
-  const cardsForCol = (col) => {
-    return flat
-      .filter((x) => (x.date ? x.date === col.date : x.day === col.day))
-      .sort((a, b) => toMin(a.start) - toMin(b.start))
-      .map((x, idx) => ({
-        id: x.id || `${x.c.id}-${col.date}-${x.start}-${idx}`,
-        start: x.start,
-        end: x.end,
-        title: `${x.c.name} · ${x.start}–${x.end}`,
-        sub: `${therapyName(x.therapy)} · ${therapistById(x.therapist).name} · ${x.room}`,
-        tone: 'teal',
-        raw: x,
-      }));
-  };
+  const columns = useMemo(() => {
+    const base = view === 'Day'
+      ? [{ day: dayNameFromIso(anchor), date: anchor }]
+      : view === 'Month'
+        ? monthDays.days
+        : weekDays;
+
+    return base.map((col) => ({
+      key: col.date,
+      title: `${col.day} · ${formatDate(col.date).slice(0, 6)}`,
+      sub: col.date === TODAY_ISO ? 'Today · Sessions' : 'Sessions',
+      isToday: col.date === TODAY_ISO,
+      events: flat
+        .filter((x) => (x.date ? x.date === col.date : x.day === col.day))
+        .sort((a, b) => toMin(a.start) - toMin(b.start))
+        .map((x, idx) => ({
+          id: x.id || `${x.c.id}-${col.date}-${x.start}-${idx}`,
+          startMin: toMin(x.start),
+          endMin: Math.max(toMin(x.start) + 15, toMin(x.end)),
+          title: x.c.name,
+          sub: `${therapyName(x.therapy)} · ${therapistById(x.therapist).name} · ${x.room}`,
+          tone: 'green',
+          meta: x,
+        })),
+    }));
+  }, [view, anchor, weekDays, monthDays, flat, specialities, therapists]);
 
   return (
     <>
       <PageHeader
         title="Session Calendar"
-        desc="Centre-wide therapy timetable across all teachers, students, and rooms."
+        desc="Centre-wide therapy sessions booked by Front Desk across all teachers, students, and rooms."
       />
 
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
@@ -110,9 +121,9 @@ export default function A25Timetable() {
 
       <TimeGrid
         columns={columns}
-        slots={BASE_SLOTS}
-        cardsForCol={cardsForCol}
-        onCardClick={(card) => setDetail(card.raw)}
+        slotMinutes={30}
+        minColWidth={220}
+        onEventClick={(x) => setDetail(x)}
       />
 
       <Modal

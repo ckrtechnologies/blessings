@@ -1,7 +1,7 @@
 import { IconCrown } from '@tabler/icons-react';
 import screens from './screens';
 
-const sectionOrder = ['Access', 'Overview', 'Students', 'Sessions', 'Fees', 'Appointments', 'Learn', 'Staff', 'Setup', 'Edge cases'];
+const sectionOrder = ['Access', 'Overview', 'Students', 'Calendars', 'Sessions', 'Fees', 'Appointments', 'Learn', 'Staff', 'Setup', 'Edge cases'];
 
 export default {
   id: 'admin-panel',

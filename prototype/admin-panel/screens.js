@@ -25,8 +25,9 @@ import A25Timetable, { meta as m25 } from './features/sessions/screens/A25Timeta
 import A26StaffAttendance, { meta as m26 } from './features/staff/screens/A26StaffAttendance';
 import A27LeaveRequests, { meta as m27 } from './features/staff/screens/A27LeaveRequests';
 import A28LeavePolicy, { meta as m28 } from './features/staff/screens/A28LeavePolicy';
+import A31Teachers, { meta as m31 } from './features/staff/screens/A31Teachers';
 
 export default [[A01Login, m01], [A02Dashboard, m02], [A05Students, m05], [A03Enquiries, m03], [A29EnquiryDetail, m29], [A19Intake, m19], [A04NewAdmission, m04], [A06StudentDetail, m06],
   [A25Timetable, m25], [A12AttendanceReport, m12], [A08Dues, m08], [A18QrVerify, m18], [A09RecordPayment, m09], [A10Receipts, m10], [A11Collections, m11], [A07FeeSlabs, m07],
-  [A24Appointments, m24], [A23BookingSettings, m23], [A22Videos, m22], [A26StaffAttendance, m26], [A27LeaveRequests, m27], [A28LeavePolicy, m28], [A13TherapyTypes, m13], [A15StaffRoles, m15], [A30StaffDetail, m30], [A16Settings, m16], [A17NoAccess, m17]]
+  [A24Appointments, m24], [A23BookingSettings, m23], [A22Videos, m22], [A31Teachers, m31], [A26StaffAttendance, m26], [A27LeaveRequests, m27], [A28LeavePolicy, m28], [A13TherapyTypes, m13], [A15StaffRoles, m15], [A30StaffDetail, m30], [A16Settings, m16], [A17NoAccess, m17]]
   .map(([Component, meta]) => ({ Component, meta }));

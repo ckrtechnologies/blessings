@@ -54,8 +54,31 @@ const DEFAULT_CENTRE_SETTINGS = {
   phone: '+91 98120 12345',
   upiId: 'blessings.karnal@okaxis',
   receiptPrefix: 'BLS/2026-27/',
-  dueDay: 10,
+  dueDay: 1,
 };
+
+export function computeProrataFee(monthlyFee, discount = 0, startDateIso = '') {
+  const iso = startDateIso || new Date().toISOString().slice(0, 10);
+  const [y, m, d] = iso.split('-').map(Number);
+  const daysInMonth = (y && m) ? new Date(y, m, 0).getDate() : 30;
+  const joinDay = d || 1;
+  const billDays = Math.max(1, daysInMonth - joinDay + 1);
+  const isProrata = joinDay > 1;
+  const amount = isProrata ? Math.round((monthlyFee * billDays) / daysInMonth) : monthlyFee;
+  const prorataDisc = isProrata ? Math.round(((Number(discount) || 0) * billDays) / daysInMonth) : (Number(discount) || 0);
+  const net = Math.max(0, amount - prorataDisc);
+  return {
+    month: iso.slice(0, 7),
+    dueDate: isProrata ? iso : `${iso.slice(0, 7)}-01`,
+    amount,
+    discount: prorataDisc,
+    net,
+    isProrata,
+    billDays,
+    daysInMonth,
+    prorataNote: isProrata ? `Pro-rata (${billDays}/${daysInMonth} days)` : '',
+  };
+}
 
 const buildInitialState = () => ({
   students: [],
@@ -348,13 +371,15 @@ export function ProtoStoreProvider({ children }) {
         const feeId = `FEE-${String(prev.fees.length + 1).padStart(4, '0')}`;
         const alerts = conditions.filter((c) => ['Fits', 'Seizures', 'Food Allergy'].includes(c));
         const finalTherapies = Array.isArray(therapies) && therapies.length ? therapies : (therapy ? [{ t: therapy, th: therapistId || '' }] : []);
+        const firstFee = computeProrataFee(slab?.fee || 11000, disc, startDate || new Date().toISOString().slice(0, 10));
         const newFee = {
           id: feeId,
           studentId: id,
-          month: (startDate || '2026-12-01').slice(0, 7),
-          dueDate: `${(startDate || '2026-12-01').slice(0, 7)}-10`,
-          amount: slab?.fee || 11000,
-          discount: disc,
+          month: firstFee.month,
+          dueDate: firstFee.dueDate,
+          amount: firstFee.amount,
+          discount: firstFee.discount,
+          prorataNote: firstFee.prorataNote,
           paid: 0,
           status: 'Due',
           method: '—',

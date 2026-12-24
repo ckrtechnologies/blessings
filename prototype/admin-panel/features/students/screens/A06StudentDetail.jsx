@@ -41,32 +41,13 @@ export default function A06StudentDetail() {
     .flatMap((dd) => (dd.sessions || []).map((z) => ({ ...z, day: z.day || dd.day })))
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (a.start || '').localeCompare(b.start || ''));
 
-  const studentSessionLedger = flatSessions.map((z) => {
-    const month = (z.date || '').slice(0, 7);
-    const fee = studentFees.find((f) => !month || f.month === month) || studentFees[0];
-    return {
-      id: z.id || `${x?.id}-${z.date || z.day}-${z.start}`,
-      date: z.date || '',
-      day: z.day,
-      therapyLabel: therapyName(z.therapy),
-      teacherLabel: therapistById(z.therapist).name,
-      start: z.start,
-      end: z.end,
-      hours: z.hours || 1,
-      room: z.room || '—',
-      method: fee?.method || '—',
-      receiptNo: fee?.receiptNo || '—',
-      status: fee?.status || 'Due',
-    };
-  });
-
   const studentReceipts = receipts.filter((r) => r.studentId === (x?.id || ''));
   const studentLogs = attendanceLogs.filter((l) => l.studentId === (x?.id || ''));
   const doneHrs = Math.round(studentLogs.filter((l) => l.status === 'Present').reduce((sum, l) => sum + (Number(l.durationHrs) || Number(l.hours) || 0), 0) * 10) / 10;
   const totalScheduledHrs = Math.round(flatSessions.reduce((sum, z) => sum + (Number(z.hours) || 0), 0) * 10) / 10;
   const enq = enquiries.find((e) => e.status === 'Converted' && (e.child === x?.name || e.phone === x?.phone)) || null;
 
-  const feeQuery = useMockQuery(() => studentSessionLedger, [studentSessionLedger.length, x?.id]);
+  const feeQuery = useMockQuery(() => studentFees, [studentFees.length, x?.id]);
 
   if (!x) return <PageHeader crumbs={['Students']} title="No students admitted yet" desc="Admit a student from Front Desk to view Student 360." />;
 
@@ -93,7 +74,7 @@ export default function A06StudentDetail() {
         tabs={[
           { value: 'overview', label: 'Overview & Health' },
           { value: 'profile', label: 'Intake & Profile' },
-          { value: 'fees', label: `Fee ledger (${studentSessionLedger.length})` },
+          { value: 'fees', label: `Fee ledger (${studentFees.length})` },
           { value: 'schedule', label: `Schedule (${flatSessions.length})` },
           { value: 'attendance', label: `Attendance & hours (${studentLogs.length})` },
           { value: 'journey', label: 'Lifecycle' },
@@ -110,6 +91,7 @@ export default function A06StudentDetail() {
               </span>
               <Badge>{x.status}</Badge>
             </h3>
+            <div className={s.kv}>Admission Date<b>{formatDate(x.since)}</b></div>
             <div className={s.kv}>Hours per day<b>{x.hours} hrs</b></div>
             {(x.therapies || []).map((t) => <div key={`${t.t}-${t.th}`} className={s.kv}>{therapyName(t.t)}<b>{therapistById(t.th).name}</b></div>)}
             <div className={s.kv}>Concern<b>{x.concern}</b></div>
@@ -143,6 +125,7 @@ export default function A06StudentDetail() {
                 {x.enquiryId && <Button size="sm" block={false} variant="outline" onClick={() => go(`intake/${x.enquiryId}`)}>View Intake</Button>}
               </h3>
               <div className={s.kv}>Admission No.<b>{x.adm}</b></div>
+              <div className={s.kv}>Admission Date<b>{formatDate(x.since)}</b></div>
               <div className={s.kv}>Full Name<b>{x.name}</b></div>
               <div className={s.kv}>Date of Birth / Age<b>{x.dob ? formatDate(x.dob) : '—'} · {x.age} yrs</b></div>
               <div className={s.kv}>Gender<b>{x.gender || intake.gender || '—'}</b></div>
@@ -172,44 +155,35 @@ export default function A06StudentDetail() {
       {tab === 'fees' && (() => {
         const feeCols = [
           { key: 'sno', label: 'S.No', sort: false, render: (_r, i) => <span className={s.muted}>{i + 1}</span> },
-          { key: 'date', label: 'Date', sortValue: (r) => r.date || '', render: (r) => <b>{r.date ? formatDate(r.date) : r.day}</b> },
-          { key: 'therapy', label: 'Therapy', render: (r) => r.therapyLabel },
-          { key: 'teacher', label: 'Teacher', render: (r) => r.teacherLabel },
-          { key: 'time', label: 'Time', render: (r) => `${r.start} – ${r.end}` },
-          { key: 'hours', label: 'Hrs', num: true, render: (r) => `${r.hours}h` },
-          { key: 'method', label: 'Payment Mode', render: (r) => r.method && r.method !== '—' ? <Badge>{r.method}</Badge> : <span className={s.muted}>—</span> },
-          { key: 'receiptNo', label: 'Receipt', render: (r) => r.receiptNo },
-          { key: 'status', label: 'Status', render: (r) => <Badge>{r.status}</Badge> },
+          { key: 'month', label: 'Month', sortValue: (f) => f.month || '', render: (f) => <span><b>{monthLabel(f.month)}</b>{f.prorataNote ? <span className={s.muted}> · {f.prorataNote}</span> : null}</span> },
+          { key: 'dueDate', label: 'Due Date', render: (f) => formatDate(f.dueDate) },
+          { key: 'net', label: 'Monthly Fee', num: true, render: (f) => formatINR(f.net) },
+          { key: 'paid', label: 'Paid', num: true, render: (f) => <span className={f.paid > 0 ? s.yes : s.muted}>{formatINR(f.paid || 0)}</span> },
+          { key: 'balance', label: 'Balance', num: true, render: (f) => <span className={f.balance > 0 ? s.money : s.yes}>{f.balance ? formatINR(f.balance) : 'Nil'}</span> },
+          { key: 'method', label: 'Payment Mode', render: (f) => f.method && f.method !== '—' ? <Badge>{f.method}</Badge> : <span className={s.muted}>—</span> },
+          { key: 'receiptNo', label: 'Receipt', render: (f) => f.receiptNo || '—' },
+          { key: 'status', label: 'Status', render: (f) => <Badge>{f.status}</Badge> },
         ];
-        const hdrs = ['S.No', 'Date', 'Therapy', 'Teacher', 'Time', 'Hours', 'Payment Mode', 'Receipt', 'Status'];
-        const rws = studentSessionLedger.map((r, i) => [i + 1, r.date ? formatDate(r.date) : r.day, r.therapyLabel, r.teacherLabel, `${r.start} – ${r.end}`, r.hours, r.method, r.receiptNo, r.status]);
+        const hdrs = ['S.No', 'Month', 'Due Date', 'Monthly Fee', 'Paid', 'Balance', 'Payment Mode', 'Receipt', 'Status'];
+        const rws = studentFees.map((f, i) => [i + 1, monthLabel(f.month), f.dueDate, f.net, f.paid || 0, f.balance, f.method || '—', f.receiptNo || '—', f.status]);
         return (
           <>
             <DataTable
               q={feeQuery}
               columns={feeCols}
-              rows={studentSessionLedger}
-              empty="No sessions booked yet"
+              rows={studentFees}
+              empty="No monthly fee invoices yet"
               onExportCsv={() => { exportExcel(`${x.adm}-ledger.csv`, hdrs, rws); toast('Exported fee ledger to CSV'); }}
               onExportPdf={() => { if (!exportPdf(`${x.name} — Fee Ledger`, hdrs, rws)) toast('Allow popups to export PDF'); }}
             />
-            <div className={s.half} style={{ marginTop: 12 }}>
-              <div className={s.panel}>
-                <h3 className={s.pTitle}>Monthly Invoices ({studentFees.length})</h3>
-                {studentFees.map((f) => (
-                  <div key={f.id} className={s.kv}>
-                    <span><b>{monthLabel(f.month)}</b> · Due {formatDate(f.dueDate)} <Badge>{f.status}</Badge></span>
-                    <b>Fee {formatINR(f.net)} · Bal {formatINR(f.balance)}</b>
-                  </div>
+            {studentReceipts.length > 0 && (
+              <div className={s.panel} style={{ marginTop: 12 }}>
+                <h3 className={s.pTitle}>Receipts Issued ({studentReceipts.length})</h3>
+                {studentReceipts.map((r) => (
+                  <div key={r.id} className={s.kv}><span><b>{r.no}</b> · {formatDate(r.date)} · {r.mode}</span><b className={s.yes}>{formatINR(r.amount)}</b></div>
                 ))}
               </div>
-              <div className={s.panel}>
-                <h3 className={s.pTitle}>Receipts Issued ({studentReceipts.length})</h3>
-                {studentReceipts.length ? studentReceipts.map((r) => (
-                  <div key={r.id} className={s.kv}><span><b>{r.no}</b> · {formatDate(r.date)} · {r.mode}</span><b className={s.yes}>{formatINR(r.amount)}</b></div>
-                )) : <p className={s.muted}>No receipts issued yet.</p>}
-              </div>
-            </div>
+            )}
           </>
         );
       })()}

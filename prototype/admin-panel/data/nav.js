@@ -22,6 +22,7 @@ export const buildNavGroups = ({ enquiries = 0, dues = 0, qr = 0, appointments =
     { id: 'A-07', label: 'Fee slabs', icon: 'IconCurrencyRupee', path: 'fee-slabs' },
   ] },
   { title: 'Staff', items: [
+    { id: 'A-31', label: 'Teachers', icon: 'IconUserHeart', path: 'teachers' },
     { id: 'A-26', label: 'Staff shifts', icon: 'IconUserCheck', path: 'staff-attendance' },
     { id: 'A-27', label: 'Leave requests', icon: 'IconBeach', path: 'leave-requests', badge: leaves || undefined },
     { id: 'A-28', label: 'Leave policy', icon: 'IconFileDescription', path: 'leave-policy' },
