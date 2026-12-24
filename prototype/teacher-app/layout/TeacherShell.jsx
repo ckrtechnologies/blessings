@@ -6,6 +6,6 @@ import manifest from '../manifest';
 export default function TeacherShell({ meta, children }) {
   const go = useGo();
   const { me } = useTherapist();
-  const nav = { ...manifest.navigation, profile: { avatar: me.id, name: me.name, line1: me.speciality, line2: me.phone } };
+  const nav = { ...manifest.navigation, profile: { avatar: me.avatar || me.id || 'th1', name: me.name, line1: me.speciality, line2: me.phone } };
   return <AppShell domainId="teacher-app" meta={meta} nav={nav} go={go} onLogout={() => go('login')}>{children}</AppShell>;
 }

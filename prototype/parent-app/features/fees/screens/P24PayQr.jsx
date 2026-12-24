@@ -6,7 +6,6 @@ import useToast from '@shared/hooks/useToast';
 import { formatINR, monthLabel } from '@shared/utils/format';
 import useGo from '../../../hooks/useGo';
 import useChild from '../../../hooks/useChild';
-import { upi } from '../../../data/content';
 import s from '../fees.module.css';
 import c from '../../../components/Card/screen.module.css';
 
@@ -15,14 +14,25 @@ export const meta = { id: 'P-24', title: 'Pay by UPI QR & Upload Proof', path: '
 export default function P24PayQr() {
   const go = useGo();
   const toast = useToast();
-  const { child, dues, totalDue } = useChild();
-  const amount = totalDue || child.fee - child.discount;
+  const { child, dues, totalDue, upi, todayIso, submitQrProof } = useChild();
+  const amount = totalDue || Math.max(0, (child.fee || 11000) - (child.discount || 0));
   const [file, setFile] = useState(false);
   const [utr, setUtr] = useState('');
+  const [paidAmt, setPaidAmt] = useState(String(amount));
+  const [paidOn, setPaidOn] = useState(todayIso);
   const [err, setErr] = useState('');
   const submit = () => {
     if (!file) return setErr('Add the payment screenshot');
     if (utr.replace(/\s/g, '').length !== 12) return setErr('UTR / reference number has 12 digits');
+    submitQrProof({
+      studentId: child.id,
+      month: dues[0]?.month || todayIso.slice(0, 7),
+      amount: Number(String(paidAmt).replace(/\D/g, '')) || amount,
+      utr: utr.replace(/\s/g, ''),
+      paidOn,
+      app: 'UPI App',
+    });
+    toast('QR proof submitted for Admin verification');
     go('qr-payments?just=1');
   };
   return (
@@ -38,11 +48,11 @@ export default function P24PayQr() {
       <div className={s.form}>
         <button className={[s.upload, file ? s.uploadOn : ''].join(' ')} onClick={() => { setFile(true); setErr(''); }}>
           {file ? <IconPhotoCheck size={28} /> : <IconPhotoUp size={28} />}
-          <span><span className={s.upT}>{file ? 'Screenshot_20261201_1042.jpg' : 'Add screenshot or photo'}</span><span className={s.upS}>{file ? '412 KB · tap to change' : 'From gallery or camera · JPG, PNG or PDF'}</span></span>
+          <span><span className={s.upT}>{file ? 'Screenshot_payment.jpg' : 'Add screenshot or photo'}</span><span className={s.upS}>{file ? '412 KB · tap to change' : 'From gallery or camera · JPG, PNG or PDF'}</span></span>
         </button>
         <Input label="UTR / reference number *" inputMode="numeric" placeholder="12-digit number from your UPI app" value={utr} onChange={(e) => { setUtr(e.target.value); setErr(''); }} error={err} />
-        <Input label="Amount paid" prefix="₹" defaultValue={amount.toLocaleString('en-IN')} />
-        <Input label="Paid on" type="date" defaultValue="2026-12-01" />
+        <Input label="Amount paid" prefix="₹" value={paidAmt} onChange={(e) => setPaidAmt(e.target.value)} />
+        <Input label="Paid on" type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
       </div>
       <div className={c.pad} />
     </MobileScreen>

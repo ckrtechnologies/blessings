@@ -15,7 +15,7 @@ export default function P25QrPayments() {
   const go = useGo();
   const just = new URLSearchParams(useLocation().search).get('just');
   const b = useChild();
-  const q = useMockQuery(() => (just ? [{ id: 'QR-0047', month: '2026-12', amount: b.totalDue || b.child.fee, utr: '433519204871', uploaded: 'Just now', app: 'PhonePe', status: 'Pending' }, ...b.qr] : b.qr), [just]);
+  const q = useMockQuery(() => b.qr, [just, b.qr.length]);
   return (
     <MobileScreen>
       <StateView q={q} empty="No QR payments yet" emptyText="Payments you make by scanning the centre's QR code appear here." emptyAction="Pay by QR" onEmptyAction={() => go('pay-qr')}>{(list) => {

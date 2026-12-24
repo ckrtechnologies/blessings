@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { IconSearch } from '@tabler/icons-react';
+import { IconDownload, IconSearch } from '@tabler/icons-react';
 import { Avatar, Badge, Button } from '@shared/ui';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
 import { formatDate, formatINR } from '@shared/utils/format';
-import { exportExcel, exportPdf } from '@shared/utils/exportData';
+import { exportExcel, exportPdf, exportReceiptPdf } from '@shared/utils/exportData';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import PageHeader from '@shared/web/PageHeader';
 import DataTable from '@shared/web/DataTable';
@@ -57,6 +57,11 @@ export default function A10Receipts() {
     { key: 'ref', label: 'Ref / UTR', render: (r) => r.ref || '—' },
     { key: 'amount', label: 'Amount', num: true, render: (r) => <span className={p.yes}>{formatINR(r.amount)}</span> },
     { key: 'enteredBy', label: 'Entered By', render: (r) => r.enteredBy || 'Super Admin' },
+    { key: 'act', label: 'Receipt PDF', num: true, sort: false, render: (r) => (
+      <span className={p.tblActs} onClick={(ev) => ev.stopPropagation()}>
+        <button type="button" className={p.tblBtn} onClick={() => { if (!exportReceiptPdf(r, r.st)) toast('Allow popups to download receipt PDF'); }}><IconDownload size={14} />Download PDF</button>
+      </span>
+    ) },
   ];
 
   const activeFilters = (mode !== 'all' ? 1 : 0) + (fromDate ? 1 : 0) + (toDate ? 1 : 0) + (term ? 1 : 0);

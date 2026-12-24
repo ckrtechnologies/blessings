@@ -99,6 +99,7 @@ const buildInitialState = () => ({
   specialities: DEFAULT_SPECIALITIES,
   attendanceLogs: [],
   staffLoginLogs: [],
+  holidays: [],
 });
 
 const readSaved = () => {
@@ -138,6 +139,8 @@ const readSaved = () => {
 export function ProtoStoreProvider({ children }) {
   const [state, setState] = useState(() => readSaved() || buildInitialState());
   const [dateRange, setDateRange] = useState('all');
+  const [activeTeacherId, setActiveTeacherId] = useState('');
+  const [activeChildId, setActiveChildId] = useState('');
 
   useEffect(() => {
     try {
@@ -449,10 +452,23 @@ export function ProtoStoreProvider({ children }) {
     },
 
     updateStudent: (studentId, patch) => {
-      setState((prev) => ({
-        ...prev,
-        students: prev.students.map((s) => (s.id === studentId ? { ...s, ...patch } : s)),
-      }));
+      setState((prev) => {
+        const slabs = prev.feeSlabs || feeSlabs;
+        const nextStudents = prev.students.map((s) => (s.id === studentId ? { ...s, ...patch } : s));
+        const updated = nextStudents.find((s) => s.id === studentId);
+        let nextFees = prev.fees || [];
+        if (updated && (patch.discount !== undefined || patch.hours !== undefined)) {
+          const slab = slabs.find((f) => f.hours === Number(updated.hours)) || slabs[0];
+          const monthlyFee = slab?.fee || 11000;
+          const disc = Number(updated.discount) || 0;
+          nextFees = nextFees.map((f) => {
+            if (f.studentId !== studentId || (f.paid || 0) > 0 || f.status !== 'Due') return f;
+            const calc = computeProrataFee(monthlyFee, disc, f.prorataNote ? (updated.since || f.dueDate) : `${f.month}-01`);
+            return { ...f, amount: calc.amount, discount: calc.discount };
+          });
+        }
+        return { ...prev, students: nextStudents, fees: nextFees };
+      });
     },
 
     addTeacher: ({ name, speciality, phone, room, status, avatar, empCode, ...rest }) => {
@@ -732,16 +748,19 @@ export function ProtoStoreProvider({ children }) {
       });
     },
 
-    staffLogin: ({ name = 'Ritika Chauhan', email = 'frontdesk@blessings.in' } = {}) => {
+    staffLogin: ({ staffId = '', name = 'Ritika Chauhan', email = 'frontdesk@blessings.in', role = 'Front Desk' } = {}) => {
       const nowMs = Date.now();
       const date = new Date(nowMs).toISOString().slice(0, 10);
       const loginAt = new Date(nowMs).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
       setState((prev) => {
         const logs = prev.staffLoginLogs || [];
-        // One punch-in and one punch-out allowed per day
-        if (logs.some((l) => l.date === date)) return prev;
+        // One punch-in and one punch-out allowed per day per staff member
+        const matchStaff = (l) => (staffId ? l.staffId === staffId : (!l.staffId && l.staffName === name));
+        if (logs.some((l) => l.date === date && matchStaff(l))) return prev;
         const entry = {
           id: `LOG-${nowMs}`,
+          staffId,
+          role,
           staffName: name,
           email,
           date,
@@ -756,14 +775,15 @@ export function ProtoStoreProvider({ children }) {
       });
     },
 
-    staffLogout: () => {
+    staffLogout: (staffId = '') => {
       const nowMs = Date.now();
       const date = new Date(nowMs).toISOString().slice(0, 10);
       const logoutAt = new Date(nowMs).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
       setState((prev) => {
         const logs = prev.staffLoginLogs || [];
         const nextLogs = logs.map((l) => {
-          if (l.date !== date || l.status !== 'Logged In') return l;
+          const matchStaff = staffId ? l.staffId === staffId : !l.staffId;
+          if (l.date !== date || l.status !== 'Logged In' || !matchStaff) return l;
           const elapsedMs = l.loginMs ? Math.max(0, nowMs - l.loginMs) : 0;
           const durationHrs = Math.round((elapsedMs / 3600000) * 100) / 100;
           return { ...l, logoutAt, logoutMs: nowMs, durationHrs, status: 'Logged Out' };
@@ -806,6 +826,28 @@ export function ProtoStoreProvider({ children }) {
         return { ...prev, fees: nextFees, receipts: [newReceipt, ...(prev.receipts || [])] };
       });
       return receiptNo;
+    },
+
+    submitQrProof: ({ studentId, month, amount, utr, paidOn, app = 'UPI App' }) => {
+      let id = '';
+      setState((prev) => {
+        const list = prev.qrProofs || [];
+        id = `QR-${String(list.length + 1).padStart(4, '0')}`;
+        const entry = {
+          id,
+          studentId,
+          child: studentId,
+          month,
+          amount: Number(amount) || 0,
+          utr: String(utr || '').trim(),
+          paidOn: paidOn || new Date().toISOString().slice(0, 10),
+          uploaded: 'Just now',
+          app,
+          status: 'Pending',
+        };
+        return { ...prev, qrProofs: [entry, ...list] };
+      });
+      return id;
     },
 
     verifyQrProof: (proofId) => {
@@ -854,6 +896,28 @@ export function ProtoStoreProvider({ children }) {
       }));
     },
 
+    addLeaveRequest: ({ therapistId, therapistName, type, from, to, days, reason }) => {
+      let id = '';
+      setState((prev) => {
+        const list = prev.leaveRequests || [];
+        id = `LV-${String(list.length + 1).padStart(3, '0')}`;
+        const entry = {
+          id,
+          therapistId,
+          th: therapistId,
+          therapistName,
+          type,
+          from,
+          to,
+          days: Number(days) || 1,
+          reason: reason?.trim() || 'Personal work',
+          status: 'Pending',
+        };
+        return { ...prev, leaveRequests: [entry, ...list] };
+      });
+      return id;
+    },
+
     approveLeave: (id) => {
       setState((prev) => ({
         ...prev,
@@ -881,12 +945,50 @@ export function ProtoStoreProvider({ children }) {
         centreSettings: { ...(prev.centreSettings || DEFAULT_CENTRE_SETTINGS), ...patch },
       }));
     },
+
+    addHoliday: ({ name, date, category = 'Festival', appliesTo = 'All (Centre Closed)', note = '' }) => {
+      let id = '';
+      setState((prev) => {
+        const list = prev.holidays || [];
+        id = `HOL-${String(list.length + 1).padStart(3, '0')}-${Date.now().toString(36).slice(-3)}`;
+        const entry = {
+          id,
+          name: name.trim(),
+          date,
+          category,
+          appliesTo,
+          note: note.trim(),
+        };
+        return { ...prev, holidays: [...list, entry].sort((a, b) => (a.date || '').localeCompare(b.date || '')) };
+      });
+      return id;
+    },
+
+    updateHoliday: (id, patch) => {
+      setState((prev) => ({
+        ...prev,
+        holidays: (prev.holidays || [])
+          .map((h) => (h.id === id ? { ...h, ...patch } : h))
+          .sort((a, b) => (a.date || '').localeCompare(b.date || '')),
+      }));
+    },
+
+    deleteHoliday: (id) => {
+      setState((prev) => ({
+        ...prev,
+        holidays: (prev.holidays || []).filter((h) => h.id !== id),
+      }));
+    },
   }), []);
 
   const value = useMemo(
     () => ({
       dateRange,
       setDateRange,
+      activeTeacherId,
+      setActiveTeacherId,
+      activeChildId,
+      setActiveChildId,
       students: state.students,
       enquiries: state.enquiries,
       appointments,
@@ -905,9 +1007,10 @@ export function ProtoStoreProvider({ children }) {
       leaveRequests: state.leaveRequests || [],
       feeSlabs: state.feeSlabs || feeSlabs,
       centreSettings: state.centreSettings || DEFAULT_CENTRE_SETTINGS,
+      holidays: state.holidays || [],
       ...actions,
     }),
-    [dateRange, state.students, state.enquiries, appointments, state.intakeStatus, state.intakes, state.timetables, state.fees, state.therapists, state.staffMembers, state.rooms, state.specialities, state.attendanceLogs, state.staffLoginLogs, state.qrProofs, state.receipts, state.leaveRequests, state.feeSlabs, state.centreSettings, actions]
+    [dateRange, activeTeacherId, activeChildId, state.students, state.enquiries, appointments, state.intakeStatus, state.intakes, state.timetables, state.fees, state.therapists, state.staffMembers, state.rooms, state.specialities, state.attendanceLogs, state.staffLoginLogs, state.qrProofs, state.receipts, state.leaveRequests, state.feeSlabs, state.centreSettings, state.holidays, actions]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

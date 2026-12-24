@@ -1,4 +1,4 @@
-.page { min-height: 100%; display: grid; place-items: center; padding: 32px 16px; background: radial-gradient(circle at 1px 1px, #1A2540 1px, transparent 0) 0 0/22px 22px, var(--wb-bg); }
+.page { min-height: 100%; display: grid; place-items: center; padding: 32px 16px; background: radial-gradient(circle at 1px 1px, #CBD5E1 1px, transparent 0) 0 0/22px 22px, var(--wb-bg); }
 .card { width: 100%; max-width: 440px; background: var(--wb-panel); border: 1px solid var(--wb-line); border-radius: 20px; padding: 32px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 24px 60px rgba(0,0,0,0.4); }
 .tile { width: 76px; height: 76px; border-radius: 18px; background: #fff; display: grid; place-items: center; margin-bottom: 6px; }
 .eyebrow { color: var(--wb-accent-amber); font-size: 12px; font-weight: 800; letter-spacing: 0.14em; }

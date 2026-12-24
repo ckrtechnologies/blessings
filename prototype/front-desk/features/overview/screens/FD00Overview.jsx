@@ -17,10 +17,6 @@ export default function FD00Overview() {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
-    if (!staffLoginLogs || !staffLoginLogs.length) staffLogin();
-  }, [staffLoginLogs, staffLogin]);
-
-  useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
@@ -77,8 +73,8 @@ export default function FD00Overview() {
             <IconClock size={18} />
           </div>
           <b className={s.kpiVal}>{fmtHrs(todayLoginMs)}</b>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <small className={s.kpiSub}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
+            <small className={s.kpiSub} style={{ whiteSpace: 'nowrap' }}>
               {todayLog?.status === 'Logged Out'
                 ? `${todayLog.loginAt} – ${todayLog.logoutAt}`
                 : activeLogin
@@ -87,11 +83,11 @@ export default function FD00Overview() {
             </small>
             <span onClick={(ev) => ev.stopPropagation()}>
               {activeLogin ? (
-                <Button size="sm" block={false} variant="outline" onClick={() => { staffLogout(); toast('Punched out · shift completed for today'); }}><IconLogout size={13} />Out</Button>
+                <Button size="sm" block={false} variant="danger" style={{ background: '#DC2626', color: '#FFFFFF', height: 28, padding: '0 10px', fontSize: 12 }} onClick={() => { staffLogout(); toast('Punched out · shift completed for today'); }}><IconLogout size={13} />Out</Button>
               ) : todayLog ? (
                 <Badge>Done</Badge>
               ) : (
-                <Button size="sm" block={false} onClick={() => { staffLogin(); toast('Punched in · shift started'); }}><IconLogin size={13} />In</Button>
+                <Button size="sm" block={false} style={{ height: 28, padding: '0 10px', fontSize: 12 }} onClick={() => { staffLogin(); toast('Punched in · shift started'); }}><IconLogin size={13} />Punch in</Button>
               )}
             </span>
           </div>

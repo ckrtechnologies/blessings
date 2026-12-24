@@ -17,7 +17,7 @@ export default function P10Receipts() {
   const b = useChild();
   const [mode, setMode] = useState('All');
   const [term, setTerm] = useState('');
-  const q = useMockQuery(() => b.receipts, [b.child.id]);
+  const q = useMockQuery(() => b.receipts, [b.child.id, b.receipts.length]);
   return (
     <MobileScreen>
       <div className={s.search}><Input icon={IconSearch} placeholder="Search receipt no. or month" value={term} onChange={(e) => setTerm(e.target.value)} /></div>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { IconCalendarTime, IconEye, IconPlus, IconSearch } from '@tabler/icons-react';
+import { IconCalendarTime, IconEdit, IconEye, IconPlus, IconSearch } from '@tabler/icons-react';
 import { Avatar, Badge, Button, Chip } from '@shared/ui';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
@@ -8,6 +8,7 @@ import { exportExcel, exportPdf } from '@shared/utils/exportData';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import PageHeader from '@shared/web/PageHeader';
 import DataTable from '@shared/web/DataTable';
+import StaffFormModal from '../../owner/components/StaffFormModal';
 import useGo from '../../../hooks/useGo';
 import p from '@shared/web/page.module.css';
 
@@ -19,6 +20,7 @@ export default function A31Teachers() {
   const { therapists, students, timetables } = useProtoStore();
   const [statusFilter, setStatusFilter] = useState('All');
   const [term, setTerm] = useState('');
+  const [editTeacher, setEditTeacher] = useState(null);
 
   const enriched = useMemo(() => {
     return (therapists || []).map((t) => {
@@ -78,6 +80,7 @@ export default function A31Teachers() {
     { key: 'status', label: 'Status', render: (t) => <Badge>{t.status}</Badge> },
     { key: 'act', label: 'Actions', num: true, sort: false, render: (t) => (
       <span className={p.tblActs} onClick={(ev) => ev.stopPropagation()}>
+        <button type="button" className={p.tblBtn} onClick={() => setEditTeacher({ ...t, role: 'Teacher' })}><IconEdit size={14} />Edit</button>
         <button type="button" className={p.tblBtn} onClick={() => go(`staff-detail/${t.id}`)}><IconEye size={14} />360</button>
         <button type="button" className={[p.tblBtn, p.tblBtnPri].join(' ')} onClick={() => go(`timetable/${t.id}`)}><IconCalendarTime size={14} />Calendar</button>
       </span>
@@ -106,6 +109,7 @@ export default function A31Teachers() {
           {['All', 'Active', 'Probation', 'On leave', 'Inactive'].map((x) => <Chip key={x} active={statusFilter === x} onClick={() => setStatusFilter(x)}>{x}</Chip>)}
         </>}
       />
+      <StaffFormModal open={!!editTeacher} onClose={() => setEditTeacher(null)} initialPerson={editTeacher} defaultRole="Teacher" />
     </>
   );
 }

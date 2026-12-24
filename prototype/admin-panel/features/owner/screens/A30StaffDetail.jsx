@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { IconArrowLeft } from '@tabler/icons-react';
+import { IconArrowLeft, IconEdit } from '@tabler/icons-react';
 import { Avatar, Badge, Button } from '@shared/ui';
 import { formatDate, formatINR } from '@shared/utils/format';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import PageHeader from '@shared/web/PageHeader';
 import Tabs from '@shared/web/Tabs';
+import StaffFormModal from '../components/StaffFormModal';
 import useGo from '../../../hooks/useGo';
 import s from '@shared/web/page.module.css';
 
@@ -16,6 +17,7 @@ export default function A30StaffDetail() {
   const go = useGo();
   const { therapists, staffMembers, students, specialities, timetables, attendanceLogs, staffLoginLogs, leaveRequests } = useProtoStore();
   const [tab, setTab] = useState('overview');
+  const [editOpen, setEditOpen] = useState(false);
 
   const person = useMemo(() => {
     const th = (therapists || []).find((t) => t.id === id);
@@ -70,8 +72,15 @@ export default function A30StaffDetail() {
         crumbs={['Users & Teachers', person.name]}
         title={person.name}
         desc={`${person.role} · ${person.empCode || person.id} · ${person.designation || person.speciality || 'Staff'} · Joined ${person.joiningDate ? formatDate(person.joiningDate) : '—'}`}
-        actions={<Button size="sm" block={false} variant="outline" onClick={() => go('staff')}><IconArrowLeft size={16} />Back to Users &amp; Teachers</Button>}
+        actions={
+          <>
+            <Button size="sm" block={false} variant="outline" onClick={() => go('staff')}><IconArrowLeft size={16} />Back to Users &amp; Teachers</Button>
+            <Button size="sm" block={false} onClick={() => setEditOpen(true)}><IconEdit size={16} />Edit profile</Button>
+          </>
+        }
       />
+
+      <StaffFormModal open={editOpen} onClose={() => setEditOpen(false)} initialPerson={person} />
 
       <Tabs value={tab} onChange={setTab} tabs={tabs} />
 

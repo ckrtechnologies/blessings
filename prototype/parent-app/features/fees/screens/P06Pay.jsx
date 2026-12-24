@@ -14,7 +14,7 @@ export const meta = { id: 'P-06', title: 'Pay Online (Gateway)', path: 'pay', se
 
 export default function P06Pay() {
   const go = useGo();
-  const { child, dues, totalDue } = useChild();
+  const { child, dues, totalDue, recordOfflinePayment } = useChild();
   const [m, setM] = useState('upi');
   const [gw, setGw] = useState(false);
   const amount = totalDue || child.fee - child.discount;
@@ -45,7 +45,7 @@ export default function P06Pay() {
         <div className={s.gw}>
           <div className={s.gwHead}>Paying Blessings Center for Special Education<b>{formatINR(amount)}</b></div>
           <p className={s.gwNote}>Prototype only — choose an outcome to see each screen.</p>
-          <Button onClick={() => go('pay-success')}>Simulate success</Button>
+          <Button onClick={() => { if (child.id && amount > 0) recordOfflinePayment({ studentId: child.id, feeId: dues[0]?.id, amount, method: 'Online Gateway', ref: `pay_${Date.now().toString(36)}` }); go('pay-success'); }}>Simulate success</Button>
           <Button variant="outline" onClick={() => go('pay-pending')}>Simulate pending</Button>
           <Button variant="danger" onClick={() => go('pay-failed')}>Simulate failure</Button>
         </div>

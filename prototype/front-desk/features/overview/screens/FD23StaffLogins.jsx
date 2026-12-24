@@ -99,8 +99,8 @@ export default function FD23StaffLogins() {
         title="My Shifts"
         desc="Your personal login & logout history (one punch-in and punch-out allowed per day)."
         actions={activeSession ? (
-          <Button size="sm" block={false} variant="outline" onClick={() => { staffLogout(); toast('Punched out · shift completed for today'); }}>
-            <IconLogout size={16} />Punch out now
+          <Button size="sm" block={false} variant="danger" style={{ background: '#DC2626', color: '#FFFFFF' }} onClick={() => { staffLogout(); toast('Punched out · shift completed for today'); }}>
+            <IconLogout size={16} />Out
           </Button>
         ) : todayLog ? (
           <span className={d.ro}>Shift completed for today</span>

@@ -255,7 +255,7 @@ export default function FD15Admission() {
               onChange={(v) => setSlab(Number(v))}
               options={feeSlabs.map((x) => ({ value: x.hours, label: `${x.hours} hrs/day · ${formatINR(x.fee)}/month` }))}
             />
-            <Input label="Discount per month (₹)" type="number" value={disc} onChange={(e) => setDisc(Number(e.target.value) || 0)} />
+            <Input label="Discount per month (₹)" value="Super Admin only" readOnly />
             <Input label="Admission / Start date *" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} error={errors.startDate} />
             <Input label="Monthly fee (from 1st of next month)" value={formatINR(netFee)} readOnly />
             {firstMonthFee.isProrata && (

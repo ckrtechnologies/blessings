@@ -1,4 +1,4 @@
-import { IconCircleCheck } from '@tabler/icons-react';
+import { IconCalendarOff, IconCircleCheck } from '@tabler/icons-react';
 import { Avatar, Badge, SectionTitle, StateView, ListRow } from '@shared/ui';
 import MobileScreen from '@shared/layout/MobileScreen';
 import useMockQuery from '@shared/hooks/useMockQuery';
@@ -20,17 +20,18 @@ export default function P04Home() {
   const go = useGo();
   const soon = useComingSoon();
   const b = useChild();
-  const q = useMockQuery(() => b, [b.child.id]);
+  const q = useMockQuery(() => b, [b.child.id, b.totalDue, b.todaySessions.length, b.summary.hoursDone]);
+  const curMonth = monthLabel(b.todayIso.slice(0, 7));
   return (
     <MobileScreen sunken>
       <StateView q={q} rows={7}>{(d) => (
         <>
           <div className={s.childCard}>
-            <Avatar id={d.child.id} size="lg" />
+            <Avatar id={d.child.avatar || d.child.id} name={d.child.name} size="lg" />
             <div>
               <div className={s.cName}>{d.child.name}</div>
               <div className={s.cMeta}>{d.child.adm} · {d.child.age} yrs · {d.child.hours} hrs/day plan</div>
-              <div className={s.tags}>{d.therapies.map((t) => <Badge key={t.id} tone="brand">{t.name}</Badge>)}</div>
+              <div className={s.tags}>{d.therapies.map((t) => <Badge key={`${t.id}-${t.therapist.id}`} tone="brand">{t.name}</Badge>)}</div>
             </div>
           </div>
           {d.totalDue > 0 ? (
@@ -44,12 +45,14 @@ export default function P04Home() {
             <div className={s.paid}><IconCircleCheck size={26} />All fees paid. Thank you!</div>
           )}
           <button className={s.hours} onClick={() => go('attendance')}>
-            <div className={s.hTop}>November hours<span>{d.summary.hoursDone} / {d.summary.hoursPlan} hrs</span></div>
-            <div className={s.bar}><i style={{ width: `${Math.round((d.summary.hoursDone / d.summary.hoursPlan) * 100)}%` }} /></div>
+            <div className={s.hTop}>{curMonth} hours<span>{d.summary.hoursDone} / {d.summary.hoursPlan} hrs</span></div>
+            <div className={s.bar}><i style={{ width: `${d.summary.hoursPlan ? Math.min(100, Math.round((d.summary.hoursDone / d.summary.hoursPlan) * 100)) : 0}%` }} /></div>
             <div className={s.hSub}>{d.summary.attended} days attended · {d.summary.absent} absent · {d.summary.cancelled} cancelled</div>
           </button>
           <SectionTitle action="Week" onAction={() => go('sessions')}>Today's sessions</SectionTitle>
-          {d.timetable[0].sessions.map((x) => <ListRow key={x.start} avatar={avatars[x.therapist]} title={`${x.start} – ${x.end}`} subtitle={`${x.therapyName} · ${x.therapistObj.name}`} onClick={() => go('sessions')} />)}
+          {d.todaySessions.length ? d.todaySessions.map((x) => (
+            <ListRow key={`${x.start}-${x.therapy}`} avatar={avatars[x.therapistObj?.avatar] || avatars[x.therapist]} title={`${x.start} – ${x.end}`} subtitle={`${x.therapyName} · ${x.therapistObj.name}`} onClick={() => go('sessions')} />
+          )) : <ListRow icon={IconCalendarOff} title="No sessions scheduled today" subtitle="Tap Week to view all scheduled sessions" onClick={() => go('sessions')} />}
           <SectionTitle>Quick actions</SectionTitle>
           <div className={c.grid4}>
             {quickActions.map((a) => <LockedTile key={a.label} {...a} onClick={() => (a.phase ? soon({ title: a.label, phase: a.phase, note: a.note }) : go(a.path))} />)}

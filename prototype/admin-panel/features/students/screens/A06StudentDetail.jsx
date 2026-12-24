@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { IconArrowLeft, IconCash, IconKey } from '@tabler/icons-react';
+import { IconArrowLeft, IconCash, IconDownload, IconEdit, IconKey } from '@tabler/icons-react';
 import { Avatar, Badge, Button } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import { formatDate, formatINR, monthLabel } from '@shared/utils/format';
-import { exportExcel, exportPdf } from '@shared/utils/exportData';
+import { exportExcel, exportPdf, exportReceiptPdf } from '@shared/utils/exportData';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import PageHeader from '@shared/web/PageHeader';
 import DataTable from '@shared/web/DataTable';
@@ -65,7 +65,7 @@ export default function A06StudentDetail() {
         crumbs={['Students', x.name]}
         title={x.name}
         desc={`${x.adm} · ${x.age} yrs · ${x.concern} · since ${formatDate(x.since)}`}
-        actions={<span className={s.btnRow}><Button size="sm" block={false} variant="outline" onClick={() => go('students')}><IconArrowLeft size={16} />Back to Students</Button><Button size="sm" block={false} onClick={() => go('record-payment')}><IconCash size={16} />Record payment</Button></span>}
+        actions={<span className={s.btnRow}><Button size="sm" block={false} variant="outline" onClick={() => go('students')}><IconArrowLeft size={16} />Back to Students</Button><Button size="sm" block={false} variant="outline" onClick={() => go(`student-edit/${x.id}`)}><IconEdit size={16} />Edit student</Button><Button size="sm" block={false} onClick={() => go('record-payment')}><IconCash size={16} />Record payment</Button></span>}
       />
 
       <Tabs
@@ -93,6 +93,7 @@ export default function A06StudentDetail() {
             </h3>
             <div className={s.kv}>Admission Date<b>{formatDate(x.since)}</b></div>
             <div className={s.kv}>Hours per day<b>{x.hours} hrs</b></div>
+            <div className={s.kv}>Monthly discount<b>{x.discount ? formatINR(x.discount) : '₹0'}</b></div>
             {(x.therapies || []).map((t) => <div key={`${t.t}-${t.th}`} className={s.kv}>{therapyName(t.t)}<b>{therapistById(t.th).name}</b></div>)}
             <div className={s.kv}>Concern<b>{x.concern}</b></div>
             <div className={s.kv}>Scheduled sessions<b>{flatSessions.length} ({totalScheduledHrs} hrs)</b></div>
@@ -161,7 +162,16 @@ export default function A06StudentDetail() {
           { key: 'paid', label: 'Paid', num: true, render: (f) => <span className={f.paid > 0 ? s.yes : s.muted}>{formatINR(f.paid || 0)}</span> },
           { key: 'balance', label: 'Balance', num: true, render: (f) => <span className={f.balance > 0 ? s.money : s.yes}>{f.balance ? formatINR(f.balance) : 'Nil'}</span> },
           { key: 'method', label: 'Payment Mode', render: (f) => f.method && f.method !== '—' ? <Badge>{f.method}</Badge> : <span className={s.muted}>—</span> },
-          { key: 'receiptNo', label: 'Receipt', render: (f) => f.receiptNo || '—' },
+          { key: 'receiptNo', label: 'Receipt', render: (f) => {
+            if (!f.receiptNo) return '—';
+            const rec = studentReceipts.find((r) => r.no === f.receiptNo) || { no: f.receiptNo, date: f.paidOn || f.dueDate, mode: f.method, ref: f.ref, amount: f.paid };
+            return (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span>{f.receiptNo}</span>
+                <button type="button" className={s.tblBtn} onClick={() => { if (!exportReceiptPdf(rec, x)) toast('Allow popups to download receipt PDF'); }}><IconDownload size={13} />PDF</button>
+              </span>
+            );
+          } },
           { key: 'status', label: 'Status', render: (f) => <Badge>{f.status}</Badge> },
         ];
         const hdrs = ['S.No', 'Month', 'Due Date', 'Monthly Fee', 'Paid', 'Balance', 'Payment Mode', 'Receipt', 'Status'];
@@ -180,7 +190,13 @@ export default function A06StudentDetail() {
               <div className={s.panel} style={{ marginTop: 12 }}>
                 <h3 className={s.pTitle}>Receipts Issued ({studentReceipts.length})</h3>
                 {studentReceipts.map((r) => (
-                  <div key={r.id} className={s.kv}><span><b>{r.no}</b> · {formatDate(r.date)} · {r.mode}</span><b className={s.yes}>{formatINR(r.amount)}</b></div>
+                  <div key={r.id} className={s.kv}>
+                    <span><b>{r.no}</b> · {formatDate(r.date)} · {r.mode}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                      <b className={s.yes}>{formatINR(r.amount)}</b>
+                      <Button size="sm" block={false} variant="outline" onClick={() => { if (!exportReceiptPdf(r, x)) toast('Allow popups to download receipt PDF'); }}><IconDownload size={14} />Download PDF</Button>
+                    </span>
+                  </div>
                 ))}
               </div>
             )}

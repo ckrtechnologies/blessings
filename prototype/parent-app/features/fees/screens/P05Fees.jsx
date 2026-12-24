@@ -13,7 +13,7 @@ export const meta = { id: 'P-05', title: 'Fees & Dues', path: 'fees', section: '
 export default function P05Fees() {
   const go = useGo();
   const b = useChild();
-  const q = useMockQuery(() => b, [b.child.id]);
+  const q = useMockQuery(() => b, [b.child.id, b.totalDue, b.receipts.length, b.qr.length]);
   const pay = q.status === 'ready' && b.totalDue > 0 ? <div className={s.ctaRow}><Button variant="outline" onClick={() => go('pay-qr')}><IconQrcode size={20} />Pay by QR</Button><Button onClick={() => go('pay')}>Pay online</Button></div> : null;
   return (
     <MobileScreen cta={pay}>
@@ -25,7 +25,7 @@ export default function P05Fees() {
             <span className={c.heroSub}>Plan: {d.child.hours} hrs/day · {formatINR(d.child.fee)}/month{d.child.discount ? ` · discount ${formatINR(d.child.discount)}` : ''}</span>
           </div>
           <SectionTitle>Pending</SectionTitle>
-          {d.dues.length === 0 && <ListRow icon={IconCircleCheck} tone="success" title="Nothing pending" subtitle="Next fee will be raised on 01 Dec 2026" />}
+          {d.dues.length === 0 && <ListRow icon={IconCircleCheck} tone="success" title="Nothing pending" subtitle="Next fee will be raised on the 1st of next month" />}
           {d.dues.map((x) => (
             <div key={x.id} className={s.dueRow}>
               <div className={s.dueBody}>

@@ -39,9 +39,9 @@ export default function T16Learn() {
       )}</StateView>
       <BottomSheet open={!!rec} onClose={() => setRec(null)} title="Recommend to a parent">
         <div className={c.stack}>
-          <Input label="Child" as="select">{students.filter((x) => x.status === 'Active').map((x) => <option key={x.id}>{x.name} · {x.parent}</option>)}</Input>
+          <Input label="Child" as="select">{students.filter((x) => x.status === 'Active').length ? students.filter((x) => x.status === 'Active').map((x) => <option key={x.id}>{x.name} · {x.parent}</option>) : <option value="">No active students assigned</option>}</Input>
           <Input as="textarea" label="Note for the parent" placeholder="e.g. Try this for 10 minutes daily" />
-          <Button onClick={() => { setRec(null); toast("Recommended · shows in the parent's Learn tab"); }}>Recommend</Button>
+          <Button disabled={!students.some((x) => x.status === 'Active')} onClick={() => { setRec(null); toast("Recommended · shows in the parent's Learn tab"); }}>Recommend</Button>
         </div>
       </BottomSheet>
     </MobileScreen>

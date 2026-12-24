@@ -1,4 +1,4 @@
-.page { min-height: 100%; background: radial-gradient(circle at 1px 1px, #1A2540 1px, transparent 0) 0 0/22px 22px, var(--wb-bg); padding-bottom: 32px; }
+.page { min-height: 100%; background: radial-gradient(circle at 1px 1px, #CBD5E1 1px, transparent 0) 0 0/22px 22px, var(--wb-bg); padding-bottom: 32px; }
 .head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 28px; background: var(--wb-bg-2); border-bottom: 1px solid var(--wb-line); flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand b { display: block; font-size: 17px; font-weight: 800; letter-spacing: 0.06em; }

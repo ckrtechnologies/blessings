@@ -12,6 +12,7 @@ export const buildNavGroups = ({ enquiries = 0, dues = 0, qr = 0, appointments =
     { id: 'A-24', label: 'OPD', icon: 'IconCalendarEvent', path: 'appointments', badge: appointments || undefined },
     { id: 'A-25', label: 'Sessions', icon: 'IconCalendarWeek', path: 'timetable' },
     { id: 'A-23', label: 'Availability', icon: 'IconClockCog', path: 'booking-settings' },
+    { id: 'A-32', label: 'Holidays', icon: 'IconCalendarOff', path: 'holidays' },
   ] },
   { title: 'Fees', items: [
     { id: 'A-08', label: 'Dues', icon: 'IconAlertTriangle', path: 'dues', badge: dues || undefined },

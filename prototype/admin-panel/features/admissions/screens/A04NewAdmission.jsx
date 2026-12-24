@@ -19,47 +19,52 @@ export default function A04NewAdmission() {
   const { '*': id } = useParams();
   const go = useGo();
   const toast = useToast();
-  const { enquiries, intakes, therapists, specialities, feeSlabs, admitStudent } = useProtoStore();
+  const { students, enquiries, intakes, therapists, specialities, feeSlabs, admitStudent, updateStudent } = useProtoStore();
 
-  const enq = useMemo(() => (id ? enquiries.find((x) => x.id === id) : null), [id, enquiries]);
+  const existing = useMemo(() => (id ? students.find((x) => x.id === id) : null), [id, students]);
+  const enq = useMemo(() => (id && !existing ? enquiries.find((x) => x.id === id) : null), [id, existing, enquiries]);
   const savedIntake = enq ? (intakes[enq.id] || {}) : {};
   const activeTherapies = useMemo(() => specialities.filter((t) => t.active !== false), [specialities]);
 
   const [child, setChild] = useState(() => ({
-    avatar: 'c01',
-    name: savedIntake.name || enq?.child || '',
-    dob: '2021-03-14',
-    age: savedIntake.age || String(enq?.age || 4),
-    gender: savedIntake.gender || 'Boy',
-    place: savedIntake.place || 'Karnal',
-    weight: savedIntake.weight || '',
-    height: savedIntake.height || '',
-    diagnosis: savedIntake.diagnosis || enq?.concern || 'Speech delay',
-    aadhaar: savedIntake.aadhaar || '',
-    address: savedIntake.place || '',
+    avatar: existing?.avatar || 'c01',
+    name: existing?.name || savedIntake.name || enq?.child || '',
+    dob: existing?.dob || '2021-03-14',
+    age: String(existing?.age || savedIntake.age || enq?.age || 4),
+    gender: existing?.gender || savedIntake.gender || 'Boy',
+    place: existing?.area || savedIntake.place || 'Karnal',
+    weight: existing?.weight || savedIntake.weight || '',
+    height: existing?.height || savedIntake.height || '',
+    diagnosis: existing?.concern || savedIntake.diagnosis || enq?.concern || 'Speech delay',
+    aadhaar: existing?.aadhaar || savedIntake.aadhaar || '',
+    address: existing?.address || savedIntake.place || '',
   }));
-  const [yes, setYes] = useState(savedIntake.conditions || []);
-  const [allergyNote, setAllergyNote] = useState('');
-  const [medicines, setMedicines] = useState(savedIntake.medicines || 'None');
+  const [yes, setYes] = useState(existing?.conditions || savedIntake.conditions || []);
+  const [allergyNote, setAllergyNote] = useState(existing?.allergyNote || '');
+  const [medicines, setMedicines] = useState(existing?.medicines || savedIntake.medicines || 'None');
   const [mother, setMother] = useState({
-    name: savedIntake.motherName || enq?.parent || '',
-    phone: savedIntake.motherPhone || (enq?.phone ? enq.phone.replace('+91 ', '') : ''),
-    occ: savedIntake.motherOcc || '',
+    name: existing?.mother?.name || savedIntake.motherName || (existing?.relation !== 'Father' ? existing?.parent : '') || enq?.parent || '',
+    phone: (existing?.mother?.phone || savedIntake.motherPhone || (enq?.phone || '')).replace(/^\+91\s*/, ''),
+    occ: existing?.mother?.occ || savedIntake.motherOcc || '',
   });
   const [father, setFather] = useState({
-    name: savedIntake.fatherName || '',
-    phone: savedIntake.fatherPhone || '',
-    occ: savedIntake.fatherOcc || '',
+    name: existing?.father?.name || savedIntake.fatherName || (existing?.relation === 'Father' ? existing?.parent : '') || '',
+    phone: (existing?.father?.phone || savedIntake.fatherPhone || '').replace(/^\+91\s*/, ''),
+    occ: existing?.father?.occ || savedIntake.fatherOcc || '',
   });
   const [login, setLogin] = useState({
-    relation: 'Mother',
-    phone: (enq?.phone || '').replace('+91 ', ''),
-    email: '',
+    relation: existing?.relation || 'Mother',
+    phone: (existing?.phone || enq?.phone || '').replace(/^\+91\s*/, ''),
+    email: existing?.email || '',
   });
-  const [rows, setRows] = useState([{ t: activeTherapies[0]?.id || 'speech', th: therapists[0]?.id || '' }]);
-  const [slab, setSlab] = useState('1');
-  const [disc, setDisc] = useState('0');
-  const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [rows, setRows] = useState(
+    existing?.therapies?.length
+      ? existing.therapies
+      : [{ t: activeTherapies[0]?.id || 'speech', th: therapists[0]?.id || '' }]
+  );
+  const [slab, setSlab] = useState(String(existing?.hours || 1));
+  const [disc, setDisc] = useState(String(existing?.discount || 0));
+  const [startDate, setStartDate] = useState(() => existing?.since || new Date().toISOString().slice(0, 10));
   const [showErrors, setShowErrors] = useState(false);
 
   const fee = feeSlabs.find((f) => f.hours === Number(slab))?.fee || 11000;
@@ -78,6 +83,40 @@ export default function A04NewAdmission() {
       return;
     }
     const rawPhone = (login.phone || mother.phone || father.phone).trim();
+    const formattedPhone = rawPhone.startsWith('+91') ? rawPhone : `+91 ${rawPhone}`;
+    const parentName = login.relation === 'Father' ? (father.name || mother.name || 'Parent') : (mother.name || father.name || 'Parent');
+    if (existing) {
+      updateStudent(existing.id, {
+        avatar: child.avatar,
+        name: child.name.trim(),
+        age: Number(child.age) || existing.age,
+        dob: child.dob,
+        gender: child.gender,
+        weight: child.weight,
+        height: child.height,
+        aadhaar: child.aadhaar,
+        concern: child.diagnosis,
+        parent: parentName,
+        relation: login.relation,
+        phone: formattedPhone,
+        email: login.email,
+        area: child.place,
+        address: child.address,
+        father,
+        mother,
+        hours: Number(slab) || existing.hours,
+        discount: Math.max(0, Number(disc) || 0),
+        therapies: rows.filter((r) => r.t),
+        conditions: yes,
+        alerts: yes.filter((c) => ['Fits', 'Seizures', 'Food Allergy'].includes(c)),
+        allergyNote,
+        medicines,
+        since: startDate || existing.since,
+      });
+      toast(`Updated ${child.name.trim()}`);
+      go(`student/${existing.id}`);
+      return;
+    }
     const admCode = admitStudent({
       enquiryId: enq?.id,
       avatar: child.avatar,
@@ -89,16 +128,16 @@ export default function A04NewAdmission() {
       height: child.height,
       aadhaar: child.aadhaar,
       concern: child.diagnosis,
-      parent: login.relation === 'Father' ? (father.name || mother.name || 'Parent') : (mother.name || father.name || 'Parent'),
+      parent: parentName,
       relation: login.relation,
-      phone: rawPhone.startsWith('+91') ? rawPhone : `+91 ${rawPhone}`,
+      phone: formattedPhone,
       email: login.email,
       area: child.place,
       address: child.address,
       father,
       mother,
       hours: slab,
-      discount: Number(disc) || 0,
+      discount: Math.max(0, Number(disc) || 0),
       therapies: rows.filter((r) => r.t),
       conditions: yes,
       allergyNote,
@@ -112,9 +151,10 @@ export default function A04NewAdmission() {
   return (
     <>
       <PageHeader
-        title="New Admission"
-        desc="Register a child, set therapies & teachers, configure fee plan, and generate parent app login."
-        actions={<Button size="sm" block={false} variant="outline" onClick={() => go('students')}><IconArrowLeft size={16} />Back to Students</Button>}
+        crumbs={existing ? ['Students', existing.name, 'Edit'] : undefined}
+        title={existing ? `Edit Student · ${existing.name}` : 'New Admission'}
+        desc={existing ? 'Update child details, therapies, fee slab, and monthly discount (Super Admin only).' : 'Register a child, set therapies & teachers, configure fee plan, and generate parent app login.'}
+        actions={<Button size="sm" block={false} variant="outline" onClick={() => go(existing ? `student/${existing.id}` : 'students')}><IconArrowLeft size={16} />{existing ? 'Back to Student 360' : 'Back to Students'}</Button>}
       />
 
       {showErrors && Object.keys(errors).length > 0 && (
@@ -171,8 +211,8 @@ export default function A04NewAdmission() {
         </Section>
 
         <div className={s.btnRow} style={{ justifyContent: 'flex-end', marginTop: 8 }}>
-          <Button size="sm" block={false} variant="outline" onClick={() => go('students')}>Cancel</Button>
-          <Button size="sm" block={false} onClick={submit}>Confirm admission</Button>
+          <Button size="sm" block={false} variant="outline" onClick={() => go(existing ? `student/${existing.id}` : 'students')}>Cancel</Button>
+          <Button size="sm" block={false} onClick={submit}>{existing ? 'Save changes' : 'Confirm admission'}</Button>
         </div>
       </div>
     </>
