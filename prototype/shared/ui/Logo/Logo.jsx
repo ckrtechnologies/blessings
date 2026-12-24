@@ -12,6 +12,18 @@ export function LogoMark({ size = 40, light }) {
     </span>
   );
 }
+
+export function LogoLoader({ size = 56, label = 'Loading…' }) {
+  return (
+    <div className={s.loaderWrap} role="status" aria-live="polite">
+      <div className={s.loaderRing} style={{ width: size + 16, height: size + 16 }}>
+        <span className={s.spinnerArc} />
+        <LogoMark size={size} />
+      </div>
+      {label && <span className={s.loaderLabel}>{label}</span>}
+    </div>
+  );
+}
 export default function Logo({ size = 40, light, tagline, stacked }) {
   return (
     <span className={[s.logo, stacked ? s.stacked : '', light ? s.light : ''].join(' ')}>

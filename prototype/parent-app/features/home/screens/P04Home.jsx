@@ -6,7 +6,7 @@ import useComingSoon from '@shared/hooks/useComingSoon';
 import { formatINR, formatDate, monthLabel } from '@shared/utils/format';
 import avatars from '@shared/assets/avatars';
 import { VideoThumb } from '@shared/ui';
-import { videos } from '../../../data/content';
+import useYoutubeFeed from '@shared/hooks/useYoutubeFeed';
 import LockedTile from '../../../components/LockedTile';
 import useGo from '../../../hooks/useGo';
 import useChild from '../../../hooks/useChild';
@@ -20,6 +20,7 @@ export default function P04Home() {
   const go = useGo();
   const soon = useComingSoon();
   const b = useChild();
+  const { videosOnly } = useYoutubeFeed();
   const q = useMockQuery(() => b, [b.child.id, b.totalDue, b.todaySessions.length, b.summary.hoursDone]);
   const curMonth = monthLabel(b.todayIso.slice(0, 7));
   return (
@@ -58,7 +59,7 @@ export default function P04Home() {
             {quickActions.map((a) => <LockedTile key={a.label} {...a} onClick={() => (a.phase ? soon({ title: a.label, phase: a.phase, note: a.note }) : go(a.path))} />)}
           </div>
           <SectionTitle action="See all" onAction={() => go('learn')}>New on Learn</SectionTitle>
-          <div className={s.rail}>{videos.slice(0, 4).map((v) => <button key={v.id} className={s.railItem} onClick={() => go(`video/${v.id}`)}><VideoThumb video={v} /><b>{v.title}</b></button>)}</div>
+          <div className={s.rail}>{videosOnly.slice(0, 4).map((v) => <button key={v.id} className={s.railItem} onClick={() => go(`video/${v.id}`)}>{v.thumbnail ? <img src={v.thumbnail} alt={v.title} style={{ width: 160, height: 90, objectFit: 'cover', borderRadius: 10, display: 'block' }} /> : <VideoThumb video={v.fallbackVideo || v} />}<b>{v.title}</b></button>)}</div>
         </>
       )}</StateView>
     </MobileScreen>

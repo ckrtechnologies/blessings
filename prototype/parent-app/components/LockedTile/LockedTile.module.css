@@ -1,7 +1,7 @@
-.tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-1); border: 0; background: transparent; cursor: pointer; font-family: var(--font-family); min-width: 0; }
-.tile:active { transform: scale(0.97); }
-.ic { width: 56px; height: 56px; border-radius: var(--radius-lg); display: grid; place-items: center; background: var(--color-bg-brand-soft); color: var(--color-text-brand); }
-.locked .ic { background: var(--color-locked-bg); color: var(--color-locked); opacity: 0.85; }
-.label { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-text-primary); text-align: center; line-height: var(--leading-tight); }
+.tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: var(--space-2) var(--space-1); border: 0; background: transparent; cursor: pointer; font-family: var(--font-family); min-width: 0; transition: transform 0.14s ease; }
+.tile:active { transform: scale(0.95); }
+.ic { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(145deg, #FFFFFF 0%, var(--color-bg-brand-soft) 100%); color: var(--color-text-brand); border: 1px solid rgba(15, 110, 110, 0.14); box-shadow: 0 4px 12px rgba(15, 110, 110, 0.08); }
+.locked .ic { background: linear-gradient(145deg, #FFFFFF 0%, var(--color-locked-bg) 100%); color: var(--color-locked); border-color: rgba(100, 116, 139, 0.16); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); opacity: 0.9; }
+.label { font-size: 12px; font-weight: var(--weight-semibold); color: var(--color-text-primary); text-align: center; line-height: var(--leading-tight); }
 .locked .label { color: var(--color-text-secondary); }
-.badge { position: absolute; top: 2px; right: 2px; }
+.badge { position: absolute; top: 0; right: 2px; }

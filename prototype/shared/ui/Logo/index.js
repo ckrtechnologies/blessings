@@ -1,1 +1,1 @@
-export { default, LogoMark } from './Logo';
+export { default, LogoMark, LogoLoader } from './Logo';

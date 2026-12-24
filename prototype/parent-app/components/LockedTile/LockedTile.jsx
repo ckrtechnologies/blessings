@@ -6,7 +6,7 @@ export default function LockedTile({ icon, label, phase, onClick }) {
   const Icon = getIcon(icon);
   return (
     <button className={[s.tile, phase ? s.locked : ''].join(' ')} onClick={onClick}>
-      <span className={s.ic}><Icon size={26} stroke={1.75} /></span>
+      <span className={s.ic}><Icon size={24} stroke={2} /></span>
       <span className={s.label}>{label}</span>
       {phase && <span className={s.badge}><LockBadge phase={phase} compact /></span>}
     </button>

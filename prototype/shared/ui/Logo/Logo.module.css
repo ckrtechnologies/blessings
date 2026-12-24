@@ -11,3 +11,9 @@
 .light .name { color: #FFFFFF; }
 .light .sub { color: #C9E8E6; }
 .light .tag { color: #FBD28F; }
+.loaderWrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 36px 16px; width: 100%; }
+.loaderRing { position: relative; display: grid; place-items: center; border-radius: 50%; background: var(--color-bg-surface, #FFFFFF); box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08); animation: logoPulse 1.6s ease-in-out infinite; }
+.spinnerArc { position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--color-border, #E2E8F0); border-top-color: var(--color-action-primary, #0F6E6E); animation: logoSpin 0.9s linear infinite; }
+.loaderLabel { font-size: 13px; font-weight: 600; color: var(--color-text-secondary, #475569); }
+@keyframes logoSpin { to { transform: rotate(360deg); } }
+@keyframes logoPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }

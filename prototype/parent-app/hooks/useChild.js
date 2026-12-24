@@ -64,6 +64,7 @@ export default function useChild() {
         therapies: [],
         dues: [],
         totalDue: 0,
+        fees: [],
         receipts: [],
         attendance: [],
         timetable: WEEKDAYS.map((day) => ({ day, sessions: [] })),
@@ -127,13 +128,24 @@ export default function useChild() {
 
     const att = (attendanceLogs || [])
       .filter((l) => l.studentId === child.id)
-      .map((l) => ({
-        id: l.id,
-        date: l.date,
-        status: l.status === 'Present' || l.status === 'Checked In' ? 'Attended' : l.status,
-        hours: Number(l.durationHrs ?? l.hours) || 0,
-        therapy: therapyName(l.therapy),
-      }))
+      .map((l) => {
+        const rawHrs = Number(l.durationHrs ?? l.hours);
+        const isAtt = l.status === 'Present' || l.status === 'Checked In';
+        const hrs = isAtt ? (rawHrs > 0 ? rawHrs : (Number(l.hours) || Number(child.hours) || 1)) : 0;
+        return {
+          id: l.id,
+          date: l.date,
+          status: isAtt ? 'Attended' : l.status,
+          hours: hrs,
+          therapy: therapyName(l.therapy),
+          therapistName: therapistById(l.therapistId).name,
+          room: l.room || 'Room 1',
+          scheduledStart: l.scheduledStart || '',
+          scheduledEnd: l.scheduledEnd || '',
+          checkInAt: l.checkInAt || '',
+          checkOutAt: l.checkOutAt || '',
+        };
+      })
       .sort((a, b) => (a.date < b.date ? 1 : -1));
 
     const attended = att.filter((a) => a.status === 'Attended');
@@ -172,6 +184,7 @@ export default function useChild() {
       therapies: assignedTherapies,
       dues,
       totalDue,
+      fees: childFees,
       receipts: childReceipts,
       attendance: att,
       timetable,

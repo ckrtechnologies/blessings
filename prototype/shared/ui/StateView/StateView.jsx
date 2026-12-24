@@ -1,10 +1,10 @@
 import { IconMoodEmpty, IconCloudOff } from '@tabler/icons-react';
 import Button from '../Button';
-import Skeleton from '../Skeleton';
+import { LogoLoader } from '../Logo';
 import s from './StateView.module.css';
 // Renders loading / empty / error for a useMockQuery result; otherwise renders children(data).
-export default function StateView({ q, empty = 'Nothing here yet', emptyText, emptyAction, onEmptyAction, children, rows }) {
-  if (q.status === 'loading') return <Skeleton rows={rows} />;
+export default function StateView({ q, empty = 'Nothing here yet', emptyText, emptyAction, onEmptyAction, children }) {
+  if (q.status === 'loading') return <LogoLoader />;
   if (q.status === 'error') return (
     <div className={s.box}>
       <span className={[s.ic, s.err].join(' ')}><IconCloudOff size={40} stroke={1.5} /></span>

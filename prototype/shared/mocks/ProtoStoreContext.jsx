@@ -700,7 +700,8 @@ export function ProtoStoreProvider({ children }) {
         const nextLogs = logs.map((l) => {
           if (!(l.sessionId === sessionId && l.date === date)) return l;
           const elapsedMs = l.checkInMs ? Math.max(0, nowMs - l.checkInMs) : 0;
-          const durationHrs = Math.round((elapsedMs / 3600000) * 100) / 100;
+          const calcHrs = Math.round((elapsedMs / 3600000) * 100) / 100;
+          const durationHrs = calcHrs >= 0.1 ? calcHrs : (Number(l.hours) || 1);
           return { ...l, checkOutAt: nowStr, checkOutMs: nowMs, durationHrs, status: 'Present', note: note ?? l.note };
         });
         const target = nextLogs.find((l) => l.sessionId === sessionId && l.date === date);
@@ -828,11 +829,12 @@ export function ProtoStoreProvider({ children }) {
       return receiptNo;
     },
 
-    submitQrProof: ({ studentId, month, amount, utr, paidOn, app = 'UPI App' }) => {
+    submitQrProof: ({ studentId, month, amount, utr, paidOn, app = 'UPI App', screenshot = '', fileName = '' }) => {
       let id = '';
       setState((prev) => {
         const list = prev.qrProofs || [];
         id = `QR-${String(list.length + 1).padStart(4, '0')}`;
+        const dateStr = paidOn || new Date().toISOString().slice(0, 10);
         const entry = {
           id,
           studentId,
@@ -840,9 +842,12 @@ export function ProtoStoreProvider({ children }) {
           month,
           amount: Number(amount) || 0,
           utr: String(utr || '').trim(),
-          paidOn: paidOn || new Date().toISOString().slice(0, 10),
+          date: dateStr,
+          paidOn: dateStr,
           uploaded: 'Just now',
           app,
+          screenshot,
+          fileName,
           status: 'Pending',
         };
         return { ...prev, qrProofs: [entry, ...list] };

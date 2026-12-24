@@ -8,7 +8,7 @@ export default function TabBar({ tabs, active, onTab }) {
         const Icon = getIcon(on && t.icon === 'IconHome' ? 'IconHomeFilled' : t.icon);
         return (
           <button key={t.id} className={[s.tab, on ? s.tabOn : ''].join(' ')} onClick={() => onTab(t)}>
-            <span className={s.tabIc}><Icon size={26} stroke={on ? 2.1 : 1.75} />{t.badge ? <i className={s.badge}>{t.badge}</i> : null}</span>
+            <span className={s.tabIc}><Icon size={22} stroke={on ? 2.2 : 1.75} />{t.badge ? <i className={s.badge}>{t.badge}</i> : null}</span>
             <span>{t.label}</span>
           </button>
         );

@@ -1,7 +1,7 @@
 /* Fixed CKR workbench theme — never inherits client tokens. */
 :root {
   --wb-bg: #F4F7FA; --wb-bg-2: #FFFFFF; --wb-panel: #F8FAFC; --wb-panel-2: #EEF2F7; --wb-line: #E2E8F0;
-  --wb-text: #0F172A; --wb-text-2: #475569; --wb-text-3: #64748B;
+  --wb-text: #0F172A; --wb-text-2: #334155; --wb-text-3: #475569;
   --wb-accent-teal: #0F766E; --wb-accent-amber: #D97706; --wb-accent-violet: #6D28D9; --wb-danger: #DC2626; --wb-ok: #059669;
   --wb-font: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; --wb-mono: 'JetBrains Mono', ui-monospace, monospace;
   --wb-r: 10px; --wb-r-lg: 16px;

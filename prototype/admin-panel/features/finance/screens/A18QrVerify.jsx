@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { IconCheck, IconSearch, IconX } from '@tabler/icons-react';
+import { IconCheck, IconEye, IconSearch, IconX } from '@tabler/icons-react';
 import { Avatar, Badge, Button, Chip, Input, Modal } from '@shared/ui';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
@@ -17,6 +17,7 @@ export default function A18QrVerify() {
   const { students, qrProofs, verifyQrProof, rejectQrProof } = useProtoStore();
   const [statusFilter, setStatusFilter] = useState('Pending');
   const [term, setTerm] = useState('');
+  const [previewProof, setPreviewProof] = useState(null);
   const [rejectTarget, setRejectTarget] = useState(null);
   const [reason, setReason] = useState('UTR not found in bank statement');
 
@@ -60,6 +61,9 @@ export default function A18QrVerify() {
     { key: 'student', label: 'Student', sortValue: (r) => r.st.name, render: (r) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><Avatar id={r.st.avatar || r.studentId} name={r.st.name} size="xs" /><span><b>{r.st.name}</b> <span className={p.muted}>({r.st.adm})</span></span></span> },
     { key: 'amount', label: 'Amount', num: true, render: (r) => <span className={p.money}>{formatINR(r.amount)}</span> },
     { key: 'utr', label: 'UTR / Reference', render: (r) => <code>{r.utr || '—'}</code> },
+    { key: 'proof', label: 'Screenshot', sort: false, render: (r) => (
+      <button type="button" className={p.tblBtn} onClick={() => setPreviewProof(r)}><IconEye size={14} />{r.screenshot ? 'View proof' : 'Details'}</button>
+    ) },
     { key: 'receiptNo', label: 'Receipt', render: (r) => r.receiptNo || '—' },
     { key: 'status', label: 'Status', render: (r) => <Badge>{r.status}</Badge> },
     { key: 'act', label: 'Actions', num: true, sort: false, render: (r) => (
@@ -95,6 +99,32 @@ export default function A18QrVerify() {
         </>}
       />
 
+      <Modal
+        open={!!previewProof}
+        onClose={() => setPreviewProof(null)}
+        title={`Payment Proof · ${previewProof?.st?.name || ''}`}
+        width="md"
+        footer={previewProof?.status === 'Pending' ? (
+          <>
+            <Button size="sm" block={false} variant="danger" onClick={() => { setRejectTarget(previewProof); setPreviewProof(null); setReason('UTR not found in bank statement'); }}>Reject</Button>
+            <Button size="sm" block={false} onClick={() => { onVerify(previewProof); setPreviewProof(null); }}>Verify &amp; Issue Receipt</Button>
+          </>
+        ) : <Button size="sm" block={false} variant="outline" onClick={() => setPreviewProof(null)}>Close</Button>}
+      >
+        {previewProof && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className={p.kv}>Student<b>{previewProof.st?.name} ({previewProof.st?.adm})</b></div>
+            <div className={p.kv}>Amount<b>{formatINR(previewProof.amount)}</b></div>
+            <div className={p.kv}>UTR / Reference<b><code>{previewProof.utr || '—'}</code></b></div>
+            <div className={p.kv}>Paid on<b>{previewProof.date ? formatDate(previewProof.date) : '—'}</b></div>
+            {previewProof.screenshot ? (
+              <img src={previewProof.screenshot} alt="Payment proof" style={{ width: '100%', maxHeight: 340, objectFit: 'contain', borderRadius: 10, border: '1px solid #E2E8F0', background: '#F8FAFC' }} />
+            ) : (
+              <p className={p.muted} style={{ margin: 0 }}>No screenshot image attached ({previewProof.fileName || 'UTR only'}).</p>
+            )}
+          </div>
+        )}
+      </Modal>
       <Modal
         open={!!rejectTarget}
         onClose={() => setRejectTarget(null)}

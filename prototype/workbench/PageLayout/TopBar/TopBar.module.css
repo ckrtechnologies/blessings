@@ -2,12 +2,12 @@
 .brand { display: flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--wb-text); font-weight: 800; font-size: 16px; cursor: pointer; flex: none; }
 .tile { width: 34px; height: 34px; border-radius: 9px; background: #fff; display: grid; place-items: center; }
 .domains { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--wb-panel); border: 1px solid var(--wb-line); flex: none; }
-.dom { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--wb-text-2); font-size: 14px; font-weight: 600; cursor: pointer; }
-.dom:hover { color: var(--wb-text); }
-.on { background: var(--acc); color: #0B1220; font-weight: 800; }
-.on:hover { color: #0B1220; }
+.dom { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #334155; font-size: 14px; font-weight: 600; cursor: pointer; }
+.dom:hover { color: #0F172A; }
+.on { background: var(--acc); color: #FFFFFF; font-weight: 800; }
+.on:hover { color: #FFFFFF; }
 .title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; flex: none; }
-.sid { padding: 3px 8px; border-radius: 6px; background: var(--acc); color: #0B1220; font: 700 12px var(--wb-mono); }
+.sid { padding: 3px 8px; border-radius: 6px; background: var(--acc); color: #FFFFFF; font: 700 12px var(--wb-mono); }
 .group { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
 .frame, .role { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--wb-text-2); }
 .sel { height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--wb-line); background: var(--wb-panel); color: var(--wb-text); font: 600 14px var(--wb-font); cursor: pointer; }
