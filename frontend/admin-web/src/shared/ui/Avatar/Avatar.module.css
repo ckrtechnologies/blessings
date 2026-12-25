@@ -1,6 +1,0 @@
-.av { border-radius: 50%; flex: none; display: block; background: var(--color-bg-sunken); object-fit: cover; }
-.xs { width: 24px; height: 24px; }
-.sm { width: var(--size-avatar-sm); height: var(--size-avatar-sm); }
-.md { width: var(--size-avatar-md); height: var(--size-avatar-md); }
-.lg { width: var(--size-avatar-lg); height: var(--size-avatar-lg); }
-.ring { box-shadow: 0 0 0 3px var(--color-bg-surface), 0 0 0 5px var(--color-accent); }

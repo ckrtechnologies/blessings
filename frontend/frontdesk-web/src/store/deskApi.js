@@ -1,0 +1,323 @@
+import { baseApi, unwrap } from './baseApi';
+
+export const deskApi = baseApi.injectEndpoints({
+  endpoints: (builder) => ({
+    // ── Auth ────────────────────────────────────────────────────────────────
+    login: builder.mutation({
+      query: (body) => ({ url: '/auth/login', method: 'POST', body }),
+      transformResponse: unwrap,
+    }),
+    refreshSession: builder.mutation({
+      query: (body) => ({ url: '/auth/refresh', method: 'POST', body }),
+      transformResponse: unwrap,
+    }),
+    logoutSession: builder.mutation({
+      query: (body) => ({ url: '/auth/logout', method: 'POST', body }),
+      transformResponse: unwrap,
+    }),
+    getMe: builder.query({
+      query: () => '/auth/me',
+      transformResponse: unwrap,
+      providesTags: ['Auth'],
+    }),
+
+    // ── Global Search ───────────────────────────────────────────────────────
+    globalSearch: builder.query({
+      query: (q) => ({ url: '/search', params: { q } }),
+      transformResponse: unwrap,
+    }),
+
+    // ── Enquiries & Interactions & Intake ───────────────────────────────────
+    getEnquiries: builder.query({
+      query: (params = {}) => ({ url: '/enquiries', params }),
+      transformResponse: unwrap,
+      providesTags: (res) =>
+        Array.isArray(res)
+          ? [...res.map((e) => ({ type: 'Enquiry', id: e.id })), { type: 'Enquiry', id: 'LIST' }]
+          : [{ type: 'Enquiry', id: 'LIST' }],
+    }),
+    createEnquiry: builder.mutation({
+      query: (body) => ({ url: '/enquiries', method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: [{ type: 'Enquiry', id: 'LIST' }],
+    }),
+    patchEnquiry: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/enquiries/${id}`, method: 'PATCH', body }),
+      transformResponse: unwrap,
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'Enquiry', id },
+        { type: 'Enquiry', id: 'LIST' },
+      ],
+    }),
+    getEnquiryInteractions: builder.query({
+      query: (id) => `/enquiries/${id}/interactions`,
+      transformResponse: unwrap,
+      providesTags: (_res, _err, id) => [{ type: 'EnquiryInteraction', id }],
+    }),
+    addEnquiryInteraction: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/enquiries/${id}/interactions`, method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'EnquiryInteraction', id },
+        { type: 'Enquiry', id },
+        { type: 'Enquiry', id: 'LIST' },
+      ],
+    }),
+    sendIntakeLink: builder.mutation({
+      query: (id) => ({ url: `/enquiries/${id}/intake-link`, method: 'POST' }),
+      transformResponse: unwrap,
+      invalidatesTags: (_res, _err, id) => [
+        { type: 'Enquiry', id },
+        { type: 'Enquiry', id: 'LIST' },
+      ],
+    }),
+    submitPaperIntake: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/enquiries/${id}/intake`, method: 'PUT', body }),
+      transformResponse: unwrap,
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'Enquiry', id },
+        { type: 'Enquiry', id: 'LIST' },
+      ],
+    }),
+    getPublicIntake: builder.query({
+      query: (token) => `/public/intake/${token}`,
+      transformResponse: unwrap,
+    }),
+    submitPublicIntake: builder.mutation({
+      query: ({ token, ...body }) => ({ url: `/public/intake/${token}`, method: 'POST', body }),
+      transformResponse: unwrap,
+    }),
+
+    // ── Appointments & Owner Slots ──────────────────────────────────────────
+    getOwnerSlots: builder.query({
+      query: (params = {}) => ({ url: '/owner/slots', params }),
+      transformResponse: unwrap,
+      providesTags: ['OwnerSlots'],
+    }),
+    getAppointments: builder.query({
+      query: (params = {}) => ({ url: '/appointments', params }),
+      transformResponse: unwrap,
+      providesTags: (res) =>
+        Array.isArray(res)
+          ? [...res.map((a) => ({ type: 'Appointment', id: a.id })), { type: 'Appointment', id: 'LIST' }]
+          : [{ type: 'Appointment', id: 'LIST' }],
+    }),
+    bookEnquiryAppointment: builder.mutation({
+      query: ({ enquiryId, ...body }) => ({
+        url: `/enquiries/${enquiryId}/appointment`,
+        method: 'POST',
+        body,
+      }),
+      transformResponse: unwrap,
+      invalidatesTags: [
+        { type: 'Appointment', id: 'LIST' },
+        { type: 'Enquiry', id: 'LIST' },
+        'OwnerSlots',
+      ],
+    }),
+    bookPtmAppointment: builder.mutation({
+      query: (body) => ({ url: '/appointments/ptm', method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: [{ type: 'Appointment', id: 'LIST' }, 'OwnerSlots'],
+    }),
+    patchAppointment: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/appointments/${id}`, method: 'PATCH', body }),
+      transformResponse: unwrap,
+      invalidatesTags: [{ type: 'Appointment', id: 'LIST' }, 'OwnerSlots'],
+    }),
+
+    // ── Students, Admission & Allocations ───────────────────────────────────
+    getStudents: builder.query({
+      query: (params = {}) => ({ url: '/students', params }),
+      transformResponse: unwrap,
+      providesTags: (res) =>
+        Array.isArray(res)
+          ? [...res.map((s) => ({ type: 'Student', id: s.id })), { type: 'Student', id: 'LIST' }]
+          : [{ type: 'Student', id: 'LIST' }],
+    }),
+    getStudent: builder.query({
+      query: ({ id, view }) => ({ url: `/students/${id}`, params: view ? { view } : undefined }),
+      transformResponse: unwrap,
+      providesTags: (_res, _err, { id }) => [{ type: 'Student', id }],
+    }),
+    admitStudent: builder.mutation({
+      query: (body) => ({ url: '/students', method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: [
+        { type: 'Student', id: 'LIST' },
+        { type: 'Enquiry', id: 'LIST' },
+        { type: 'Timetable', id: 'LIST' },
+        { type: 'Guest', id: 'LIST' },
+      ],
+    }),
+    replaceEnrolments: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/students/${id}/enrolments`, method: 'PUT', body }),
+      transformResponse: unwrap,
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'Student', id },
+        { type: 'Student', id: 'LIST' },
+        { type: 'Timetable', id: 'LIST' },
+      ],
+    }),
+
+    // ── Timetable & Sessions ────────────────────────────────────────────────
+    getTimetable: builder.query({
+      query: (params = {}) => ({ url: '/timetable', params }),
+      transformResponse: unwrap,
+      providesTags: [{ type: 'Timetable', id: 'LIST' }],
+    }),
+    createTimetableSlots: builder.mutation({
+      query: (body) => ({ url: '/timetable/slots', method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: [{ type: 'Timetable', id: 'LIST' }],
+    }),
+    patchTimetableSlot: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/timetable/slots/${id}`, method: 'PATCH', body }),
+      transformResponse: unwrap,
+      invalidatesTags: [{ type: 'Timetable', id: 'LIST' }],
+    }),
+
+    // ── Users (Therapists & Guests) ─────────────────────────────────────────
+    getUsers: builder.query({
+      query: (params = {}) => ({ url: '/users', params }),
+      transformResponse: unwrap,
+      providesTags: [{ type: 'User', id: 'LIST' }],
+    }),
+    getGuestUsers: builder.query({
+      query: () => '/users/guests',
+      transformResponse: unwrap,
+      providesTags: [{ type: 'Guest', id: 'LIST' }],
+    }),
+    createUser: builder.mutation({
+      query: (body) => ({ url: '/users', method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: [{ type: 'User', id: 'LIST' }],
+    }),
+    patchUser: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/users/${id}`, method: 'PATCH', body }),
+      transformResponse: unwrap,
+      invalidatesTags: [{ type: 'User', id: 'LIST' }],
+    }),
+
+    // ── Management Masters (Rooms, Specialities, Fee Slabs, Holidays) ───────
+    getRooms: builder.query({
+      query: () => '/rooms',
+      transformResponse: unwrap,
+      providesTags: [{ type: 'Room', id: 'LIST' }],
+    }),
+    createRoom: builder.mutation({
+      query: (body) => ({ url: '/rooms', method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: [{ type: 'Room', id: 'LIST' }],
+    }),
+    patchRoom: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/rooms/${id}`, method: 'PATCH', body }),
+      transformResponse: unwrap,
+      invalidatesTags: [{ type: 'Room', id: 'LIST' }],
+    }),
+    getTherapyTypes: builder.query({
+      query: () => '/therapy-types',
+      transformResponse: unwrap,
+      providesTags: [{ type: 'TherapyType', id: 'LIST' }],
+    }),
+    createTherapyType: builder.mutation({
+      query: (body) => ({ url: '/therapy-types', method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: [{ type: 'TherapyType', id: 'LIST' }],
+    }),
+    patchTherapyType: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/therapy-types/${id}`, method: 'PATCH', body }),
+      transformResponse: unwrap,
+      invalidatesTags: [{ type: 'TherapyType', id: 'LIST' }],
+    }),
+    getFeeSlabs: builder.query({
+      query: () => '/fee-slabs',
+      transformResponse: unwrap,
+      providesTags: [{ type: 'FeeSlab', id: 'LIST' }],
+    }),
+    getHolidays: builder.query({
+      query: () => '/holidays',
+      transformResponse: unwrap,
+      providesTags: [{ type: 'Holiday', id: 'LIST' }],
+    }),
+    getSettings: builder.query({
+      query: () => '/settings',
+      transformResponse: unwrap,
+      providesTags: ['Settings'],
+    }),
+
+    // ── Staff Shifts & Leave ────────────────────────────────────────────────
+    staffCheckIn: builder.mutation({
+      query: () => ({ url: '/staff/check-in', method: 'POST' }),
+      transformResponse: unwrap,
+      invalidatesTags: ['Shift'],
+    }),
+    staffCheckOut: builder.mutation({
+      query: () => ({ url: '/staff/check-out', method: 'POST' }),
+      transformResponse: unwrap,
+      invalidatesTags: ['Shift'],
+    }),
+    getMyAttendance: builder.query({
+      query: (params = {}) => ({ url: '/staff/me/attendance', params }),
+      transformResponse: unwrap,
+      providesTags: ['Shift'],
+    }),
+    getMyLeave: builder.query({
+      query: () => '/staff/me/leave',
+      transformResponse: unwrap,
+      providesTags: ['Leave'],
+    }),
+    applyLeave: builder.mutation({
+      query: (body) => ({ url: '/staff/me/leave', method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: ['Leave'],
+    }),
+  }),
+});
+
+export const {
+  useLoginMutation,
+  useRefreshSessionMutation,
+  useLogoutSessionMutation,
+  useGetMeQuery,
+  useLazyGlobalSearchQuery,
+  useGetEnquiriesQuery,
+  useCreateEnquiryMutation,
+  usePatchEnquiryMutation,
+  useGetEnquiryInteractionsQuery,
+  useAddEnquiryInteractionMutation,
+  useSendIntakeLinkMutation,
+  useSubmitPaperIntakeMutation,
+  useGetPublicIntakeQuery,
+  useSubmitPublicIntakeMutation,
+  useGetOwnerSlotsQuery,
+  useGetAppointmentsQuery,
+  useBookEnquiryAppointmentMutation,
+  useBookPtmAppointmentMutation,
+  usePatchAppointmentMutation,
+  useGetStudentsQuery,
+  useGetStudentQuery,
+  useAdmitStudentMutation,
+  useReplaceEnrolmentsMutation,
+  useGetTimetableQuery,
+  useCreateTimetableSlotsMutation,
+  usePatchTimetableSlotMutation,
+  useGetUsersQuery,
+  useGetGuestUsersQuery,
+  useCreateUserMutation,
+  usePatchUserMutation,
+  useGetRoomsQuery,
+  useCreateRoomMutation,
+  usePatchRoomMutation,
+  useGetTherapyTypesQuery,
+  useCreateTherapyTypeMutation,
+  usePatchTherapyTypeMutation,
+  useGetFeeSlabsQuery,
+  useGetHolidaysQuery,
+  useGetSettingsQuery,
+  useStaffCheckInMutation,
+  useStaffCheckOutMutation,
+  useGetMyAttendanceQuery,
+  useGetMyLeaveQuery,
+  useApplyLeaveMutation,
+} = deskApi;

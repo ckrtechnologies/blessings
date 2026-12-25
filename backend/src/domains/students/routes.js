@@ -43,7 +43,7 @@ export function createStudentsRouter(controller = studentsController) {
   router.post(
     '/students',
     authenticate,
-    authorize('super_admin'),
+    authorize('super_admin', 'front_desk'),
     validate({ body: admitStudentBody }),
     controller.admit
   );
@@ -59,7 +59,7 @@ export function createStudentsRouter(controller = studentsController) {
   router.put(
     '/students/:id/enrolments',
     authenticate,
-    authorize('super_admin'),
+    authorize('super_admin', 'front_desk'),
     validate({ params: studentIdParams, body: replaceEnrolmentsBody }),
     controller.replaceEnrolments
   );

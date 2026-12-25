@@ -17,3 +17,4 @@ export { default as SectionTitle } from './SectionTitle';
 export { default as ComingSoon } from './ComingSoon';
 export { default as VideoThumb } from './VideoThumb';
 export { default as RatingPill } from './RatingPill';
+export { default as UpiQr } from './UpiQr';

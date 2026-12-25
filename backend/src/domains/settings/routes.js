@@ -55,14 +55,14 @@ export function createSettingsRouter(controller = settingsController) {
   router.post(
     '/rooms',
     authenticate,
-    authorize('super_admin'),
+    authorize('super_admin', 'front_desk'),
     validate({ body: createRoomBody }),
     controller.createRoom
   );
   router.patch(
     '/rooms/:id',
     authenticate,
-    authorize('super_admin'),
+    authorize('super_admin', 'front_desk'),
     validate({ params: idParams, body: updateRoomBody }),
     controller.updateRoom
   );
@@ -71,14 +71,14 @@ export function createSettingsRouter(controller = settingsController) {
   router.post(
     '/therapy-types',
     authenticate,
-    authorize('super_admin'),
+    authorize('super_admin', 'front_desk'),
     validate({ body: createTherapyTypeBody }),
     controller.createTherapyType
   );
   router.patch(
     '/therapy-types/:id',
     authenticate,
-    authorize('super_admin'),
+    authorize('super_admin', 'front_desk'),
     validate({ params: idParams, body: updateTherapyTypeBody }),
     controller.updateTherapyType
   );

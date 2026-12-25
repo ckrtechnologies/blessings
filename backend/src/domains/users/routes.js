@@ -11,11 +11,11 @@ export function createUsersRouter(controller = usersController) {
   router.use(authenticate);
 
   router.get('/guests', authorize('super_admin', 'admin', 'front_desk'), controller.listGuestUsers);
-  router.get('/', authorize('super_admin', 'admin'), validate({ query: listUsersQuery }), controller.listUsers);
-  router.post('/', authorize('super_admin'), validate({ body: createUserBody }), controller.createUser);
+  router.get('/', authorize('super_admin', 'admin', 'front_desk'), validate({ query: listUsersQuery }), controller.listUsers);
+  router.post('/', authorize('super_admin', 'front_desk'), validate({ body: createUserBody }), controller.createUser);
   router.patch(
     '/:id',
-    authorize('super_admin'),
+    authorize('super_admin', 'front_desk'),
     validate({ params: userIdParams, body: updateUserBody }),
     controller.updateUser
   );

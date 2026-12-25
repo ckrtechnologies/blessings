@@ -3,7 +3,13 @@ import { authenticate } from '../../shared/middleware/authenticate.js';
 import { authorize } from '../../shared/middleware/authorize.js';
 import { validate } from '../../shared/middleware/validate.js';
 import { enquiriesController } from './controller.js';
-import { createEnquiryBody, enquiryIdParams, listEnquiriesQuery, updateEnquiryBody } from './validation.js';
+import {
+  createEnquiryBody,
+  createInteractionBody,
+  enquiryIdParams,
+  listEnquiriesQuery,
+  updateEnquiryBody,
+} from './validation.js';
 
 export function createEnquiriesRouter(controller = enquiriesController) {
   const router = Router();
@@ -27,6 +33,18 @@ export function createEnquiriesRouter(controller = enquiriesController) {
     authorize('front_desk', 'super_admin'),
     validate({ params: enquiryIdParams, body: updateEnquiryBody }),
     controller.update
+  );
+  router.get(
+    '/:id/interactions',
+    authorize('front_desk', 'super_admin', 'admin'),
+    validate({ params: enquiryIdParams }),
+    controller.listInteractions
+  );
+  router.post(
+    '/:id/interactions',
+    authorize('front_desk', 'super_admin'),
+    validate({ params: enquiryIdParams, body: createInteractionBody }),
+    controller.addInteraction
   );
 
   return router;

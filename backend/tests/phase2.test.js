@@ -402,16 +402,16 @@ describe('Phase 2 Backend — Enquiries, OPD/PTM Appointments, Intake, Students 
     expect(auditLogs.some((l) => l.action === 'health.read')).toBe(true);
   });
 
-  test('POST /api/v1/students admits child (SA only), strips fee/health for FD 360, and updates enrolments', async () => {
+  test('POST /api/v1/students admits child (FD & SA), strips fee/health for FD 360, and updates enrolments', async () => {
     const fdAdmit = await request(app)
       .post('/api/v1/students')
       .set('Authorization', `Bearer ${fdToken}`)
       .send({
-        child: { name: 'Aarav', dob: '2022-01-01', gender: 'boy' },
-        login: { relation: 'father', mobile: '9812999888' },
-        plan: { hoursPerDay: 2, discountPaise: 0 },
+        child: { name: 'Aarav FD', dob: '2022-01-01', gender: 'boy' },
+        login: { relation: 'father', mobile: '9812999887' },
+        plan: { hoursPerDay: 2, discountPaise: 50000 },
       });
-    expect(fdAdmit.status).toBe(403);
+    expect(fdAdmit.status).toBe(201);
 
     const saAdmit = await request(app)
       .post('/api/v1/students')
@@ -429,7 +429,7 @@ describe('Phase 2 Backend — Enquiries, OPD/PTM Appointments, Intake, Students 
         plan: { hoursPerDay: 2, discountPaise: 200000, joinedOn: '2026-12-10' },
       });
     expect(saAdmit.status).toBe(201);
-    expect(saAdmit.body.data.admissionNo).toBe('BLS-2026-001');
+    expect(saAdmit.body.data.admissionNo).toBe('BLS-2026-002');
     studentId = saAdmit.body.data.id;
 
     // FD 360 must NOT contain plan.discountPaise or intake

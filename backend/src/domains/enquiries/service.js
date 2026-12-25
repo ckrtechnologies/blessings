@@ -79,6 +79,31 @@ export function createEnquiriesService(
       }
       return updated;
     },
+
+    async listInteractions(enquiryId) {
+      const enquiry = await repo.findById(enquiryId);
+      if (!enquiry) {
+        throw new NotFound('NOT_FOUND', 'Enquiry not found');
+      }
+      return repo.listInteractions(enquiryId);
+    },
+
+    async addInteraction({ enquiryId, input, user }) {
+      const enquiry = await repo.findById(enquiryId);
+      if (!enquiry) {
+        throw new NotFound('NOT_FOUND', 'Enquiry not found');
+      }
+      const created = await repo.insertInteraction({
+        enquiryId,
+        channel: input.channel,
+        note: input.note,
+        loggedBy: user.id,
+      });
+      return {
+        ...created,
+        loggedByName: user.name || 'Staff',
+      };
+    },
   };
 }
 

@@ -23,8 +23,12 @@ export function createStudentsController(service = studentsService) {
     },
 
     async admit(req, res) {
+      const input =
+        req.user?.role === 'front_desk'
+          ? { ...req.validated.body, discountPaise: 0 }
+          : req.validated.body;
       const created = await service.admitStudent({
-        input: req.validated.body,
+        input,
         user: req.user,
         ip: req.ip,
       });

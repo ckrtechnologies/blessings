@@ -284,11 +284,12 @@ describe('Phase 1 Backend (ckr-backend-node) — Health, OpenAPI, Auth, Users, S
     guestToken = res.body.data.accessToken;
   });
 
-  test('RBAC: front_desk and guest cannot create staff users (403)', async () => {
+  test('RBAC: front_desk cannot create admin users and guest cannot list guests (403)', async () => {
     const resFd = await request(app).post('/api/v1/users').set('Authorization', `Bearer ${frontDeskToken}`).send({
-      name: 'Teacher One',
+      name: 'Admin Attempt',
       mobile: '9812000003',
-      role: 'therapist',
+      role: 'admin',
+      adminAccess: 'full',
       password: 'Password@123',
     });
     expect(resFd.status).toBe(403);

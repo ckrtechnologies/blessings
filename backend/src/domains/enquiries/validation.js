@@ -57,3 +57,8 @@ export const UpdateEnquiryADO = z.object({
   follow_up_on: z.string().nullable(),
   notes: z.string().max(1000).nullable(),
 });
+
+export const createInteractionBody = z.object({
+  channel: z.enum(['Call', 'Walk-in', 'WhatsApp', 'Note']).default('Call'),
+  note: z.string().trim().min(1, 'Interaction note is required').max(1000),
+});

@@ -1,6 +1,0 @@
-.seg { display: flex; gap: 4px; padding: 4px; background: var(--color-bg-band); border-radius: var(--radius-md); }
-.opt { flex: 1; height: 40px; border: 0; border-radius: var(--radius-sm); background: transparent; font-family: var(--font-family); font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text-secondary); cursor: pointer; white-space: nowrap; }
-.on { background: var(--color-bg-surface); color: var(--color-text-primary); box-shadow: var(--shadow-1); }
-.on.success { background: var(--color-success); color: var(--color-text-inverse); }
-.on.error { background: var(--color-error); color: var(--color-text-inverse); }
-.on.neutral { background: var(--color-text-secondary); color: var(--color-text-inverse); }

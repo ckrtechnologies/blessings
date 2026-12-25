@@ -1,4 +1,5 @@
 import { IconAlertTriangle, IconFileTypePdf, IconShieldCheck, IconLock } from '@tabler/icons-react';
+import { INTAKE_CONDITIONS } from '@shared/mocks/seed';
 import { formatDate } from '@shared/utils/format';
 import s from '../page.module.css';
 import k from './IntakeSummary.module.css';

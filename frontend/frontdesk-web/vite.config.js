@@ -1,19 +1,20 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import path from 'node:path';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const r = (p) => path.resolve(__dirname, p);
 
 export default defineConfig({
   base: '/frontdesk/',
+  server: {
+    port: 5175,
+    strictPort: true,
+  },
   plugins: [react()],
   resolve: {
     alias: {
-      '@shared': path.resolve(__dirname, 'src/shared'),
+      '@shared': r('src/shared'),
+      '@brand': r('src/brand'),
     },
-  },
-  server: {
-    port: 5175,
   },
 });

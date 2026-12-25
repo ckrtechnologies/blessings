@@ -27,7 +27,9 @@ export function createEnquiriesRepository(db = null) {
         db,
         `SELECT e.id, e.code, e.child_name, e.child_age, e.parent_name, e.mobile, e.concern,
                 e.source, e.notes, e.status, e.follow_up_on, e.intake_status, e.student_id,
-                e.logged_by, u.name AS logged_by_name, e.created_at, e.updated_at
+                e.logged_by, u.name AS logged_by_name,
+                (SELECT COUNT(*)::int FROM enquiry_interactions ei WHERE ei.enquiry_id = e.id) AS interaction_count,
+                e.created_at, e.updated_at
          FROM enquiries e
          LEFT JOIN users u ON u.id = e.logged_by
          ${where}
@@ -124,6 +126,31 @@ export function createEnquiriesRepository(db = null) {
          WHERE id = $1`,
         [enquiryId, intakeStatus]
       );
+    },
+
+    async listInteractions(enquiryId) {
+      const { rows } = await query(
+        db,
+        `SELECT ei.id, ei.enquiry_id, ei.channel, ei.note, ei.logged_by,
+                COALESCE(u.name, 'Front Desk') AS logged_by_name, ei.created_at
+         FROM enquiry_interactions ei
+         LEFT JOIN users u ON u.id = ei.logged_by
+         WHERE ei.enquiry_id = $1
+         ORDER BY ei.created_at DESC`,
+        [enquiryId]
+      );
+      return mapRows(rows);
+    },
+
+    async insertInteraction({ enquiryId, channel, note, loggedBy }, tx = db) {
+      const { rows } = await query(
+        tx || db,
+        `INSERT INTO enquiry_interactions (enquiry_id, channel, note, logged_by)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, enquiry_id, channel, note, logged_by, created_at`,
+        [enquiryId, channel, note, loggedBy]
+      );
+      return mapRow(rows[0]);
     },
   };
 }

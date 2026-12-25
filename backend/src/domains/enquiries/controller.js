@@ -20,6 +20,20 @@ export function createEnquiriesController(service = enquiriesService) {
       const updated = await service.updateEnquiry(req.validated.params.id, req.validated.body);
       return respond.ok(res, updated);
     },
+
+    async listInteractions(req, res) {
+      const items = await service.listInteractions(req.validated.params.id);
+      return respond.ok(res, items);
+    },
+
+    async addInteraction(req, res) {
+      const created = await service.addInteraction({
+        enquiryId: req.validated.params.id,
+        input: req.validated.body,
+        user: req.user,
+      });
+      return respond.created(res, created);
+    },
   };
 }
 
