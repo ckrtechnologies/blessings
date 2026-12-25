@@ -104,6 +104,7 @@ export const baseApi = createApi({
     'Settings',
     'Shift',
     'Leave',
+    'Messages',
   ],
   endpoints: () => ({}),
 });

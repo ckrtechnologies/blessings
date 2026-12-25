@@ -14,8 +14,11 @@ export function pickAvatarKey(id = '', name = '', role = '') {
   return pool[hash % pool.length];
 }
 
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api/v1').replace(/\/api\/v1\/?$/, '');
+
 export default function Avatar({ id, src, name = '', role = '', size = 'md', ring }) {
   const raw = src || (typeof id === 'string' && (id.startsWith('data:') || id.startsWith('http') || id.startsWith('/')) ? id : null);
-  const resolved = raw || avatars[pickAvatarKey(id, name, role)] || avatars.parent;
+  const full = raw && raw.startsWith('/cdn/') ? `${API_ORIGIN}${raw}` : raw;
+  const resolved = full || avatars[pickAvatarKey(id, name, role)] || avatars.parent;
   return <img className={[s.av, s[size], ring ? s.ring : ''].join(' ')} src={resolved} alt={name || ''} />;
 }

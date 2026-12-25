@@ -22,9 +22,10 @@ import FD17Rooms, { meta as m17 } from './features/staff/screens/FD17Rooms';
 import FD18Specialities, { meta as m18 } from './features/staff/screens/FD18Specialities';
 import FD09Sessions, { meta as m09 } from './features/sessions/screens/FD09Sessions';
 import FD10FeeStructure, { meta as m10 } from './features/fees/screens/FD10FeeStructure';
+import FD27Messages, { meta as m27 } from './features/messages/screens/FD27Messages';
 
 export default [
-  [FD01Login, m01], [FD25Profile, m25], [FD00Overview, m00], [FD22Attendance, m22], [FD23StaffLogins, m23], [FD03Enquiries, m03], [FD14EnquiryDetail, m14], [FD12Intake, m12], [FD07Appointments, m07],
+  [FD01Login, m01], [FD25Profile, m25], [FD00Overview, m00], [FD27Messages, m27], [FD22Attendance, m22], [FD23StaffLogins, m23], [FD03Enquiries, m03], [FD14EnquiryDetail, m14], [FD12Intake, m12], [FD07Appointments, m07],
   [FD02Students, m02], [FD15Admission, m15], [FD15Admission, m15Edit], [FD04Student360, m04], [FD24GuestUsers, m24], [FD16Teachers, m16], [FD26Teacher360, m26], [FD20TeacherForm, m20], [FD20TeacherForm, m20Edit], [FD17Rooms, m17], [FD18Specialities, m18], [FD13Allocations, m13], [FD09Sessions, m09],
   [FD10FeeStructure, m10],
 ].map(([Component, meta]) => ({ Component, meta }));

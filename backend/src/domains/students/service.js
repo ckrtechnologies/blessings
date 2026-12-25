@@ -51,6 +51,7 @@ export function createStudentsService(
         dob: student.dob,
         gender: student.gender,
         address: student.address,
+        avatarUrl: student.avatarUrl,
         status: student.status,
         joinedOn: student.joinedOn,
         hoursPerDay: Number(student.hoursPerDay),
@@ -297,17 +298,17 @@ export function createStudentsService(
       return repo.replaceEnrolments(null, studentId, ados);
     },
 
-    async deleteStudent({ id, user, ip }) {
+    async deleteStudent({ id, force = false, user, ip }) {
       const existing = await repo.findById(id);
       if (!existing) {
         throw new NotFound('NOT_FOUND', 'Student not found');
       }
       await runInTx(async (tx) => {
         const hasMoney = await repo.hasStudentPaymentsOrReceipts(tx, id);
-        if (hasMoney) {
+        if (hasMoney && !(force && ['super_admin', 'admin'].includes(user.role))) {
           throw new Conflict(
             'STUDENT_HAS_PAYMENTS',
-            'Cannot delete a student with recorded payments. Set status to Inactive instead.'
+            'This student has recorded payments. Set status to Discharged or confirm permanent deletion as Super Admin.'
           );
         }
         await repo.deleteStudentCascade(tx, id);
@@ -316,7 +317,7 @@ export function createStudentsService(
           action: 'student.delete',
           entity: 'student',
           entityId: id,
-          meta: { admissionNo: existing.admissionNo, name: existing.name },
+          meta: { admissionNo: existing.admissionNo, name: existing.name, force: !!force },
           ip,
         });
       });

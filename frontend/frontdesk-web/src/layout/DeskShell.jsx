@@ -1,14 +1,48 @@
+import { useEffect, useMemo } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import PanelLayout from '@shared/layout/PanelLayout';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import useGo from '../hooks/useGo';
+import { socket } from '../lib/socket';
+import { useGetMyChatsQuery } from '../store/deskApi';
 import { navGroups, receptionist, alerts } from '../data/nav';
 import { resolveAvatarUrl } from '../features/access/screens/FD25Profile';
 
 export default function DeskShell({ meta, children }) {
   const go = useGo();
   const { accessToken, refreshToken, user: authUser } = useSelector((s) => s.auth);
+  const chatsQ = useGetMyChatsQuery(undefined, { skip: !accessToken || meta.bare, pollingInterval: 15000 });
+
+  useEffect(() => {
+    const uid = authUser?.id;
+    if (!accessToken || meta.bare || !uid) return undefined;
+    socket.auth = { token: accessToken };
+    if (!socket.connected) socket.connect();
+    else socket.emit('identify', uid);
+    const onConnect = () => socket.emit('identify', uid);
+    const onMsg = () => chatsQ.refetch();
+    socket.on('connect', onConnect);
+    socket.on('receive_message', onMsg);
+    return () => {
+      socket.off('connect', onConnect);
+      socket.off('receive_message', onMsg);
+    };
+  }, [accessToken, meta.bare, authUser?.id]);
+
+  const unreadMessages = useMemo(() => {
+    const list = Array.isArray(chatsQ.data) ? chatsQ.data : chatsQ.data?.items || [];
+    return list.reduce((sum, c) => sum + Number(c.unreadCount || (c.hasUnread ? 1 : 0)), 0);
+  }, [chatsQ.data]);
+
+  const groupsWithCounts = useMemo(
+    () =>
+      navGroups.map((g) => ({
+        ...g,
+        items: g.items.map((it) => (it.id === 'FD-27' ? { ...it, badge: unreadMessages || undefined } : it)),
+      })),
+    [unreadMessages]
+  );
   const {
     students,
     enquiries,
@@ -66,7 +100,7 @@ export default function DeskShell({ meta, children }) {
       domainId="front-desk"
       label="Front Desk"
       title={meta.title}
-      groups={navGroups}
+      groups={groupsWithCounts}
       active={meta.navId || meta.id}
       user={displayUser}
       alerts={alerts}

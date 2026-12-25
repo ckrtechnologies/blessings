@@ -76,3 +76,6 @@ button.file:hover { background: var(--color-bg-sunken); }
 .linkBtn { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; cursor: pointer; font-family: var(--font-family); color: var(--color-text-brand); }
 .banner { padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border-radius: var(--radius-md); background: var(--color-bg-brand-soft); font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-text-primary); }
 .chipWrap { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.calBar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.calNav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.calTitle { margin-left: 6px; font-size: var(--text-md); font-weight: var(--weight-bold); color: var(--color-text-primary); }

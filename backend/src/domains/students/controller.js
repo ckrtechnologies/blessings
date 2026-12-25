@@ -52,6 +52,7 @@ export function createStudentsController(service = studentsService) {
     async remove(req, res) {
       const out = await service.deleteStudent({
         id: req.validated.params.id,
+        force: req.query.force === 'true' || req.query.force === '1',
         user: req.user,
         ip: req.ip,
       });

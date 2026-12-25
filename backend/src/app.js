@@ -32,6 +32,7 @@ import defaultQrRouter from './domains/qr/routes.js';
 import defaultReceiptsRouter from './domains/receipts/routes.js';
 import defaultLearnRouter from './domains/learn/routes.js';
 import defaultReportsRouter from './domains/reports/routes.js';
+import defaultMessagesRouter from './domains/messages/routes.js';
 
 /**
  * Build the Express 5 app per ckr-backend-node lifecycle.
@@ -95,6 +96,7 @@ export function buildApp(deps = {}) {
   app.use('/api/v1/receipts', deps.receiptsRouter || defaultReceiptsRouter);
   app.use('/api/v1/videos', deps.learnRouter || defaultLearnRouter);
   app.use('/api/v1', deps.reportsRouter || defaultReportsRouter);
+  app.use('/api/v1/messages', deps.messagesRouter || defaultMessagesRouter);
 
   app.use(notFound);
   app.use(errorHandler);

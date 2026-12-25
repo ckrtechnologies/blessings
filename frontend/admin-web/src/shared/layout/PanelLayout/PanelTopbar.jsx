@@ -5,7 +5,7 @@ import s from './PanelLayout.module.css';
 
 const DATE_PRESETS = [
   { id: 'today', label: 'Today' },
-  { id: '7d', label: 'This Week' },
+  { id: 'this_week', label: 'This Week' },
   { id: 'this_month', label: 'This Month' },
   { id: 'all', label: 'All Time' },
 ];
@@ -14,6 +14,7 @@ export default function PanelTopbar({ menuButton, title, user, alerts = [], sear
   const [open, setOpen] = useState(null);
   const [q, setQ] = useState('');
   const searchRef = useRef(null);
+  const rightRef = useRef(null);
 
   const results = onSearch && q.trim() ? onSearch(q.trim()) : [];
 
@@ -21,6 +22,9 @@ export default function PanelTopbar({ menuButton, title, user, alerts = [], sear
     const onDoc = (e) => {
       if (searchRef.current && !searchRef.current.contains(e.target)) {
         setOpen((o) => (o === 's' ? null : o));
+      }
+      if (rightRef.current && !rightRef.current.contains(e.target)) {
+        setOpen((o) => (o && o !== 's' ? null : o));
       }
     };
     document.addEventListener('mousedown', onDoc);
@@ -68,7 +72,7 @@ export default function PanelTopbar({ menuButton, title, user, alerts = [], sear
           )}
         </div>
       )}
-      <span className={s.tbRight}>
+      <span className={s.tbRight} ref={rightRef}>
         {actionsRef && <span ref={actionsRef} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} />}
         {extra}
         {dateControl && (
@@ -106,28 +110,42 @@ export default function PanelTopbar({ menuButton, title, user, alerts = [], sear
                     </button>
                   ))}
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, borderTop: '1px solid var(--color-border)', paddingTop: 10 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid var(--color-border)', paddingTop: 10 }}>
                   <small style={{ fontWeight: 700, color: 'var(--color-text-muted)', fontSize: 11 }}>CUSTOM RANGE</small>
-                  <input
-                    type="date"
-                    aria-label="From date"
-                    value={dateControl.dateRange === 'custom' ? dateControl.customRange?.from || '' : dateControl.dateBounds?.from || ''}
-                    onChange={(e) => {
-                      dateControl.setCustomRange((prev) => ({ ...prev, from: e.target.value }));
-                      dateControl.setDateRange('custom');
-                    }}
-                    style={{ height: 32, border: '1px solid var(--color-border)', borderRadius: 6, padding: '0 8px', fontSize: 12 }}
-                  />
-                  <input
-                    type="date"
-                    aria-label="To date"
-                    value={dateControl.dateRange === 'custom' ? dateControl.customRange?.to || '' : dateControl.dateBounds?.to || ''}
-                    onChange={(e) => {
-                      dateControl.setCustomRange((prev) => ({ ...prev, to: e.target.value }));
-                      dateControl.setDateRange('custom');
-                    }}
-                    style={{ height: 32, border: '1px solid var(--color-border)', borderRadius: 6, padding: '0 8px', fontSize: 12 }}
-                  />
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+                    From
+                    <input
+                      type="date"
+                      aria-label="From date"
+                      value={dateControl.dateRange === 'custom' ? dateControl.customRange?.from || '' : dateControl.dateBounds?.from || ''}
+                      onChange={(e) => {
+                        dateControl.setCustomRange((prev) => ({ ...prev, from: e.target.value }));
+                        dateControl.setDateRange('custom');
+                      }}
+                      style={{ height: 32, border: '1px solid var(--color-border)', borderRadius: 6, padding: '0 8px', fontSize: 12 }}
+                    />
+                  </label>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+                    To
+                    <input
+                      type="date"
+                      aria-label="To date"
+                      value={dateControl.dateRange === 'custom' ? dateControl.customRange?.to || '' : dateControl.dateBounds?.to || ''}
+                      onChange={(e) => {
+                        dateControl.setCustomRange((prev) => ({ ...prev, to: e.target.value }));
+                        dateControl.setDateRange('custom');
+                      }}
+                      style={{ height: 32, border: '1px solid var(--color-border)', borderRadius: 6, padding: '0 8px', fontSize: 12 }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className={s.mItem}
+                    style={{ height: 30, justifyContent: 'center', background: 'var(--color-bg-sunken)', fontSize: 12 }}
+                    onClick={() => setOpen(null)}
+                  >
+                    Done
+                  </button>
                 </div>
               </div>
             )}
@@ -146,7 +164,7 @@ export default function PanelTopbar({ menuButton, title, user, alerts = [], sear
                 <span><IconShieldCheck size={14} /> {user.title}</span>
                 {user.email && <small>{user.email}</small>}
               </div>
-              {onGo && <button className={s.mItem} onClick={() => { setOpen(null); onGo('profile'); }}><IconUser size={18} />My Profile</button>}
+              {onGo && <button className={s.mItem} onClick={() => { setOpen(null); onGo(user.profilePath || 'settings'); }}><IconUser size={18} />{user.profilePath ? 'My Profile' : 'Centre Settings'}</button>}
               <button className={[s.mItem, s.mDanger].join(' ')} onClick={onLogout}><IconLogout size={18} />Sign out</button>
             </div>
           )}

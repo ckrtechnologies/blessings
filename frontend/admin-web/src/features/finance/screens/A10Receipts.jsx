@@ -15,9 +15,18 @@ export const meta = { id: 'A-10', title: 'Receipts', path: 'receipts', section: 
 const toRs = (paise) => Math.round(Number(paise || 0) / 100);
 const toIso = (val) => {
   if (!val) return '';
-  if (val instanceof Date) return val.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const str = String(val);
-  return /^\d{4}-\d{2}-\d{2}/.test(str) ? str.slice(0, 10) : str;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const dt = val instanceof Date ? val : new Date(str);
+  return Number.isNaN(dt.getTime()) ? str.slice(0, 10) : dt.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+};
+const formatDateTimeIst = (val) => {
+  if (!val) return '—';
+  const dt = val instanceof Date ? val : new Date(val);
+  if (Number.isNaN(dt.getTime())) return String(val);
+  const d = dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+  const t = dt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
+  return `${d}, ${t}`;
 };
 
 export default function A10Receipts() {
@@ -43,15 +52,17 @@ export default function A10Receipts() {
       amountRs: toRs(r.amountPaise),
       monthYm: toIso(r.month).slice(0, 7),
       receivedIso: toIso(r.receivedOn),
+      issuedLabel: formatDateTimeIst(r.issuedAt || r.receivedOn),
       modeLabel: String(r.source || '-').replace(/_/g, ' ').toUpperCase(),
     }));
   }, [recQ.data]);
 
   const totalRs = rows.reduce((sum, r) => sum + r.amountRs, 0);
-  const hdrs = ['S.No', 'Receipt No', 'Admission No', 'Student', 'Fee Month', 'Amount', 'Mode', 'Paid On'];
+  const hdrs = ['S.No', 'Receipt No', 'Date & Time', 'Admission No', 'Student', 'Fee Month', 'Amount', 'Mode', 'Paid On'];
   const rws = rows.map((r, i) => [
     i + 1,
     r.no,
+    r.issuedLabel,
     r.admissionNo || '—',
     r.studentName || '—',
     monthLabel(r.monthYm),
@@ -69,6 +80,7 @@ export default function A10Receipts() {
       columns={[
         { key: 'sno', label: 'S.No', sort: false, render: (_r, i) => i + 1 },
         { key: 'no', label: 'Receipt No', sortValue: (r) => r.no || '', render: (r) => <b>{r.no}</b> },
+        { key: 'issuedAt', label: 'Date & Time', sortValue: (r) => r.issuedAt || r.receivedIso || '', render: (r) => r.issuedLabel },
         { key: 'studentName', label: 'Student', sortValue: (r) => r.studentName || '', render: (r) => <span><b>{r.studentName}</b> <span className={s.muted}>({r.admissionNo})</span></span> },
         { key: 'monthYm', label: 'Fee Month', sortValue: (r) => r.monthYm, render: (r) => monthLabel(r.monthYm) },
         { key: 'amountRs', label: 'Amount', num: true, sortValue: (r) => r.amountRs, render: (r) => <b style={{ color: 'var(--color-success)' }}>{formatINR(r.amountRs)}</b> },

@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
-import { IconBell, IconCash, IconSearch } from '@tabler/icons-react';
+import { IconCash, IconSearch } from '@tabler/icons-react';
 import { Badge, Button, Chip } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
 import { formatDate, formatINR, monthLabel } from '@shared/utils/format';
 import { exportExcel, exportPdf } from '@shared/utils/exportData';
-import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import DataTable from '@shared/web/DataTable';
-import { useGetDuesQuery, useSendFeeReminderMutation } from '../../../store/adminApi';
+import { useGetDuesQuery } from '../../../store/adminApi';
 import useGo from '../../../hooks/useGo';
 import s from '@shared/web/page.module.css';
 
@@ -32,25 +31,29 @@ export default function A08Dues() {
   const go = useGo();
   const toast = useToast();
   const duesQ = useGetDuesQuery();
-  const [sendReminder, { isLoading: reminding }] = useSendFeeReminderMutation();
   const [term, setTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
   const rawRows = useMemo(() => {
     const list = Array.isArray(duesQ.data) ? duesQ.data : duesQ.data?.items || [];
     return list.map((r) => {
       const amount = toRs(r.amountPaise);
       const paid = toRs(r.paidPaise);
+      const dueOnIso = toIso(r.dueOn);
+      const status = r.status === 'due' && dueOnIso && dueOnIso < todayIst ? 'overdue' : r.status;
       return {
         ...r,
+        status,
         monthYm: toIso(r.month).slice(0, 7),
-        dueOnIso: toIso(r.dueOn),
+        dueOnIso,
         amountRs: amount,
         paidRs: paid,
         balanceRs: Math.max(0, amount - paid),
       };
     });
-  }, [duesQ.data]);
+  }, [duesQ.data, todayIst]);
 
   const rows = useMemo(() => {
     const q = term.trim().toLowerCase();
@@ -99,35 +102,16 @@ export default function A08Dues() {
           label: 'Actions',
           sort: false,
           render: (r) => (
-            <span style={{ display: 'inline-flex', gap: 6 }}>
-              <Button
-                size="xs"
-                block={false}
-                onClick={(ev) => {
-                  ev.stopPropagation();
-                  go(`record-payment?studentId=${r.studentId}&feeId=${r.id}`);
-                }}
-              >
-                <IconCash size={13} />Record
-              </Button>
-              <Button
-                size="xs"
-                block={false}
-                variant="outline"
-                disabled={reminding}
-                onClick={async (ev) => {
-                  ev.stopPropagation();
-                  try {
-                    await sendReminder(r.id).unwrap();
-                    toast(`Queued fee reminder for ${r.studentName}`);
-                  } catch (err) {
-                    toast.error(getApiErrorMessage(err, 'Unable to send reminder'));
-                  }
-                }}
-              >
-                <IconBell size={13} />Remind
-              </Button>
-            </span>
+            <Button
+              size="xs"
+              block={false}
+              onClick={(ev) => {
+                ev.stopPropagation();
+                go(`record-payment?studentId=${r.studentId}&feeId=${r.id}`);
+              }}
+            >
+              <IconCash size={13} />Record
+            </Button>
           ),
         },
       ]}

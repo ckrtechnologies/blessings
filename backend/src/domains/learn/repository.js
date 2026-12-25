@@ -55,6 +55,37 @@ export function createLearnRepository(db = null) {
       );
       return mapRow(rows[0] || null);
     },
+
+    async upsertVideos(videos) {
+      let count = 0;
+      for (const v of videos) {
+        await query(
+          db,
+          `INSERT INTO videos
+             (youtube_id, title, description, thumbnail_url, duration_sec, is_short, published_at, synced_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::timestamptz, NOW())
+           ON CONFLICT (youtube_id) DO UPDATE
+             SET title = EXCLUDED.title,
+                 description = EXCLUDED.description,
+                 thumbnail_url = EXCLUDED.thumbnail_url,
+                 duration_sec = EXCLUDED.duration_sec,
+                 is_short = EXCLUDED.is_short,
+                 published_at = EXCLUDED.published_at,
+                 synced_at = NOW()`,
+          [
+            v.youtubeId,
+            v.title,
+            v.description,
+            v.thumbnailUrl,
+            v.durationSec,
+            v.isShort,
+            v.publishedAt,
+          ]
+        );
+        count += 1;
+      }
+      return count;
+    },
   };
 }
 

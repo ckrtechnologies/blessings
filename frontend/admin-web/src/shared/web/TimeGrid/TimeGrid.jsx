@@ -53,12 +53,22 @@ function layoutEvents(events) {
   return out;
 }
 
-export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175, onSlotClick, onEventClick, onResizeEnd, onEventDrop }) {
+export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175, isSlotOpen, onSlotClick, onEventClick, onResizeEnd, onEventDrop }) {
+  const wrapRef = useRef(null);
   const [drag, setDrag] = useState(null);
   const [movingEv, setMovingEv] = useState(null);
   const [dropSlot, setDropSlot] = useState(null);
   const dragRef = useRef(null);
   dragRef.current = drag;
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap || (columns || []).length <= 1) return;
+    const todayEl = wrap.querySelector('[data-today="true"]');
+    if (todayEl && typeof todayEl.scrollIntoView === 'function') {
+      todayEl.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+    }
+  }, [columns?.length]);
 
   useEffect(() => {
     if (!drag) return;
@@ -99,11 +109,11 @@ export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175,
     : `80px ${colLayouts.map(({ maxLanes }) => `minmax(${Math.max(minColWidth, maxLanes * 155)}px, 1fr)`).join(' ')}`;
 
   return (
-    <div className={s.wrap}>
+    <div ref={wrapRef} className={s.wrap}>
       <div className={s.grid} style={{ gridTemplateColumns: gridCols }}>
         <div className={s.corner}>TIME</div>
         {columns.map((col) => (
-          <div key={col.key} className={[s.head, col.isToday ? s.headOn : ''].join(' ')}>
+          <div key={col.key} data-today={col.isToday ? 'true' : undefined} className={[s.head, col.isToday ? s.headOn : ''].join(' ')}>
             <b>{col.title}</b>
             <small>{col.sub}</small>
           </div>
@@ -121,17 +131,18 @@ export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175,
           return (
             <div key={col.key} className={s.dayCol} style={{ height: totalHeight }}>
               {slots.map((m) => {
-                const isHover = dropSlot && dropSlot.colKey === col.key && dropSlot.min === m;
+                const open = isSlotOpen ? isSlotOpen(col, m) : true;
+                const isHover = open && dropSlot && dropSlot.colKey === col.key && dropSlot.min === m;
                 return (
                   <div
                     key={m}
-                    className={s.slotRow}
+                    className={[s.slotRow, !open ? s.slotClosed : ''].join(' ')}
                     style={{
                       height: slotHeight,
                       ...(isHover ? { background: 'rgba(20, 127, 125, 0.14)', outline: '1.5px dashed #147F7D', outlineOffset: -2 } : {}),
                     }}
                     onDragOver={(e) => {
-                      if (!movingEv || !onEventDrop) return;
+                      if (!open || !movingEv || !onEventDrop) return;
                       e.preventDefault();
                       e.dataTransfer.dropEffect = 'move';
                       if (!dropSlot || dropSlot.colKey !== col.key || dropSlot.min !== m) {
@@ -145,16 +156,20 @@ export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175,
                     }}
                     onDrop={(e) => {
                       e.preventDefault();
-                      if (movingEv && onEventDrop) {
+                      if (open && movingEv && onEventDrop) {
                         onEventDrop(movingEv.meta, col.date || col.key, minToTimeStr(m), col);
                       }
                       setMovingEv(null);
                       setDropSlot(null);
                     }}
                   >
-                    <button type="button" className={s.freeBtn} onClick={() => onSlotClick(col, minToTimeStr(m))}>
-                      <IconPlus size={12} /> Free
-                    </button>
+                    {open ? (
+                      <button type="button" className={s.freeBtn} onClick={() => onSlotClick(col, minToTimeStr(m))}>
+                        <IconPlus size={12} /> Free
+                      </button>
+                    ) : (
+                      <span className={s.closedLbl}>Closed</span>
+                    )}
                   </div>
                 );
               })}

@@ -57,15 +57,19 @@ export default function DataTable({
                 <thead><tr>{columns.map((c) => {
                   const isSorted = sort?.key === c.key;
                   const SortIcon = isSorted ? (sort.dir === 1 ? IconArrowUp : IconArrowDown) : IconArrowsSort;
+                  const isStickyRight = c.stickyRight || c.key === 'actions' || c.key === 'action';
                   return (
-                    <th key={c.key} className={c.num ? s.num : ''} onClick={() => c.sort !== false && setSort({ key: c.key, dir: isSorted ? -sort.dir : 1 })}>
+                    <th key={c.key} className={[c.num ? s.num : '', isStickyRight ? s.stickyRightTh : ''].join(' ')} onClick={() => c.sort !== false && setSort({ key: c.key, dir: isSorted ? -sort.dir : 1 })}>
                       <span>{c.headerRender ? c.headerRender(view, sorted) : c.label}{c.sort !== false && <SortIcon size={14} className={s.sortIc} />}</span>
                     </th>
                   );
                 })}</tr></thead>
                 <tbody>{view.map((r, i) => (
                   <tr key={rowKey ? rowKey(r, safePage * pageSize + i) : (r.id || r.no || i)} onClick={onRow ? () => onRow(r) : undefined} className={[s.row, onRow ? s.click : ''].join(' ')}>
-                    {columns.map((c) => <td key={c.key} className={c.num ? s.num : ''} data-label={c.label}>{c.render ? c.render(r, safePage * pageSize + i) : r[c.key]}</td>)}
+                    {columns.map((c) => {
+                      const isStickyRight = c.stickyRight || c.key === 'actions' || c.key === 'action';
+                      return <td key={c.key} className={[c.num ? s.num : '', isStickyRight ? s.stickyRightTd : ''].join(' ')} data-label={c.label}>{c.render ? c.render(r, safePage * pageSize + i) : r[c.key]}</td>;
+                    })}
                   </tr>
                 ))}</tbody>
               </table>

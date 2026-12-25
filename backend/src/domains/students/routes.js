@@ -67,7 +67,7 @@ export function createStudentsRouter(controller = studentsController) {
   router.delete(
     '/students/:id',
     authenticate,
-    authorize('super_admin', 'front_desk'),
+    authorize('super_admin', 'admin', 'front_desk'),
     validate({ params: studentIdParams }),
     controller.remove
   );

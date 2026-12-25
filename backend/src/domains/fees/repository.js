@@ -59,14 +59,23 @@ export function createFeesRepository(db = null) {
     async listDues(filter) {
       const params = [];
       let where = `WHERE f.status <> 'paid'`;
-      if (filter) {
+      if (filter === 'overdue') {
+        where = `WHERE (f.status = 'overdue'::fee_status OR (f.status = 'due'::fee_status AND f.due_on < (NOW() AT TIME ZONE 'Asia/Kolkata')::date))`;
+      } else if (filter === 'due') {
+        where = `WHERE f.status = 'due'::fee_status AND f.due_on >= (NOW() AT TIME ZONE 'Asia/Kolkata')::date`;
+      } else if (filter) {
         params.push(filter);
         where = `WHERE f.status = $1::fee_status`;
       }
       const { rows } = await query(
         db,
         `SELECT f.id, f.student_id, s.admission_no, s.name AS student_name,
-                f.month, f.amount_paise, f.paid_paise, f.due_on, f.status
+                f.month, f.amount_paise, f.paid_paise, f.due_on,
+                CASE
+                  WHEN f.status = 'due'::fee_status AND f.due_on < (NOW() AT TIME ZONE 'Asia/Kolkata')::date
+                  THEN 'overdue'::fee_status
+                  ELSE f.status
+                END AS status
          FROM fees f
          JOIN students s ON s.id = f.student_id
          ${where}

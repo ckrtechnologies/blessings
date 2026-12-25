@@ -38,7 +38,9 @@ export const storageConfig = {
 
 export const integrationConfig = {
   youtubeApiKey: process.env.YOUTUBE_API_KEY || '',
+  youtubeChannel: process.env.YOUTUBE_CHANNEL || 'https://www.youtube.com/@ChandanMallik',
   razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || 'dev-razorpay-webhook-secret',
+  firebaseServiceAccountPath: process.env.FIREBASE_SERVICE_ACCOUNT_PATH || '',
 };
 
 export const docsConfig = {

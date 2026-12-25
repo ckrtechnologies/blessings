@@ -16,7 +16,7 @@ export default function A01Login() {
   const go = useGo();
   const dispatch = useDispatch();
   const [login, { isLoading }] = useLoginMutation();
-  const [mobile, setMobile] = useState('9812000001');
+  const [mobile, setMobile] = useState('');
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
   const [fieldErrs, setFieldErrs] = useState({});

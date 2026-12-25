@@ -22,11 +22,20 @@ body,
 }
 
 body {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   color: #0f172a;
   font-weight: 500;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea,
+table {
+  font-family: inherit;
 }
 
 [data-domain="admin-panel"] {

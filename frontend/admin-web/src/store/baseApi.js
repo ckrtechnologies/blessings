@@ -106,6 +106,7 @@ export const baseApi = createApi({
     'StaffAttendance',
     'Leave',
     'Video',
+    'Messages',
   ],
   endpoints: () => ({}),
 });

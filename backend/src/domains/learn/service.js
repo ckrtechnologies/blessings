@@ -1,7 +1,7 @@
 import { NotFound } from '../../shared/errors/index.js';
 import { parsePagination } from '../../shared/http/paginate.js';
-import { enqueue } from '../../jobs/queues.js';
 import { learnRepository } from './repository.js';
+import { fetchYouTubeChannelVideos } from './youtubeClient.js';
 
 export function createLearnService(repo = learnRepository) {
   return {
@@ -27,9 +27,10 @@ export function createLearnService(repo = learnRepository) {
       return updated;
     },
 
-    async triggerSync(user) {
-      await enqueue('learn.youtube_sync', 'sync', { triggeredBy: user.id });
-      return { queued: true };
+    async triggerSync() {
+      const { channelId, channelTitle, videos } = await fetchYouTubeChannelVideos();
+      const synced = await repo.upsertVideos(videos);
+      return { synced, channelId, channelTitle };
     },
   };
 }

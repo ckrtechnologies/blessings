@@ -1,6 +1,16 @@
+import { useEffect } from 'react';
 import { IconX } from '@tabler/icons-react';
 import s from './Modal.module.css';
 export default function Modal({ open, onClose, title, children, footer, width = 'md' }) {
+  useEffect(() => {
+    if (!open || !onClose) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
     <div className={s.layer}>

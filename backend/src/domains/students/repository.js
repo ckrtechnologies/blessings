@@ -297,10 +297,18 @@ export function createStudentsRepository(db = null) {
       );
       await query(tx, `DELETE FROM timetable_slots WHERE student_id = $1`, [studentId]);
       await query(tx, `DELETE FROM enrolments WHERE student_id = $1`, [studentId]);
+      await query(
+        tx,
+        `DELETE FROM receipts WHERE student_id = $1 OR payment_id IN (SELECT p.id FROM payments p JOIN fees f ON f.id = p.fee_id WHERE f.student_id = $1)`,
+        [studentId]
+      );
+      await query(tx, `DELETE FROM payments WHERE fee_id IN (SELECT id FROM fees WHERE student_id = $1)`, [studentId]);
       await query(tx, `DELETE FROM qr_proofs WHERE fee_id IN (SELECT id FROM fees WHERE student_id = $1)`, [studentId]);
       await query(tx, `DELETE FROM payment_orders WHERE fee_id IN (SELECT id FROM fees WHERE student_id = $1)`, [studentId]);
       await query(tx, `DELETE FROM fees WHERE student_id = $1`, [studentId]);
       await query(tx, `DELETE FROM intakes WHERE student_id = $1`, [studentId]);
+      await query(tx, `UPDATE enquiries SET student_id = NULL WHERE student_id = $1`, [studentId]);
+      await query(tx, `UPDATE owner_appointments SET student_id = NULL WHERE student_id = $1`, [studentId]);
       await query(tx, `DELETE FROM students WHERE id = $1`, [studentId]);
     },
 

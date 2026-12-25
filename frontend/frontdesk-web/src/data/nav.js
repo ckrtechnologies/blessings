@@ -2,6 +2,7 @@
 export const navGroups = [
   { title: 'Operations', items: [
     { id: 'FD-00', label: 'Overview', icon: 'IconLayoutDashboard', path: 'overview' },
+    { id: 'FD-27', label: 'Messages', icon: 'IconMessageCircle', path: 'messages' },
     { id: 'FD-03', label: 'Enquiries', icon: 'IconPhoneCall', path: 'enquiries' },
     { id: 'FD-22', label: 'Attendance', icon: 'IconChecklist', path: 'attendance' },
   ] },

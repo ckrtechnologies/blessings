@@ -62,19 +62,17 @@ export const FeeSlabsSchema = z.object({
 });
 
 export const HolidaySchema = z.object({
-  date: isoDate,
+  holidayDate: isoDate,
   name: z.string().trim().min(2, 'Holiday name is required').max(120),
+  category: z.string().trim().max(60).optional().default('Festival'),
+  appliesTo: z.string().trim().max(80).optional().default('All (Centre Closed)'),
+  note: z.string().trim().max(250).optional().nullable(),
 });
 
 export const OwnerAvailabilitySchema = z.object({
-  opdDays: z.array(z.number().int().min(0).max(6)),
-  opdStart: hhmm,
-  opdEnd: hhmm,
-  opdSlotMinutes: z.number().int().min(15).max(120),
-  ptmDays: z.array(z.number().int().min(0).max(6)),
-  ptmStart: hhmm,
-  ptmEnd: hhmm,
-  ptmSlotMinutes: z.number().int().min(15).max(120),
+  kind: z.enum(['opd', 'ptm']),
+  weekdays: z.array(z.number().int().min(1).max(7)).min(1, 'Select at least one weekday'),
+  slots: z.array(hhmm).min(1, 'Select at least one slot'),
 });
 
 export const LeaveDecisionSchema = z.object({
@@ -83,34 +81,117 @@ export const LeaveDecisionSchema = z.object({
 });
 
 export const CreateUserSchema = z.object({
-  role: UserRoleEnum,
+  role: z.enum(['admin', 'front_desk', 'therapist']),
   adminAccess: AdminAccessEnum.optional().nullable(),
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(120),
   mobile: indianMobile,
   email: z.string().trim().email('Invalid email').optional().nullable().or(z.literal('')),
-  speciality: z.string().trim().max(80).optional().nullable(),
+  speciality: z.string().trim().max(120).optional().nullable(),
   shift: z.string().trim().max(60).optional().nullable(),
   empCode: z.string().trim().max(40).optional().nullable(),
+  employmentMeta: z.record(z.any()).optional().nullable(),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(100),
 });
 
 export const UpdateUserSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
-  mobile: indianMobile.optional(),
   email: z.string().trim().email('Invalid email').optional().nullable().or(z.literal('')),
   status: UserStatusEnum.optional(),
   adminAccess: AdminAccessEnum.optional().nullable(),
-  speciality: z.string().trim().max(80).optional().nullable(),
+  speciality: z.string().trim().max(120).optional().nullable(),
   shift: z.string().trim().max(60).optional().nullable(),
   empCode: z.string().trim().max(40).optional().nullable(),
+  employmentMeta: z.record(z.any()).optional().nullable(),
+});
+
+export const ResetPasswordSchema = z.object({
+  newPassword: z.string().min(8, 'Password must be at least 8 characters').max(100),
+});
+
+export const CreateTherapyTypeSchema = z.object({
+  name: z.string().trim().min(2, 'Therapy name is required').max(100),
+  short: z.string().trim().min(2, 'Short code is required').max(20),
+});
+
+export const LeavePolicySchema = z.object({
+  lateAfter: hhmm.optional(),
+  types: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(30),
+        name: z.string().trim().min(2, 'Leave type name required').max(80),
+        daysPerYear: z.number().min(0).max(365),
+        noticeDays: z.number().int().min(0).max(90).default(0),
+        carryForwardDays: z.number().min(0).max(90).default(0),
+        halfDayAllowed: z.boolean().default(false),
+        ruleNote: z.string().trim().max(300).optional().nullable(),
+        active: z.boolean().default(true),
+      })
+    )
+    .min(1, 'At least one leave type is required'),
+});
+
+export const EnquiryStatusEnum = z.enum(['new', 'follow_up', 'appt_booked', 'visited', 'admitted', 'not_interested']);
+export const ParentRelationEnum = z.enum(['mother', 'father', 'guardian']);
+export const GenderEnum = z.enum(['boy', 'girl', 'other']);
+export const StudentStatusEnum = z.enum(['active', 'paused', 'discharged']);
+
+export const CreateEnquirySchema = z.object({
+  childName: z.string().trim().min(2, 'Child name must be at least 2 characters').max(120),
+  childAge: z.number().int().min(0, 'Age must be 0 or above').max(25, 'Age must be 25 or below'),
+  parentName: z.string().trim().min(2, 'Parent name must be at least 2 characters').max(120),
+  mobile: indianMobile,
+  concern: z.string().trim().min(2, 'Enter primary concern').max(500),
+  source: z.string().trim().min(2).max(80).default('walk_in'),
+  notes: z.string().trim().max(1000).optional().nullable(),
+  followUpOn: isoDate.optional().nullable().or(z.literal('')),
+});
+
+export const AdmitStudentSchema = z.object({
+  fromEnquiryId: uuidStr.optional().nullable(),
+  child: z.object({
+    name: z.string().trim().min(2, 'Student name is required').max(120),
+    dob: isoDate,
+    gender: GenderEnum,
+    address: z.string().trim().max(300).optional().nullable(),
+  }),
+  login: z.object({
+    name: z.string().trim().min(2, 'Parent name is required').max(120).optional(),
+    relation: ParentRelationEnum,
+    mobile: indianMobile,
+    email: z.string().trim().email('Invalid email').optional().nullable().or(z.literal('')),
+  }),
+  enrolments: z
+    .array(
+      z.object({
+        therapyTypeId: uuidStr,
+        therapistId: uuidStr,
+      })
+    )
+    .default([]),
+  plan: z.object({
+    hoursPerDay: z.number().min(1).max(6),
+    discountPaise: z.number().int().min(0, 'Discount cannot be negative').default(0),
+    joinedOn: isoDate.optional(),
+  }),
+});
+
+export const UpdateStudentSchema = z.object({
+  name: z.string().trim().min(2, 'Student name is required').max(120),
+  dob: isoDate.optional(),
+  gender: GenderEnum.optional(),
+  address: z.string().trim().max(300).optional().nullable(),
+  hoursPerDay: z.number().min(1).max(6).optional(),
+  discountPaise: z.number().int().min(0, 'Discount cannot be negative').optional(),
+  status: StudentStatusEnum.optional(),
+  joinedOn: isoDate.optional(),
 });
 
 export const SettingsSchema = z.object({
-  centreName: z.string().trim().min(2).max(160),
-  address: z.string().trim().max(300).optional().nullable(),
-  phone: z.string().trim().max(40).optional().nullable(),
-  receiptPrefix: z.string().trim().min(1).max(20),
-  receiptFooter: z.string().trim().max(300).optional().nullable(),
-  upiId: z.string().trim().max(120).optional().nullable(),
-  upiName: z.string().trim().max(120).optional().nullable(),
-  youtubeChannelId: z.string().trim().max(120).optional().nullable(),
+  centre_name: z.string().trim().min(2, 'Centre name is required').max(150),
+  centre_city: z.string().trim().max(120).optional(),
+  centre_phone: z.string().trim().min(10, 'Enter valid phone').max(20).optional().or(z.literal('')),
+  centre_address: z.string().trim().max(300).optional(),
+  upi_id: z.string().trim().max(120).optional(),
+  upi_name: z.string().trim().max(120).optional(),
 });

@@ -1,4 +1,4 @@
-.wrap { position: relative; display: flex; flex-direction: column; gap: 5px; grid-column: 1 / -1; }
+.wrap { position: relative; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .wrapCompact { grid-column: auto; min-width: 110px; }
 .label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; }
 .trigger { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: var(--color-text-primary); font-family: var(--font-family); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; text-align: left; }
