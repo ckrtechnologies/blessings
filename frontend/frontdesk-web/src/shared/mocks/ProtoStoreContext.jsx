@@ -111,7 +111,7 @@ export function computeProrataFee(monthlyFee, discount = 0, startDateIso = '') {
   const net = Math.max(0, amount - prorataDisc);
   return {
     month: iso.slice(0, 7),
-    dueDate: isProrata ? iso : `${iso.slice(0, 7)}-01`,
+    dueDate: iso,
     amount,
     discount: prorataDisc,
     net,

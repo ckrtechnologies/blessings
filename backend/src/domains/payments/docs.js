@@ -37,7 +37,7 @@ registry.registerPath({
   tags: ['Payments'],
   operationId: 'payments_offline',
   security: [{ bearerAuth: [] }],
-  summary: 'Record offline payment (SA & Admin only; Front Desk receives 403)',
+  summary: 'Record offline payment (SA, Admin & Front Desk)',
   request: { body: { content: { 'application/json': { schema: offlinePaymentBody } } } },
   responses: {
     201: envelope(z.record(z.any()), 'Payment settled and receipt issued'),

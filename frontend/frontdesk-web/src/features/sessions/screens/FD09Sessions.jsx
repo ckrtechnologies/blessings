@@ -48,6 +48,9 @@ export default function FD09Sessions() {
   const [view, setView] = useState('week');
   const [anchor, setAnchor] = useState(TODAY_ISO);
   const [thFilter, setThFilter] = useState(paramTh || 'all');
+  const [stFilter, setStFilter] = useState('all');
+  const [spFilter, setSpFilter] = useState('all');
+  const [rmFilter, setRmFilter] = useState('all');
   const [dupOpen, setDupOpen] = useState(false);
   const [dupSource, setDupSource] = useState(null);
   const didMountRange = useRef(false);
@@ -89,16 +92,18 @@ export default function FD09Sessions() {
   const allSlots = useMemo(() => {
     const out = [];
     for (const c of students.filter((k) => k.status === 'Active')) {
+      if (stFilter !== 'all' && c.id !== stFilter) continue;
       for (const d of timetables[c.id] || []) {
         for (const x of d.sessions || []) {
-          if (thFilter === 'all' || x.therapist === thFilter) {
-            out.push({ ...x, day: d.day, c });
-          }
+          if (thFilter !== 'all' && x.therapist !== thFilter) continue;
+          if (spFilter !== 'all' && x.therapy !== spFilter) continue;
+          if (rmFilter !== 'all' && (x.room || '') !== rmFilter) continue;
+          out.push({ ...x, day: d.day, c });
         }
       }
     }
     return out;
-  }, [students, timetables, thFilter]);
+  }, [students, timetables, thFilter, stFilter, spFilter, rmFilter]);
 
   const timeRows = useMemo(() => {
     const custom = allSlots.map((x) => x.start);
@@ -140,7 +145,7 @@ export default function FD09Sessions() {
     return '';
   }, [f, timetables, students]);
 
-  const startCreate = (dateIso = TODAY_ISO, slotTime = '10:00 am') => {
+  const startCreate = (dateIso = TODAY_ISO, slotTime = '10:00 am', presetTherapistId = '') => {
     if (!students.length) {
       toast('Admit a student first before booking a session');
       go('students');
@@ -149,7 +154,7 @@ export default function FD09Sessions() {
     const st24 = to24h(slotTime);
     const enMin = toMin(slotTime) + 60;
     const en24 = `${String(Math.floor(enMin / 60)).padStart(2, '0')}:${String(enMin % 60).padStart(2, '0')}`;
-    const defaultTh = thFilter !== 'all' ? thFilter : '';
+    const defaultTh = presetTherapistId || (thFilter !== 'all' ? thFilter : '');
     const thObj = defaultTh ? therapists.find((t) => t.id === defaultTh) : null;
     setF({
       child: '',
@@ -326,7 +331,25 @@ export default function FD09Sessions() {
           <Button size="sm" block={false} variant="outline" onClick={() => stepNav(1)} aria-label="Next"><IconChevronRight size={16} /></Button>
           <span className={s.calTitle}>{headerTitle}</span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <SearchSelect
+            compact
+            allowAll
+            allLabel="All Students"
+            value={stFilter}
+            onChange={setStFilter}
+            options={students.filter((k) => k.status === 'Active').map((st) => ({ value: st.id, label: st.name, sub: st.adm }))}
+            searchPlaceholder="Filter student…"
+          />
+          <SearchSelect
+            compact
+            allowAll
+            allLabel="All Therapies"
+            value={spFilter}
+            onChange={setSpFilter}
+            options={specialities.map((sp) => ({ value: sp.id, label: sp.name }))}
+            searchPlaceholder="Filter therapy…"
+          />
           <SearchSelect
             compact
             allowAll
@@ -336,6 +359,25 @@ export default function FD09Sessions() {
             options={therapists.map((t) => ({ value: t.id, label: t.name, sub: t.speciality }))}
             searchPlaceholder="Filter teacher…"
           />
+          <SearchSelect
+            compact
+            allowAll
+            allLabel="All Rooms"
+            value={rmFilter}
+            onChange={setRmFilter}
+            options={rooms.map((rm) => ({ value: rm.name || rm.id, label: rm.name || rm.id }))}
+            searchPlaceholder="Filter room…"
+          />
+          {(thFilter !== 'all' || stFilter !== 'all' || spFilter !== 'all' || rmFilter !== 'all') && (
+            <Button
+              size="sm"
+              block={false}
+              variant="ghost"
+              onClick={() => { setThFilter('all'); setStFilter('all'); setSpFilter('all'); setRmFilter('all'); }}
+            >
+              Reset
+            </Button>
+          )}
           <Segmented value={view} onChange={setView} options={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]} />
         </div>
       </div>
@@ -368,17 +410,44 @@ export default function FD09Sessions() {
         });
 
         if (view === 'day' || view === 'week') {
-          const cols = view === 'day'
+          const activeTherapists = therapists.filter((t) => (t.status || 'Active') === 'Active');
+          const dayTeacherCols = view === 'day' && thFilter === 'all' && activeTherapists.length > 0
+            ? activeTherapists.map((th) => ({
+                key: th.id,
+                date: anchor,
+                therapistId: th.id,
+                dayName: activeDayName,
+                title: th.name,
+                sub: th.speciality || 'Therapist',
+                isToday: anchor === TODAY_ISO,
+                events: allSlots
+                  .filter((x) => x.therapist === th.id && (x.date ? x.date === anchor : x.day === activeDayName && (!x.validFrom || x.validFrom <= anchor) && (!x.validTo || x.validTo >= anchor)))
+                  .map((x, idx) => ({
+                    id: x.id || `${x.c.id}-${x.day}-${x.start}-${x.therapy}-${idx}`,
+                    startMin: toMin(x.start),
+                    endMin: Math.max(toMin(x.start) + 15, toMin(x.end)),
+                    title: x.c.name,
+                    sub: `${therapyName(x.therapy)} · ${x.room}`,
+                    avatarId: x.c.avatar || x.c.id,
+                    avatarName: x.c.name,
+                    secondaryAvatarId: th.avatar || th.id,
+                    secondaryAvatarName: th.name,
+                    tone: 'green',
+                    meta: { ...x, clickedDate: anchor },
+                  })),
+              }))
+            : null;
+          const cols = dayTeacherCols || (view === 'day'
             ? [toCol(anchor, activeDayName)]
-            : weekDates.map((d, i) => toCol(d, WEEKDAYS[i]));
+            : weekDates.map((d, i) => toCol(d, WEEKDAYS[i])));
           return (
             <TimeGrid
               columns={cols}
               slotMinutes={30}
-              minColWidth={260}
-              onSlotClick={(col, timeStr) => startCreate(col.key, timeStr)}
+              minColWidth={dayTeacherCols ? 210 : 260}
+              onSlotClick={(col, timeStr) => startCreate(col.date || col.key, timeStr, col.therapistId || '')}
               onEventClick={(x) => openDetail(x)}
-              onEventDrop={async (x, newDate, newTime) => {
+              onEventDrop={async (x, newDate, newTime, col) => {
                 const durMin = Math.max(30, toMin(x.end) - toMin(x.start));
                 const endTotal = Math.min(18 * 60, toMin(newTime) + durMin);
                 let eh = Math.floor(endTotal / 60);
@@ -386,6 +455,7 @@ export default function FD09Sessions() {
                 const eap = eh >= 12 ? 'pm' : 'am';
                 eh = eh % 12 || 12;
                 const newEnd = `${eh}:${String(em).padStart(2, '0')} ${eap}`;
+                const nextTherapistId = col?.therapistId || x.therapist;
                 try {
                   await updateSessionSlot({
                     id: x.id,
@@ -396,7 +466,7 @@ export default function FD09Sessions() {
                     newDate,
                     newStart: newTime,
                     newEnd,
-                    therapistId: x.therapist,
+                    therapistId: nextTherapistId,
                     room: x.room,
                   });
                   toast(`Rescheduled ${x.c.name} to ${formatDate(newDate)} · ${newTime}`);

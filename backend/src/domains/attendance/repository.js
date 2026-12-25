@@ -156,6 +156,52 @@ export function createAttendanceRepository(db = null) {
       return mapRows(rows);
     },
 
+    async getStudentAttendance(studentId) {
+      const { rows } = await query(
+        db,
+        `SELECT sa.id, sa.slot_id, sa.session_date, sa.mark, sa.hours, sa.marked_at,
+                t.start_at, t.end_at, t.room,
+                tt.name AS therapy_name, th.name AS therapist_name
+         FROM session_attendance sa
+         LEFT JOIN timetable_slots t ON t.id = sa.slot_id
+         LEFT JOIN enrolments e ON e.id = t.enrolment_id
+         LEFT JOIN therapy_types tt ON tt.id = e.therapy_type_id
+         LEFT JOIN users th ON th.id = t.therapist_id
+         WHERE sa.student_id = $1
+         ORDER BY sa.session_date DESC, sa.marked_at DESC`,
+        [studentId]
+      );
+      return mapRows(rows);
+    },
+
+    async listAllAttendance({ from, to, studentId, therapistId } = {}) {
+      const params = [];
+      const conds = [];
+      if (from) { params.push(from); conds.push(`sa.session_date >= $${params.length}::date`); }
+      if (to) { params.push(to); conds.push(`sa.session_date <= $${params.length}::date`); }
+      if (studentId) { params.push(studentId); conds.push(`sa.student_id = $${params.length}`); }
+      if (therapistId) { params.push(therapistId); conds.push(`t.therapist_id = $${params.length}`); }
+      const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
+      const { rows } = await query(
+        db,
+        `SELECT sa.id, sa.student_id, sa.slot_id, sa.session_date, sa.mark, sa.hours, sa.marked_at,
+                t.start_at, t.end_at, t.room, t.therapist_id,
+                tt.name AS therapy_name, th.name AS therapist_name,
+                s.name AS student_name
+         FROM session_attendance sa
+         JOIN students s ON s.id = sa.student_id
+         LEFT JOIN timetable_slots t ON t.id = sa.slot_id
+         LEFT JOIN enrolments e ON e.id = t.enrolment_id
+         LEFT JOIN therapy_types tt ON tt.id = e.therapy_type_id
+         LEFT JOIN users th ON th.id = t.therapist_id
+         ${where}
+         ORDER BY sa.session_date DESC, sa.marked_at DESC
+         LIMIT 500`,
+        params
+      );
+      return mapRows(rows);
+    },
+
     async writeAuditLog({ actorId, action, entity, entityId, meta, ip }) {
       await query(
         db,

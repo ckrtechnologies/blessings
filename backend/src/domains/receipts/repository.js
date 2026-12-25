@@ -49,12 +49,18 @@ export function createReceiptsRepository(db = null) {
       const { rows } = await query(
         db,
         `SELECT r.id, r.no, r.issued_at, r.student_id,
-                s.name AS student_name, s.admission_no, s.parent_user_id,
-                p.amount_paise, p.source, p.ref, p.received_on, f.month
+                s.name AS student_name, s.admission_no, s.parent_user_id, s.hours_per_day,
+                pu.name AS parent_name, pu.mobile AS parent_phone,
+                cu.name AS collected_by_name,
+                p.amount_paise, p.source, p.ref, p.received_on,
+                f.month, f.amount_paise AS fee_amount_paise, f.paid_paise AS fee_paid_paise,
+                f.discount_paise, f.prorata_note
          FROM receipts r
          JOIN payments p ON p.id = r.payment_id
          JOIN fees f ON f.id = p.fee_id
          JOIN students s ON s.id = r.student_id
+         LEFT JOIN users pu ON pu.id = s.parent_user_id
+         LEFT JOIN users cu ON cu.id = p.collected_by
          WHERE r.id = $1
          LIMIT 1`,
         [id]

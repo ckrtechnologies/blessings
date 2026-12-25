@@ -26,7 +26,7 @@ const CRUMB_ROUTES = {
 
 // Top-level title & actions live in PanelTopbar so the full center panel is dedicated to data.
 // Detail/sub-pages with breadcrumbs render clickable breadcrumbs + actions cleanly at the top.
-export default function PageHeader({ crumbs = [], root = 'Admin', desc, actions }) {
+export default function PageHeader({ crumbs = [], root = 'Admin', desc, actions, leading }) {
   const navigate = useNavigate();
   const topbarActionsEl = useContext(TopbarActionsContext);
 
@@ -48,8 +48,10 @@ export default function PageHeader({ crumbs = [], root = 'Admin', desc, actions 
   return (
     <div className={s.wrap}>
       <div className={s.row}>
-        <div>
-          <div className={s.crumbs}>
+        <div className={s.leadWrap}>
+          {leading && <div className={s.leading}>{leading}</div>}
+          <div>
+            <div className={s.crumbs}>
             {allCrumbs.map((c, i, a) => {
               const label = typeof c === 'object' ? c.label : c;
               const isLast = i === a.length - 1;
@@ -69,6 +71,7 @@ export default function PageHeader({ crumbs = [], root = 'Admin', desc, actions 
             })}
           </div>
           {desc && <p className={s.desc}>{desc}</p>}
+          </div>
         </div>
         {actions && <div className={s.actions}>{actions}</div>}
       </div>

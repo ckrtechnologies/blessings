@@ -178,6 +178,33 @@ export const deskApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: (_res, _err, id) => [{ type: 'Student', id }, { type: 'Student', id: 'LIST' }],
     }),
+    recordOfflinePayment: builder.mutation({
+      query: ({ studentId: _studentId, ...body }) => ({ url: '/payments/offline', method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: (_res, _err, { studentId }) => [
+        { type: 'Student', id: studentId },
+        { type: 'Student', id: 'LIST' },
+      ],
+    }),
+    createPaymentOrder: builder.mutation({
+      query: ({ studentId: _studentId, ...body }) => ({ url: '/payments/orders', method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: (_res, _err, { studentId }) => [{ type: 'Student', id: studentId }],
+    }),
+    getPaymentOrder: builder.query({
+      query: (id) => `/payments/orders/${id}`,
+      transformResponse: unwrap,
+    }),
+    getStudentAttendance: builder.query({
+      query: (id) => `/students/${id}/attendance`,
+      transformResponse: unwrap,
+      providesTags: (_res, _err, id) => [{ type: 'Student', id }, { type: 'Student', id: 'LIST' }],
+    }),
+    getAttendanceList: builder.query({
+      query: (params = {}) => ({ url: '/attendance', params }),
+      transformResponse: unwrap,
+      providesTags: ['StaffAttendance'],
+    }),
     admitStudent: builder.mutation({
       query: (body) => ({ url: '/students', method: 'POST', body }),
       transformResponse: unwrap,
@@ -361,6 +388,11 @@ export const {
   useGetStudentsQuery,
   useGetStudentQuery,
   useGetStudentLedgerQuery,
+  useRecordOfflinePaymentMutation,
+  useCreatePaymentOrderMutation,
+  useLazyGetPaymentOrderQuery,
+  useGetStudentAttendanceQuery,
+  useGetAttendanceListQuery,
   useAdmitStudentMutation,
   useUpdateStudentMutation,
   useReplaceEnrolmentsMutation,

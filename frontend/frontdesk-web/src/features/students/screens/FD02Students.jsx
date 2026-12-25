@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { IconSearch, IconUserPlus } from '@tabler/icons-react';
-import { Avatar, Badge, Button, Chip, Input, Modal } from '@shared/ui';
+import { IconLayoutGrid, IconList, IconSearch, IconUserPlus } from '@tabler/icons-react';
+import { Avatar, Badge, Button, Chip, Input, Modal, Segmented } from '@shared/ui';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
 import { formatDate } from '@shared/utils/format';
@@ -12,6 +12,7 @@ import DataTable from '@shared/web/DataTable';
 import { Section } from '@shared/web/FormGrid';
 import { therapyTypes, therapyName } from '../../../data/content';
 import useGo from '../../../hooks/useGo';
+import d from '../../desk.module.css';
 import p from '@shared/web/page.module.css';
 
 export const meta = { id: 'FD-02', title: 'Students (Search)', path: 'students', section: 'Students', states: ['default', 'loading', 'empty', 'error'] };
@@ -25,6 +26,7 @@ export default function FD02Students() {
   const therapistById = (id) => (id ? therapists.find((t) => t.id === id) : null) || { id, name: 'Unassigned' };
   const [st, setSt] = useState('Active');
   const [term, setTerm] = useState('');
+  const [viewMode, setViewMode] = useState('columns');
   const [admitOpen, setAdmitOpen] = useState(false);
   const [form, setForm] = useState(DEFAULT_ADM);
 
@@ -49,8 +51,9 @@ export default function FD02Students() {
   };
 
   const cols = [
-    { key: 'name', label: 'Student', sortValue: (x) => x.name, render: (x) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><Avatar id={x.avatar || x.id} name={x.name} size="xs" /><span><b>{x.name}</b> <span className={p.muted}>({x.adm} · {x.age}y)</span></span></span> },
-    { key: 'parent', label: 'Parent', render: (x) => <span>{x.parent} <span className={p.muted}>· {x.phone}</span></span> },
+    { key: 'sno', label: 'S.No', sort: false, render: (_x, idx) => idx + 1 },
+    { key: 'name', label: 'Student', sortValue: (x) => x.name, render: (x) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><Avatar id={x.avatar || x.id} name={x.name} size="xs" /><span><b>{x.name}</b> <span className={p.muted}>· {x.age}y</span></span></span> },
+    { key: 'parent', label: 'Parent', render: (x) => x.parent || '—' },
     { key: 'therapies', label: 'Therapy · Teacher', sort: false, render: (x) => (x.therapies || []).map((t) => `${t.therapyName || therapyName(t.t)} · ${t.therapistName || therapistById(t.th).name}`).join(', ') || '—' },
     { key: 'hours', label: 'Plan', num: true, render: (x) => `${x.hours} hrs/day` },
     { key: 'since', label: 'Admitted', render: (x) => (x.since ? formatDate(x.since) : '—') },
@@ -66,21 +69,72 @@ export default function FD02Students() {
 
   return (
     <>
-      <PageHeader title="Students" desc="Admit new students from Front Desk or click a row for Student 360." actions={<Button size="sm" block={false} onClick={() => go('admission')}><IconUserPlus size={18} />Admit student</Button>} />
-      <DataTable
-        q={q}
-        columns={cols}
-        rows={rows}
-        onRow={(x) => go(`student/${x.id}`)}
-        empty="No students found"
-        onExportCsv={onExcel}
-        onExportPdf={onPdf}
-        activeFilterCount={activeFilters}
-        toolbar={<>
-          <label className={p.search}><IconSearch size={18} /><input placeholder="Name, mobile or admission no." value={term} onChange={(e) => setTerm(e.target.value)} /></label>
-          {['Active', 'Paused', 'All'].map((x) => <Chip key={x} active={st === x} onClick={() => setSt(x)}>{x}</Chip>)}
-        </>}
+      <PageHeader
+        title="Students"
+        desc="Admit new students from Front Desk or click a row for Student 360."
+        actions={
+          <span className={p.btnRow}>
+            <Segmented
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: 'list', label: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><IconList size={15} />List</span> },
+                { value: 'columns', label: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><IconLayoutGrid size={15} />Columns</span> },
+              ]}
+            />
+            <Button size="sm" block={false} onClick={() => go('admission')}><IconUserPlus size={18} />Admit student</Button>
+          </span>
+        }
       />
+      {viewMode === 'list' ? (
+        <DataTable
+          q={q}
+          columns={cols}
+          rows={rows}
+          onRow={(x) => go(`student/${x.id}`)}
+          empty="No students found"
+          onExportCsv={onExcel}
+          onExportPdf={onPdf}
+          activeFilterCount={activeFilters}
+          toolbar={<>
+            <label className={p.search}><IconSearch size={18} /><input placeholder="Name, mobile or admission no." value={term} onChange={(e) => setTerm(e.target.value)} /></label>
+            {['Active', 'Paused', 'Inactive', 'All'].map((x) => <Chip key={x} active={st === x} onClick={() => setSt(x)}>{x}</Chip>)}
+          </>}
+        />
+      ) : (
+        <div className={d.colCardWrap}>
+          <div className={d.colToolbar}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+              <label className={p.search}><IconSearch size={18} /><input placeholder="Name, mobile or admission no." value={term} onChange={(e) => setTerm(e.target.value)} /></label>
+              {['Active', 'Paused', 'Inactive', 'All'].map((x) => <Chip key={x} active={st === x} onClick={() => setSt(x)}>{x}</Chip>)}
+            </div>
+            <span className={p.muted}>{rows.length} student{rows.length === 1 ? '' : 's'}</span>
+          </div>
+          <div className={d.colScroll}>
+            {rows.length ? (
+              <div className={d.fiveGrid}>
+                {rows.map((x) => {
+                  const first = x.therapies?.[0];
+                  const tName = first ? (first.therapyName || therapyName(first.t)) : '';
+                  const thName = first ? (first.therapistName || therapistById(first.th).name) : '';
+                  const extra = (x.therapies?.length || 0) > 1 ? ` +${x.therapies.length - 1}` : '';
+                  return (
+                    <button key={x.id} type="button" className={d.personCard} onClick={() => go(`student/${x.id}`)}>
+                      <Avatar id={x.avatar || x.id} name={x.name} size="xl" />
+                      <b>{x.name}</b>
+                      <small>{x.age} yrs</small>
+                      <small>{tName ? `${tName}${extra}` : 'No therapy assigned'}</small>
+                      <small>{thName || 'No teacher assigned'}</small>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className={p.muted} style={{ padding: 24, textAlign: 'center' }}>No students found.</div>
+            )}
+          </div>
+        </div>
+      )}
 
       <Modal open={admitOpen} onClose={() => setAdmitOpen(false)} title="Admit new student" width="lg" footer={<><Button size="sm" block={false} variant="outline" onClick={() => setAdmitOpen(false)}>Cancel</Button><Button size="sm" block={false} disabled={!form.name.trim() || !form.parent.trim() || !form.phone.trim()} onClick={saveAdmission}>Confirm admission</Button></>}>
         <Section title="Child & parent">

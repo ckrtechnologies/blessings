@@ -35,14 +35,9 @@ export function createPaymentsService(repo = paymentsRepository, { feesService =
     },
 
     async recordOfflinePayment({ input, user }) {
-      if (input.source === 'cash' && !input.registerRef) {
+      if (['cheque', 'transfer', 'upi_qr'].includes(input.source) && !input.reference) {
         throw new Unprocessable('VALIDATION_ERROR', 'Validation failed', {
-          registerRef: 'Register reference is required for cash payments',
-        });
-      }
-      if ((input.source === 'cheque' || input.source === 'transfer') && !input.reference) {
-        throw new Unprocessable('VALIDATION_ERROR', 'Validation failed', {
-          reference: 'Reference number is required for cheque or bank transfer',
+          reference: 'Reference / UTR number is required for UPI-QR, cheque, or bank transfer',
         });
       }
 
@@ -59,7 +54,10 @@ export function createPaymentsService(repo = paymentsRepository, { feesService =
         );
       }
 
-      const ref = input.source === 'cash' ? input.registerRef : input.reference;
+      const ref =
+        input.source === 'cash'
+          ? input.registerRef || `CASH-${input.receivedOn.replace(/-/g, '')}-${randomUuid().slice(0, 6).toUpperCase()}`
+          : input.reference;
       try {
         return await feesService.settleFee({
           feeId: input.feeId,

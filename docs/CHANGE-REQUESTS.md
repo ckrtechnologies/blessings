@@ -14,6 +14,7 @@ Rule: any change to signed scope (BLUEPRINT v1.0 + prototype v1.5 + PRD/Screen M
 | CR-06 | 25 Dec 2026 | Client / CTO | Expanded Front Desk panel (Overview, My Shifts, Teachers, Rooms, Specialities, Allocations, Attendance monitor, Edit Student/Teacher); removed FD fee ledger/dues sidebar | `PRD`, `SCREEN-MAP`, `AUTH-MATRIX`, `SCHEMA`, `API`, `FD-00`, `FD-13`–`FD-24` | Included (prototype sync) | Approved |
 | CR-07 | 25 Dec 2026 | Client / CTO | Admin Teachers Master, Staff & Teacher 360, Edit Student (Admin-only discount), custom Leave Policy categories, Receipt PDF download | `PRD`, `SCREEN-MAP`, `API`, `A-28`–`A-33` | Included (prototype sync) | Approved |
 | CR-08 | 25 Dec 2026 | Client / CTO | Parent & Teacher Learn YouTube API v3 (Videos/Shorts/Playlists/Courses) + `T-17` player; Child 360 (`P-13`); Month/Year/Custom filters (`P-05`, `P-12`, `P-22`); removed `P-26`, correction request, and video recommendations | `PRD`, `SCREEN-MAP`, `AUTH-MATRIX`, `SCHEMA`, `API` | Included (prototype sync) | Approved |
+| CR-09 | 25 Dec 2026 | Client / CTO | Front Desk can record per-student Cash & UPI-QR payments, generate receipt PDFs, and share with parents from Student 360 (`FD-04`); no collated fee/collection reporting in Front Desk (total collections remain Super Admin only) | `AUTH-MATRIX`, `API`, `AGENTS.md`, `payments`, `receipts`, `FD-04` | Included | Approved |
 
 ## Pre-sign-off scope history (not CRs — revision rounds before the Day-15 signature)
 

@@ -149,6 +149,14 @@ export function createAttendanceService(repo = attendanceRepository) {
       const rows = await repo.getAttendanceReport(monthPrefix);
       return { month: monthPrefix, rows };
     },
+
+    async getStudentAttendance(studentId) {
+      return repo.getStudentAttendance(studentId);
+    },
+
+    async listAllAttendance(filters) {
+      return repo.listAllAttendance(filters);
+    },
   };
 }
 

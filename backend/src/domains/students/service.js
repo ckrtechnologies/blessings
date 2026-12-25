@@ -244,12 +244,26 @@ export function createStudentsService(
             ip,
           });
         }
+        const existingJoined = existing.joinedOn instanceof Date
+          ? existing.joinedOn.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+          : String(existing.joinedOn || '').slice(0, 10);
+        if (repo.recalcUnpaidInitialFee && input.joinedOn && input.joinedOn !== existingJoined) {
+          await repo.recalcUnpaidInitialFee(tx, {
+            studentId: id,
+            hoursPerDay: input.hoursPerDay ?? Number(existing.hoursPerDay || 1),
+            discountPaise: input.discountPaise ?? Number(existing.discountPaise || 0),
+            joinedOn: input.joinedOn,
+          });
+        }
         if (repo.syncUpcomingFeeInvoices && (input.hoursPerDay !== undefined || input.discountPaise !== undefined)) {
           await repo.syncUpcomingFeeInvoices(tx, {
             studentId: id,
             hoursPerDay: input.hoursPerDay ?? Number(existing.hoursPerDay || 1),
             discountPaise: input.discountPaise ?? Number(existing.discountPaise || 0),
           });
+        }
+        if (input.status === 'inactive' && repo.deleteUnpaidFutureFees) {
+          await repo.deleteUnpaidFutureFees(tx, id);
         }
         return st;
       });

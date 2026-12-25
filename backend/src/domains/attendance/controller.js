@@ -47,6 +47,14 @@ export function createAttendanceController(service = attendanceService) {
     async reportAttendance(req, res) {
       return respond.ok(res, await service.getAttendanceReport(req.validated.query.month));
     },
+
+    async studentAttendance(req, res) {
+      return respond.ok(res, await service.getStudentAttendance(req.validated.params.id));
+    },
+
+    async listAll(req, res) {
+      return respond.ok(res, await service.listAllAttendance(req.query || {}));
+    },
   };
 }
 

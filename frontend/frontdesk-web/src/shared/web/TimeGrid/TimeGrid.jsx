@@ -89,9 +89,18 @@ export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175,
   const totalHeight = (END_MIN - START_MIN) * PX_PER_MIN;
   const slotHeight = slotMinutes * PX_PER_MIN;
 
+  const colLayouts = columns.map((col) => {
+    const laid = layoutEvents(col.events || []);
+    const maxLanes = laid.reduce((mx, ev) => Math.max(mx, ev.lanes || 1), 1);
+    return { col, laid, maxLanes };
+  });
+  const gridCols = columns.length === 1
+    ? '80px minmax(360px, 1fr)'
+    : `80px ${colLayouts.map(({ maxLanes }) => `minmax(${Math.max(minColWidth, maxLanes * 155)}px, 1fr)`).join(' ')}`;
+
   return (
     <div className={s.wrap}>
-      <div className={s.grid} style={{ gridTemplateColumns: `80px repeat(${columns.length}, minmax(${columns.length === 1 ? '360px' : `${minColWidth}px`}, 1fr))` }}>
+      <div className={s.grid} style={{ gridTemplateColumns: gridCols }}>
         <div className={s.corner}>TIME</div>
         {columns.map((col) => (
           <div key={col.key} className={[s.head, col.isToday ? s.headOn : ''].join(' ')}>
@@ -108,8 +117,7 @@ export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175,
           ))}
         </div>
 
-        {columns.map((col) => {
-          const laid = layoutEvents(col.events || []);
+        {colLayouts.map(({ col, laid }) => {
           return (
             <div key={col.key} className={s.dayCol} style={{ height: totalHeight }}>
               {slots.map((m) => {
@@ -138,7 +146,7 @@ export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175,
                     onDrop={(e) => {
                       e.preventDefault();
                       if (movingEv && onEventDrop) {
-                        onEventDrop(movingEv.meta, col.key, minToTimeStr(m));
+                        onEventDrop(movingEv.meta, col.date || col.key, minToTimeStr(m), col);
                       }
                       setMovingEv(null);
                       setDropSlot(null);

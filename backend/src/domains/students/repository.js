@@ -420,7 +420,7 @@ export function createStudentsRepository(db = null) {
       const prorataSlab = isProrata ? Math.round((slabPaise * billDays) / daysInMonth) : slabPaise;
       const prorataDisc = isProrata ? Math.round((Number(discountPaise || 0) * billDays) / daysInMonth) : Number(discountPaise || 0);
       const amountPaise = Math.max(0, prorataSlab - prorataDisc);
-      const dueOn = isProrata ? iso : `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-10`;
+      const dueOn = iso;
       const prorataNote = isProrata ? `Pro-rata (${billDays}/${daysInMonth} days)` : null;
 
       await query(
@@ -430,6 +430,65 @@ export function createStudentsRepository(db = null) {
          VALUES
            ($1, $2::date, $3, $4, $5, $6, $7::date, $8, 'due', 0)
          ON CONFLICT (student_id, month) DO NOTHING`,
+        [studentId, monthDate, hoursPerDay, prorataSlab, prorataDisc, amountPaise, dueOn, prorataNote]
+      );
+
+      // Also ensure every month from the month after joining up to the current IST month exists
+      const curYm = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 7);
+      const [cy, cm] = curYm.split('-').map(Number);
+      let ny = y;
+      let nm = m + 1;
+      if (nm > 12) { nm = 1; ny += 1; }
+      const fullNetPaise = Math.max(0, slabPaise - Number(discountPaise || 0));
+      let guard = 0;
+      while ((ny < cy || (ny === cy && nm <= cm)) && guard < 36) {
+        guard += 1;
+        const ym = `${String(ny).padStart(4, '0')}-${String(nm).padStart(2, '0')}`;
+        await query(
+          tx || db,
+          `INSERT INTO fees
+             (student_id, month, slab_hours, slab_paise, discount_paise, amount_paise, due_on, prorata_note, status, paid_paise)
+           VALUES
+             ($1, $2::date, $3, $4, $5, $6, $7::date, NULL, 'due', 0)
+           ON CONFLICT (student_id, month) DO NOTHING`,
+          [studentId, `${ym}-01`, hoursPerDay, slabPaise, Number(discountPaise || 0), fullNetPaise, `${ym}-05`]
+        );
+        nm += 1;
+        if (nm > 12) { nm = 1; ny += 1; }
+      }
+    },
+
+    async recalcUnpaidInitialFee(tx, { studentId, hoursPerDay, discountPaise = 0, joinedOn }) {
+      const slabPaise = await this.resolveSlabPaise(tx, hoursPerDay);
+      if (slabPaise == null) return;
+      const iso = String(joinedOn).slice(0, 10);
+      const [y, m, d] = iso.split('-').map(Number);
+      const monthDate = `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-01`;
+      const daysInMonth = y && m ? new Date(y, m, 0).getDate() : 30;
+      const joinDay = d || 1;
+      const billDays = Math.max(1, daysInMonth - joinDay + 1);
+      const isProrata = joinDay > 1;
+      const prorataSlab = isProrata ? Math.round((slabPaise * billDays) / daysInMonth) : slabPaise;
+      const prorataDisc = isProrata ? Math.round((Number(discountPaise || 0) * billDays) / daysInMonth) : Number(discountPaise || 0);
+      const amountPaise = Math.max(0, prorataSlab - prorataDisc);
+      const dueOn = iso;
+      const prorataNote = isProrata ? `Pro-rata (${billDays}/${daysInMonth} days)` : null;
+
+      await query(
+        tx || db,
+        `INSERT INTO fees
+           (student_id, month, slab_hours, slab_paise, discount_paise, amount_paise, due_on, prorata_note, status, paid_paise)
+         VALUES
+           ($1, $2::date, $3, $4, $5, $6, $7::date, $8, 'due', 0)
+         ON CONFLICT (student_id, month) DO UPDATE
+           SET slab_hours = EXCLUDED.slab_hours,
+               slab_paise = EXCLUDED.slab_paise,
+               discount_paise = EXCLUDED.discount_paise,
+               amount_paise = EXCLUDED.amount_paise,
+               due_on = EXCLUDED.due_on,
+               prorata_note = EXCLUDED.prorata_note,
+               updated_at = NOW()
+         WHERE fees.paid_paise = 0`,
         [studentId, monthDate, hoursPerDay, prorataSlab, prorataDisc, amountPaise, dueOn, prorataNote]
       );
     },
@@ -455,13 +514,26 @@ export function createStudentsRepository(db = null) {
       );
     },
 
+    async deleteUnpaidFutureFees(tx, studentId) {
+      const curMonth = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 7) + '-01';
+      await query(
+        tx || db,
+        `DELETE FROM fees
+         WHERE student_id = $1
+           AND month > $2::date
+           AND paid_paise = 0
+           AND status = 'due'`,
+        [studentId, curMonth]
+      );
+    },
+
     async ensureFeesForBookedRange(tx, { studentId, validFrom, validTo }) {
       const stRes = await query(
         tx || db,
-        `SELECT hours_per_day, discount_paise, joined_on FROM students WHERE id = $1 LIMIT 1`,
+        `SELECT hours_per_day, discount_paise, joined_on, status FROM students WHERE id = $1 LIMIT 1`,
         [studentId]
       );
-      if (!stRes.rows.length) return;
+      if (!stRes.rows.length || stRes.rows[0].status !== 'active') return;
       const st = stRes.rows[0];
       const hoursPerDay = Number(st.hours_per_day || 1);
       const discountPaise = Number(st.discount_paise || 0);
@@ -493,7 +565,7 @@ export function createStudentsRepository(db = null) {
           });
         } else {
           const monthDate = `${ym}-01`;
-          const dueOn = `${ym}-10`;
+          const dueOn = `${ym}-05`;
           const amountPaise = Math.max(0, slabPaise - discountPaise);
           await query(
             tx || db,

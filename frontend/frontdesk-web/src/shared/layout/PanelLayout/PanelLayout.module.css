@@ -51,7 +51,8 @@
 .mItem { width: 100%; display: flex; align-items: center; gap: var(--space-2); height: 38px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; font-family: var(--font-family); font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-text-primary); cursor: pointer; }
 .mItem:hover { background: var(--color-bg-sunken); }
 .mDanger { color: var(--color-error); }
-.page { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding: 16px 20px 28px; }
+.page { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; scrollbar-gutter: stable; padding: 16px 20px 16px; }
+.page > * { flex-shrink: 0; }
 .scrim { display: none; }
 @container (max-width: 1023px) {
   .side { position: absolute; top: 0; bottom: 0; left: 0; z-index: var(--z-drawer); transform: translateX(-100%); transition: transform var(--motion-base) var(--motion-ease); }

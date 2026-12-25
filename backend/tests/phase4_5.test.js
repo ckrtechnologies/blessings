@@ -317,7 +317,15 @@ describe('Phase 4 & 5 Backend — Fees, settleFee, Webhooks, QR, Receipts, Leave
   let qrProofId;
   let receiptId;
 
-  test('Offline payment: FD blocked (403), SA settles part_paid and generates FY receipt', async () => {
+  test('Offline payment: FD & SA can settle cash/upi_qr and generate FY receipt; FD blocked from collated receipts', async () => {
+    const missingUtr = await request(app).post('/api/v1/payments/offline').set('Authorization', `Bearer ${fdToken}`).send({
+      feeId: fee1Id,
+      source: 'upi_qr',
+      amountPaise: 500000,
+      receivedOn: '2026-12-24',
+    });
+    expect(missingUtr.status).toBe(422);
+
     const fdRes = await request(app).post('/api/v1/payments/offline').set('Authorization', `Bearer ${fdToken}`).send({
       feeId: fee1Id,
       source: 'cash',
@@ -325,18 +333,12 @@ describe('Phase 4 & 5 Backend — Fees, settleFee, Webhooks, QR, Receipts, Leave
       receivedOn: '2026-12-24',
       registerRef: 'Pg 1 #1',
     });
-    expect(fdRes.status).toBe(403);
+    expect(fdRes.status).toBe(201);
+    expect(fdRes.body.data.receiptNo).toBe('BLS/2026-27/0001');
+    expect(fdRes.body.data.feeStatus).toBe('part_paid');
 
-    const saRes = await request(app).post('/api/v1/payments/offline').set('Authorization', `Bearer ${saToken}`).send({
-      feeId: fee1Id,
-      source: 'cash',
-      amountPaise: 500000,
-      receivedOn: '2026-12-24',
-      registerRef: 'Pg 1 #1',
-    });
-    expect(saRes.status).toBe(201);
-    expect(saRes.body.data.receiptNo).toBe('BLS/2026-27/0001');
-    expect(saRes.body.data.feeStatus).toBe('part_paid');
+    const fdCollated = await request(app).get('/api/v1/receipts').set('Authorization', `Bearer ${fdToken}`);
+    expect(fdCollated.status).toBe(403);
   });
 
   test('Gateway order + Razorpay webhook HMAC verification & idempotency', async () => {

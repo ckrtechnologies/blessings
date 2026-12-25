@@ -58,6 +58,21 @@ export function createAttendanceRouter(controller = attendanceController) {
     controller.reportAttendance
   );
 
+  router.get(
+    '/students/:id/attendance',
+    authenticate,
+    authorize('front_desk', 'super_admin', 'admin', 'parent'),
+    validate({ params: studentIdParams }),
+    controller.studentAttendance
+  );
+
+  router.get(
+    '/attendance',
+    authenticate,
+    authorize('front_desk', 'super_admin', 'admin'),
+    controller.listAll
+  );
+
   return router;
 }
 

@@ -11,7 +11,7 @@ export function createPaymentsRouter(controller = paymentsController) {
   router.post(
     '/orders',
     authenticate,
-    authorize('parent', 'super_admin'),
+    authorize('parent', 'super_admin', 'front_desk'),
     validate({ body: createOrderBody }),
     controller.createOrder
   );
@@ -19,7 +19,7 @@ export function createPaymentsRouter(controller = paymentsController) {
   router.get(
     '/orders/:id',
     authenticate,
-    authorize('parent', 'super_admin'),
+    authorize('parent', 'super_admin', 'front_desk'),
     validate({ params: orderIdParams }),
     controller.getOrder
   );
@@ -27,7 +27,7 @@ export function createPaymentsRouter(controller = paymentsController) {
   router.post(
     '/offline',
     authenticate,
-    authorize('super_admin', 'admin'),
+    authorize('super_admin', 'admin', 'front_desk'),
     validate({ body: offlinePaymentBody }),
     controller.offlinePayment
   );

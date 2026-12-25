@@ -37,14 +37,16 @@ export function createFeesService(repo = feesRepository, { runInTx = withTx } = 
       throw new NotFound('NOT_FOUND', 'Fee record not found');
     }
 
-    const alreadyPaid = fee.status === 'paid' || fee.paidPaise >= fee.amountPaise;
+    const totalFee = Number(fee.amountPaise || 0);
+    const currentPaid = Number(fee.paidPaise || 0);
+    const alreadyPaid = fee.status === 'paid' || currentPaid >= totalFee;
     const payment = await repo.insertPayment(tx, {
       ...input,
       excess: alreadyPaid,
     });
 
-    const newPaid = alreadyPaid ? fee.paidPaise : fee.paidPaise + input.amountPaise;
-    const newStatus = newPaid >= fee.amountPaise ? 'paid' : 'part_paid';
+    const newPaid = alreadyPaid ? currentPaid : currentPaid + Number(input.amountPaise);
+    const newStatus = newPaid >= totalFee ? 'paid' : 'part_paid';
 
     if (!alreadyPaid) {
       await repo.updateFeeSettlement(tx, fee.id, {
@@ -81,7 +83,7 @@ export function createFeesService(repo = feesRepository, { runInTx = withTx } = 
       receiptId: receipt.id,
       receiptNo,
       feeStatus: alreadyPaid ? 'paid' : newStatus,
-      balancePaise: Math.max(0, fee.amountPaise - newPaid),
+      balancePaise: Math.max(0, totalFee - newPaid),
       excess: alreadyPaid,
     };
   }

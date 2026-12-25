@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
-import { IconArrowLeft, IconCalendarPlus, IconCopy, IconEdit, IconKey, IconTrash } from '@tabler/icons-react';
-import { Avatar, Badge, Button, Input, Modal } from '@shared/ui';
+import { IconArrowLeft, IconCalendarPlus, IconCash, IconCopy, IconEdit, IconFileTypePdf, IconKey, IconSearch, IconTrash } from '@tabler/icons-react';
+import { Avatar, Badge, Button, Chip, Input, Modal } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
 import { formatDate, formatINR, monthLabel } from '@shared/utils/format';
 import { exportExcel, exportPdf } from '@shared/utils/exportData';
@@ -13,9 +13,10 @@ import { Section } from '@shared/web/FormGrid';
 import SearchSelect from '@shared/web/SearchSelect/SearchSelect';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import { getApiErrorMessage } from '@shared/utils/errorMessage';
-import { useGetEnquiryIntakeQuery, useGetStudentLedgerQuery } from '../../../store/deskApi';
-import { timetableFor, toMin } from '../../../data/content';
+import { useGetEnquiryIntakeQuery, useGetStudentAttendanceQuery, useGetStudentLedgerQuery } from '../../../store/deskApi';
+import { toMin } from '../../../data/content';
 import DuplicateSessionModal from '../../sessions/components/DuplicateSessionModal';
+import RecordFeeModal from '../components/RecordFeeModal';
 import useGo from '../../../hooks/useGo';
 import s from '@shared/web/page.module.css';
 import d from '../../desk.module.css';
@@ -33,6 +34,7 @@ export default function FD04Student360() {
   const accessToken = useSelector((st) => st.auth?.accessToken);
   const { data: liveIntake } = useGetEnquiryIntakeQuery(x?.enquiryId, { skip: !x?.enquiryId });
   const { data: ledgerData, isLoading: ledgerLoading, isError: ledgerError } = useGetStudentLedgerQuery(x?.id, { skip: !x?.id });
+  const { data: studentAttendanceRaw, isLoading: attLoading, isError: attError } = useGetStudentAttendanceQuery(x?.id, { skip: !x?.id });
   const [tab, setTab] = useState('overview');
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState(null);
@@ -40,9 +42,16 @@ export default function FD04Student360() {
   const [sessForm, setSessForm] = useState(null);
   const [sessBusy, setSessBusy] = useState(false);
   const [dupSource, setDupSource] = useState(null);
+  const [recordFeeTarget, setRecordFeeTarget] = useState(null);
   const [selectedSessKeys, setSelectedSessKeys] = useState([]);
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [bulkForm, setBulkForm] = useState({ start24: '', end24: '', therapist: '', room: '' });
+  const [schedSearch, setSchedSearch] = useState('');
+  const [schedDate, setSchedDate] = useState('');
+  const [schedRange, setSchedRange] = useState('all');
+  const [schedTherapy, setSchedTherapy] = useState('all');
+  const [schedTeacher, setSchedTeacher] = useState('all');
+  const [schedDay, setSchedDay] = useState('all');
   const sessRowKey = (z) => `${z.id || 'slot'}|${z.sessionDate || z.day}|${z.start}`;
   const to24h = (t) => { const m = toMin(t || '10:00 am'); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
   const from24h = (hhmm) => { const [h0, m] = (hhmm || '10:00').split(':').map(Number); const ap = h0 >= 12 ? 'pm' : 'am'; const h = h0 % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap}`; };
@@ -92,7 +101,23 @@ export default function FD04Student360() {
         return { ...f, net, balance };
       });
   }, [ledgerData, fees, x?.id]);
-  const tt = x ? (timetables[x.id] || timetableFor(x)) : [];
+  const openReceiptPdf = async (receiptId, receiptNo) => {
+    if (!receiptId) return;
+    try {
+      const base = import.meta.env.VITE_API_URL || 'http://localhost:4000/api/v1';
+      const res = await fetch(`${base}/receipts/${receiptId}/pdf`, {
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      });
+      if (!res.ok) throw new Error('Unable to load receipt');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener');
+    } catch {
+      toast.error(`Unable to open receipt ${receiptNo || ''}`);
+    }
+  };
+
+  const tt = x ? (timetables[x.id] || []) : [];
   const feeQuery = { data: studentFees, isLoading: ledgerLoading, isError: ledgerError };
   const sessionHours = (z) => z.hours ?? Math.max(0.5, Math.round(((toMin(z.end) - toMin(z.start)) / 60) * 10) / 10);
   const expandedSessions = useMemo(() => {
@@ -187,9 +212,14 @@ export default function FD04Student360() {
 
   return (
     <>
-      <PageHeader root="Front desk" crumbs={['Students', x.name]} title={x.name} desc={`${x.adm} · ${x.age} yrs${x.concern ? ` · ${x.concern}` : ''} · since ${formatDate(x.since)}`}
+      <PageHeader
+        root="Front desk"
+        crumbs={['Students', x.name]}
+        title={x.name}
+        leading={<Avatar id={x.avatar || x.id} name={x.name} size="xl" ring />}
+        desc={`${x.adm} · ${x.age} yrs${x.concern ? ` · ${x.concern}` : ''} · since ${formatDate(x.since)}`}
         actions={<span className={s.btnRow}><Button size="sm" block={false} variant="outline" onClick={() => go('students')}><IconArrowLeft size={16} />Back to Students</Button><Button size="sm" block={false} variant="outline" onClick={() => go(`student-edit/${x.id}`)}><IconEdit size={16} />Edit student</Button><Button size="sm" block={false} variant="outline" onClick={() => go('allocations')}>Edit teacher allocation</Button><Button size="sm" block={false} onClick={() => go('sessions')}><IconCalendarPlus size={18} />Book sessions</Button></span>} />
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'overview', label: 'Overview' }, { value: 'profile', label: 'Intake & Profile' }, { value: 'fees', label: `Fee ledger (${studentFees.length})` }, { value: 'schedule', label: 'Schedule' }, { value: 'attendance', label: 'Attendance & hours' }, { value: 'journey', label: 'Lifecycle' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'overview', label: 'Overview' }, { value: 'profile', label: 'Intake & Profile' }, { value: 'fees', label: `Fee ledger (${studentFees.length})` }, { value: 'receipts', label: `Receipts (${(ledgerData?.payments || []).length})` }, { value: 'schedule', label: 'Schedule' }, { value: 'attendance', label: 'Attendance & hours' }, { value: 'journey', label: 'Lifecycle' }]} />
       {tab === 'overview' && (
         <div className={s.half}>
           <div className={s.panel}>
@@ -278,21 +308,6 @@ export default function FD04Student360() {
         );
       })()}
       {tab === 'fees' && (() => {
-        const openReceiptPdf = async (receiptId, receiptNo) => {
-          if (!receiptId) return;
-          try {
-            const base = import.meta.env.VITE_API_URL || 'http://localhost:4000/api/v1';
-            const res = await fetch(`${base}/receipts/${receiptId}/pdf`, {
-              headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-            });
-            if (!res.ok) throw new Error('Unable to load receipt');
-            const blob = await res.blob();
-            const url = URL.createObjectURL(blob);
-            window.open(url, '_blank', 'noopener');
-          } catch {
-            toast.error(`Unable to open receipt ${receiptNo || ''}`);
-          }
-        };
         const feeCols = [
           { key: 'month', label: 'Month', sortValue: (f) => f.month || '', render: (f) => <span><b>{monthLabel(f.month)}</b>{f.prorataNote ? <span className={s.muted}> · {f.prorataNote}</span> : null}</span> },
           { key: 'dueDate', label: 'Due Date', render: (f) => (f.dueDate ? formatDate(f.dueDate) : '—') },
@@ -315,40 +330,170 @@ export default function FD04Student360() {
               ),
           },
           { key: 'status', label: 'Status', render: (f) => <Badge>{f.status}</Badge> },
+          {
+            key: 'actions',
+            label: 'Actions',
+            sort: false,
+            render: (f) => (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                {f.balance > 0 && (
+                  <Button
+                    size="xs"
+                    block={false}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      setRecordFeeTarget(f);
+                    }}
+                  >
+                    <IconCash size={13} />Record
+                  </Button>
+                )}
+              </span>
+            ),
+          },
         ];
         const hdrs = ['Month', 'Due Date', 'Monthly Fee', 'Paid', 'Balance', 'Payment Mode', 'Ref / UTR', 'Paid On', 'Receipt', 'Status'];
         const rws = studentFees.map((f) => [monthLabel(f.month), f.dueDate, f.net, f.paid || 0, f.balance, f.method || '—', f.ref || '—', f.paidOn || '—', f.receiptNo || '—', f.status]);
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div className={s.panel}>
-              <h3 className={s.pTitle}>Active Fee Plan</h3>
-              <div className={s.kv}>Hours per day<b>{x.hours} hrs/day</b></div>
-              <div className={s.kv}>Monthly Slab<b>{formatINR(slabFee)}</b></div>
-              <div className={s.kv}>Monthly Discount<b>{formatINR(x.discount || 0)}</b></div>
-              <div className={s.kv}>Net Monthly Fee<b>{formatINR(netMonthlyFee)}</b></div>
-              <div className={s.kv}>Outstanding Balance<b>{formatINR(Math.round(Number(ledgerData?.balancePaise || 0) / 100))}</b></div>
-              <div className={s.kv}>Start / Admission Date<b>{formatDate(x.since)}</b></div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: '1 1 0%', minHeight: 0 }}>
+            <div className={s.panel} style={{ flex: 'none', padding: '10px 16px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+                <span><small className={s.muted}>Plan</small> <b>{x.hours} hrs/day</b></span>
+                <span><small className={s.muted}>Slab</small> <b>{formatINR(slabFee)}/mo</b></span>
+                <span><small className={s.muted}>Discount</small> <b>{formatINR(x.discount || 0)}</b></span>
+                <span><small className={s.muted}>Net Monthly</small> <b>{formatINR(netMonthlyFee)}</b></span>
+                <span><small className={s.muted}>Outstanding</small> <b style={{ color: 'var(--color-danger)' }}>{formatINR(Math.round(Number(ledgerData?.balancePaise || 0) / 100))}</b></span>
+                <span><small className={s.muted}>Joined</small> <b>{formatDate(x.since)}</b></span>
+              </div>
             </div>
             <DataTable
               q={feeQuery}
+              title={`Fee Ledger & Pending Dues (${studentFees.length})`}
               columns={feeCols}
               rows={studentFees}
               empty="No invoices raised yet"
-              emptyText="No monthly fee invoices or receipts recorded for this student yet. Monthly invoices are raised on the 1st of the month and settled via Super Admin."
+              emptyText="No monthly fee invoices or receipts recorded for this student yet. Monthly invoices are raised on the 1st of the month."
               onExportCsv={() => { exportExcel(`${x.adm}-fee-ledger.csv`, hdrs, rws); toast('Exported fee ledger to CSV'); }}
               onExportPdf={() => { if (!exportPdf(`${x.name} (${x.adm}) — Fee Ledger`, hdrs, rws)) toast.error('Allow popups to export PDF'); }}
             />
           </div>
         );
       })()}
+      {tab === 'receipts' && (() => {
+        const feeMonthById = new Map((ledgerData?.fees || []).map((f) => [f.id, toIstIso(f.month).slice(0, 7)]));
+        const receiptRows = (ledgerData?.payments || []).map((p) => ({
+          id: p.id,
+          receiptId: p.receiptId,
+          receiptNo: p.receiptNo || '—',
+          month: feeMonthById.get(p.feeId) || '',
+          amount: Math.round(Number(p.amountPaise || 0) / 100),
+          source: p.source ? String(p.source).replace(/_/g, ' ').toUpperCase() : '—',
+          ref: p.ref || '—',
+          receivedOn: p.receivedOn ? toIstIso(p.receivedOn) : '',
+        }));
+        const recQ = { data: receiptRows, isLoading: ledgerLoading, isError: ledgerError };
+        const recCols = [
+          { key: 'sno', label: 'S.No', sort: false, render: (_r, idx) => idx + 1 },
+          { key: 'receiptNo', label: 'Receipt No', sortValue: (r) => r.receiptNo, render: (r) => <b>{r.receiptNo}</b> },
+          { key: 'month', label: 'Fee Month', sortValue: (r) => r.month, render: (r) => (r.month ? monthLabel(r.month) : '—') },
+          { key: 'amount', label: 'Amount', num: true, sortValue: (r) => r.amount, render: (r) => <span className={s.yes}>{formatINR(r.amount)}</span> },
+          { key: 'source', label: 'Payment Mode', sortValue: (r) => r.source, render: (r) => <Badge>{r.source}</Badge> },
+          { key: 'ref', label: 'Ref / UTR', render: (r) => r.ref },
+          { key: 'receivedOn', label: 'Date', sortValue: (r) => r.receivedOn, render: (r) => (r.receivedOn ? formatDate(r.receivedOn) : '—') },
+          {
+            key: 'action',
+            label: 'Action',
+            sort: false,
+            render: (r) =>
+              r.receiptId ? (
+                <Button size="xs" block={false} onClick={() => openReceiptPdf(r.receiptId, r.receiptNo)}>
+                  <IconFileTypePdf size={13} />Receipt
+                </Button>
+              ) : (
+                '—'
+              ),
+          },
+        ];
+        const recHdrs = ['S.No', 'Receipt No', 'Fee Month', 'Amount', 'Payment Mode', 'Ref / UTR', 'Date'];
+        const recRws = receiptRows.map((r, i) => [i + 1, r.receiptNo, r.month ? monthLabel(r.month) : '—', r.amount, r.source, r.ref, r.receivedOn ? formatDate(r.receivedOn) : '—']);
+        return (
+          <DataTable
+            q={recQ}
+            title={`Payment Receipts & Transactions (${receiptRows.length})`}
+            columns={recCols}
+            rows={receiptRows}
+            empty="No receipts issued yet"
+            emptyText="Recorded Cash, UPI-QR, and Online payments for this student will appear here with downloadable receipts."
+            onExportCsv={() => { exportExcel(`${x.adm}-receipts.csv`, recHdrs, recRws); toast('Exported receipts to CSV'); }}
+            onExportPdf={() => { if (!exportPdf(`${x.name} (${x.adm}) — Payment Receipts`, recHdrs, recRws)) toast.error('Allow popups to export PDF'); }}
+          />
+        );
+      })()}
       {tab === 'schedule' && (() => {
         const dayOrder = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-        const schedQ = { data: expandedSessions, isLoading: false, isError: false };
+        const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const todayDt = new Date(`${todayIst}T12:00:00Z`);
+        const dow = (todayDt.getUTCDay() + 6) % 7;
+        const wkStartDt = new Date(todayDt);
+        wkStartDt.setUTCDate(todayDt.getUTCDate() - dow);
+        const wkEndDt = new Date(wkStartDt);
+        wkEndDt.setUTCDate(wkStartDt.getUTCDate() + 6);
+        const wkStart = wkStartDt.toISOString().slice(0, 10);
+        const wkEnd = wkEndDt.toISOString().slice(0, 10);
+        const curYm = todayIst.slice(0, 7);
+
+        const therapyOpts = Array.from(new Set(expandedSessions.map((z) => z.therapy).filter(Boolean)))
+          .map((tId) => ({ value: tId, label: therapyName(tId) }));
+        const teacherOpts = Array.from(new Set(expandedSessions.map((z) => z.therapist).filter(Boolean)))
+          .map((thId) => {
+            const th = therapistById(thId);
+            return { value: thId, label: th.name, sub: th.speciality };
+          });
+        const dayOpts = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+          .filter((dy) => expandedSessions.some((z) => z.day === dy))
+          .map((dy) => ({ value: dy, label: dy }));
+
+        const term = schedSearch.trim().toLowerCase();
+        const filteredSessions = expandedSessions.filter((z) => {
+          const dIso = z.sessionDate || '';
+          if (schedDate && dIso !== schedDate) return false;
+          if (schedRange === 'today' && dIso !== todayIst) return false;
+          if (schedRange === 'week' && (!dIso || dIso < wkStart || dIso > wkEnd)) return false;
+          if (schedRange === 'month' && (!dIso || dIso.slice(0, 7) !== curYm)) return false;
+          if (schedRange === 'upcoming' && (!dIso || dIso < todayIst)) return false;
+          if (schedTherapy !== 'all' && z.therapy !== schedTherapy) return false;
+          if (schedTeacher !== 'all' && z.therapist !== schedTeacher) return false;
+          if (schedDay !== 'all' && z.day !== schedDay) return false;
+          if (term) {
+            const hay = `${z.day} ${dIso} ${z.start} ${z.end} ${therapyName(z.therapy)} ${therapistById(z.therapist).name} ${z.room || ''}`.toLowerCase();
+            if (!hay.includes(term)) return false;
+          }
+          return true;
+        });
+
+        const activeSchedFilters =
+          (term ? 1 : 0) +
+          (schedDate ? 1 : 0) +
+          (schedRange !== 'all' ? 1 : 0) +
+          (schedTherapy !== 'all' ? 1 : 0) +
+          (schedTeacher !== 'all' ? 1 : 0) +
+          (schedDay !== 'all' ? 1 : 0);
+
+        const clearSchedFilters = () => {
+          setSchedSearch('');
+          setSchedDate('');
+          setSchedRange('all');
+          setSchedTherapy('all');
+          setSchedTeacher('all');
+          setSchedDay('all');
+        };
+
+        const schedQ = { data: filteredSessions, isLoading: false, isError: false };
         const hdrs = ['Day', 'Date', 'Time', 'Duration', 'Therapy', 'Teacher', 'Room'];
-        const rws = expandedSessions.map((z) => [z.day, z.sessionDate ? formatDate(z.sessionDate) : '—', `${z.start} – ${z.end}`, `${z.hrs} hr${z.hrs === 1 ? '' : 's'}`, therapyName(z.therapy), therapistById(z.therapist).name, z.room || '—']);
-        const allKeys = expandedSessions.map(sessRowKey);
+        const rws = filteredSessions.map((z) => [z.day, z.sessionDate ? formatDate(z.sessionDate) : '—', `${z.start} – ${z.end}`, `${z.hrs} hr${z.hrs === 1 ? '' : 's'}`, therapyName(z.therapy), therapistById(z.therapist).name, z.room || '—']);
+        const allKeys = filteredSessions.map(sessRowKey);
         const selectedSet = new Set(selectedSessKeys);
-        const selectedRows = expandedSessions.filter((z) => selectedSet.has(sessRowKey(z)));
+        const selectedRows = filteredSessions.filter((z) => selectedSet.has(sessRowKey(z)));
         const toggleOne = (key) => setSelectedSessKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
         const togglePage = (visibleRows) => {
           const pageKeys = visibleRows.map(sessRowKey);
@@ -390,9 +535,10 @@ export default function FD04Student360() {
         return (
           <DataTable
             q={schedQ}
-            rows={expandedSessions}
+            rows={filteredSessions}
             rowKey={(z, i) => `${sessRowKey(z)}-${i}`}
-            title={`Booked sessions (${expandedSessions.length} · ${weeklyPlanHrs} hrs)`}
+            title={`Booked sessions (${filteredSessions.length}${activeSchedFilters ? ` of ${expandedSessions.length}` : ''} · ${weeklyPlanHrs} hrs)`}
+            activeFilterCount={activeSchedFilters}
             columns={[
               {
                 key: 'select',
@@ -512,6 +658,50 @@ export default function FD04Student360() {
             toolbar={
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <Button size="sm" block={false} onClick={() => go('sessions')}><IconCalendarPlus size={15} />Schedule / edit</Button>
+                <label className={s.search}>
+                  <IconSearch size={16} />
+                  <input placeholder="Search therapy, teacher, room…" value={schedSearch} onChange={(e) => setSchedSearch(e.target.value)} />
+                </label>
+                <input className={s.select} type="date" aria-label="Filter by date" value={schedDate} onChange={(e) => setSchedDate(e.target.value)} title="Filter by date" />
+                <SearchSelect
+                  compact
+                  allowAll
+                  allLabel="All Days"
+                  value={schedDay}
+                  onChange={setSchedDay}
+                  options={dayOpts}
+                  searchPlaceholder="Filter day…"
+                />
+                <SearchSelect
+                  compact
+                  allowAll
+                  allLabel="All Therapies"
+                  value={schedTherapy}
+                  onChange={setSchedTherapy}
+                  options={therapyOpts}
+                  searchPlaceholder="Filter therapy…"
+                />
+                <SearchSelect
+                  compact
+                  allowAll
+                  allLabel="All Teachers"
+                  value={schedTeacher}
+                  onChange={setSchedTeacher}
+                  options={teacherOpts}
+                  searchPlaceholder="Filter teacher…"
+                />
+                {[
+                  ['all', 'All'],
+                  ['today', 'Today'],
+                  ['week', 'This Week'],
+                  ['month', 'This Month'],
+                  ['upcoming', 'Upcoming'],
+                ].map(([val, lbl]) => (
+                  <Chip key={val} active={schedRange === val} onClick={() => setSchedRange(val)}>{lbl}</Chip>
+                ))}
+                {activeSchedFilters > 0 && (
+                  <Button size="sm" block={false} variant="ghost" onClick={clearSchedFilters}>Reset</Button>
+                )}
                 {selectedRows.length > 0 && (
                   <>
                     <Badge tone="brand">{selectedRows.length} selected</Badge>
@@ -547,19 +737,104 @@ export default function FD04Student360() {
         );
       })()}
       {tab === 'attendance' && (() => {
-        const logs = (attendanceLogs || []).filter((l) => l.studentId === x.id);
+        const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const attList = Array.isArray(studentAttendanceRaw) ? studentAttendanceRaw : studentAttendanceRaw?.items || [];
+        const markedMap = new Map();
+        for (const a of attList) {
+          const dIso = toIstIso(a.sessionDate);
+          markedMap.set(`${a.slotId || ''}|${dIso}`, a);
+        }
+        const rows = [];
+        const usedKeys = new Set();
+        for (const z of expandedSessions) {
+          const dIso = z.sessionDate || '';
+          const k = `${z.id || ''}|${dIso}`;
+          const m = markedMap.get(k);
+          if (m) usedKeys.add(k);
+          let statusLabel = 'Upcoming';
+          let tone = 'neutral';
+          if (m?.mark === 'attended') { statusLabel = 'Attended'; tone = 'success'; }
+          else if (m?.mark === 'absent') { statusLabel = 'Absent'; tone = 'danger'; }
+          else if (m?.mark === 'cancelled') { statusLabel = 'Cancelled'; tone = 'neutral'; }
+          else if (dIso && dIso < todayIst) { statusLabel = 'Not marked'; tone = 'warning'; }
+          else if (dIso === todayIst) { statusLabel = 'Today · Pending'; tone = 'brand'; }
+          const th = therapistById(z.therapist);
+          rows.push({
+            id: `${k}-${z.start}`,
+            date: dIso,
+            day: z.day,
+            time: `${z.start} – ${z.end}`,
+            therapy: therapyName(z.therapy),
+            teacherName: th.name,
+            teacherAvatar: th.avatar || th.id,
+            hours: m?.hours != null ? Number(m.hours) : z.hrs,
+            status: statusLabel,
+            tone,
+            note: m?.note || '—',
+          });
+        }
+        for (const a of attList) {
+          const dIso = toIstIso(a.sessionDate);
+          const k = `${a.slotId || ''}|${dIso}`;
+          if (usedKeys.has(k)) continue;
+          const statusLabel = a.mark === 'attended' ? 'Attended' : a.mark === 'absent' ? 'Absent' : 'Cancelled';
+          const tone = a.mark === 'attended' ? 'success' : a.mark === 'absent' ? 'danger' : 'neutral';
+          rows.push({
+            id: a.id,
+            date: dIso,
+            day: dIso ? new Date(`${dIso}T12:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'Asia/Kolkata' }) : '—',
+            time: a.startAt && a.endAt ? `${from24h(String(a.startAt).slice(0, 5))} – ${from24h(String(a.endAt).slice(0, 5))}` : '—',
+            therapy: a.therapyName || '—',
+            teacherName: a.therapistName || '—',
+            teacherAvatar: a.therapistName || '',
+            hours: Number(a.hours || 0),
+            status: statusLabel,
+            tone,
+            note: a.note || '—',
+          });
+        }
+        rows.sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.time.localeCompare(b.time));
+        const completedHrs = Math.round(rows.filter((r) => r.status === 'Attended').reduce((sum, r) => sum + Number(r.hours || 0), 0) * 10) / 10;
+        const attQ = { data: rows, isLoading: attLoading, isError: attError };
+        const hdrs = ['S.No', 'Date', 'Day', 'Time', 'Therapy', 'Teacher', 'Hours', 'Status', 'Note'];
+        const rws = rows.map((r, i) => [i + 1, r.date ? formatDate(r.date) : '—', r.day, r.time, r.therapy, r.teacherName, `${r.hours} hr${r.hours === 1 ? '' : 's'}`, r.status, r.note]);
         return (
-          <div className={s.panel}>
-            <h3 className={s.pTitle}>Attendance &amp; hours<small>{done} hrs completed · {weeklyPlanHrs} hrs scheduled</small></h3>
-            {logs.length ? logs.map((l) => (
-              <div key={l.id} className={s.kv}>
-                <span>{formatDate(l.date)} · {therapyName(l.therapy)} ({therapistById(l.therapistId).name}) <Badge>{l.status}</Badge></span>
-                <b>{l.checkInAt ? `${l.checkInAt}${l.checkOutAt ? ` – ${l.checkOutAt}` : ' (In)'}` : '—'}</b>
-              </div>
-            )) : att.length ? [...att].reverse().map((a) => (
-              <div key={a.date} className={s.kv}><span>{formatDate(a.date)} <Badge>{a.status}</Badge></span><b>{a.hours ? `${a.hours} hrs` : '—'}</b></div>
-            )) : <p className={s.muted}>No check-ins or sessions marked yet. Use Attendance in the sidebar to check students in &amp; out.</p>}
-          </div>
+          <DataTable
+            q={attQ}
+            rows={rows}
+            rowKey={(r, i) => `${r.id}-${i}`}
+            columns={[
+              { key: 'sno', label: 'S.No', sort: false, render: (_r, idx) => idx + 1 },
+              { key: 'date', label: 'Date', sortValue: (r) => r.date || '', render: (r) => (r.date ? formatDate(r.date) : '—') },
+              { key: 'day', label: 'Day', render: (r) => <b>{r.day}</b> },
+              { key: 'time', label: 'Time', render: (r) => r.time },
+              { key: 'therapy', label: 'Therapy', sortValue: (r) => r.therapy, render: (r) => <b>{r.therapy}</b> },
+              {
+                key: 'teacher',
+                label: 'Teacher',
+                sortValue: (r) => r.teacherName,
+                render: (r) => (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <Avatar id={r.teacherAvatar} name={r.teacherName} size="xs" />
+                    <span>{r.teacherName}</span>
+                  </span>
+                ),
+              },
+              { key: 'hours', label: 'Hours', num: true, render: (r) => `${r.hours} hr${r.hours === 1 ? '' : 's'}` },
+              { key: 'status', label: 'Status', sortValue: (r) => r.status, render: (r) => <Badge tone={r.tone}>{r.status}</Badge> },
+              { key: 'note', label: 'Note', render: (r) => r.note },
+            ]}
+            toolbar={
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                <b>Attendance &amp; hours</b>
+                <Badge tone="brand">{completedHrs} hrs completed · {weeklyPlanHrs} hrs scheduled</Badge>
+              </span>
+            }
+            empty="No sessions or attendance recorded yet"
+            emptyText={`No sessions or attendance recorded for ${x.name} yet.`}
+            onExportCsv={() => { exportExcel(`${x.adm}-attendance.csv`, hdrs, rws); toast('Exported attendance to CSV'); }}
+            onExportPdf={() => { if (!exportPdf(`${x.name} (${x.adm}) — Attendance`, hdrs, rws)) toast.error('Allow popups to export PDF'); }}
+          />
         );
       })()}
       {tab === 'journey' && (
@@ -639,6 +914,13 @@ export default function FD04Student360() {
         )}
       </Modal>
 
+      <RecordFeeModal
+        open={!!recordFeeTarget}
+        onClose={() => setRecordFeeTarget(null)}
+        fee={recordFeeTarget}
+        student={x}
+        onOpenReceipt={openReceiptPdf}
+      />
       <DuplicateSessionModal
         open={!!dupSource}
         onClose={() => setDupSource(null)}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { IconCalendarTime, IconEdit, IconPlus, IconSearch } from '@tabler/icons-react';
-import { Avatar, Badge, Button, Chip } from '@shared/ui';
+import { IconCalendarTime, IconEdit, IconLayoutGrid, IconList, IconPlus, IconSearch } from '@tabler/icons-react';
+import { Avatar, Badge, Button, Chip, Segmented } from '@shared/ui';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
 import { formatDate } from '@shared/utils/format';
@@ -9,6 +9,7 @@ import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import PageHeader from '@shared/web/PageHeader';
 import DataTable from '@shared/web/DataTable';
 import useGo from '../../../hooks/useGo';
+import d from '../../desk.module.css';
 import p from '@shared/web/page.module.css';
 
 export const meta = { id: 'FD-16', title: 'Teachers', path: 'teachers', section: 'Management', states: ['default', 'loading', 'empty'] };
@@ -19,6 +20,7 @@ export default function FD16Teachers() {
   const { therapists, students, timetables } = useProtoStore();
   const [statusFilter, setStatusFilter] = useState('All');
   const [term, setTerm] = useState('');
+  const [viewMode, setViewMode] = useState('columns');
 
   const enriched = useMemo(() => {
     return therapists.map((t) => {
@@ -76,24 +78,64 @@ export default function FD16Teachers() {
       <PageHeader
         title="Teachers"
         desc="Teachers master list, full employment profiles, assigned student load, and direct access to each teacher's calendar."
-        actions={<Button size="sm" block={false} onClick={() => go('teacher-new')}><IconPlus size={18} />Add teacher</Button>}
+        actions={
+          <span className={p.btnRow}>
+            <Segmented
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: 'list', label: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><IconList size={15} />List</span> },
+                { value: 'columns', label: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><IconLayoutGrid size={15} />Columns</span> },
+              ]}
+            />
+            <Button size="sm" block={false} onClick={() => go('teacher-new')}><IconPlus size={18} />Add teacher</Button>
+          </span>
+        }
       />
 
-      <DataTable
-        q={q}
-        columns={cols}
-        rows={rows}
-        onRow={(t) => go(`teacher-edit/${t.id}`)}
-        empty="No teachers found"
-        emptyText="Click Add teacher to capture a complete teacher employment profile."
-        onExportCsv={onCsv}
-        onExportPdf={onPdf}
-        activeFilterCount={activeFilters}
-        toolbar={<>
-          <label className={p.search}><IconSearch size={18} /><input placeholder="Search teacher, code, speciality or room…" value={term} onChange={(e) => setTerm(e.target.value)} /></label>
-          {['All', 'Active', 'Probation', 'On leave', 'Inactive'].map((x) => <Chip key={x} active={statusFilter === x} onClick={() => setStatusFilter(x)}>{x}</Chip>)}
-        </>}
-      />
+      {viewMode === 'list' ? (
+        <DataTable
+          q={q}
+          columns={cols}
+          rows={rows}
+          onRow={(t) => go(`teacher/${t.id}`)}
+          empty="No teachers found"
+          emptyText="Click Add teacher to capture a complete teacher employment profile."
+          onExportCsv={onCsv}
+          onExportPdf={onPdf}
+          activeFilterCount={activeFilters}
+          toolbar={<>
+            <label className={p.search}><IconSearch size={18} /><input placeholder="Search teacher, code, speciality or room…" value={term} onChange={(e) => setTerm(e.target.value)} /></label>
+            {['All', 'Active', 'Probation', 'On leave', 'Inactive'].map((x) => <Chip key={x} active={statusFilter === x} onClick={() => setStatusFilter(x)}>{x}</Chip>)}
+          </>}
+        />
+      ) : (
+        <div className={d.colCardWrap}>
+          <div className={d.colToolbar}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+              <label className={p.search}><IconSearch size={18} /><input placeholder="Search teacher, code, speciality or room…" value={term} onChange={(e) => setTerm(e.target.value)} /></label>
+              {['All', 'Active', 'Probation', 'On leave', 'Inactive'].map((x) => <Chip key={x} active={statusFilter === x} onClick={() => setStatusFilter(x)}>{x}</Chip>)}
+            </div>
+            <span className={p.muted}>{rows.length} teacher{rows.length === 1 ? '' : 's'}</span>
+          </div>
+          <div className={d.colScroll}>
+            {rows.length ? (
+              <div className={d.fiveGrid}>
+                {rows.map((t) => (
+                  <button key={t.id} type="button" className={d.personCard} onClick={() => go(`teacher/${t.id}`)}>
+                    <Avatar id={t.avatar || t.id} name={t.name} role="teacher" size="xl" />
+                    <b>{t.name}</b>
+                    <small>{t.age ? `${t.age} yrs · ` : ''}{t.speciality || 'Therapist'}</small>
+                    <Badge tone="brand">{t.assignedStudents} student{t.assignedStudents === 1 ? '' : 's'} assigned</Badge>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className={p.muted} style={{ padding: 24, textAlign: 'center' }}>No teachers found.</div>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }

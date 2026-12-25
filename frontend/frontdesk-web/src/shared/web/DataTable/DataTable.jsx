@@ -11,6 +11,7 @@ export default function DataTable({
   q,
   columns,
   rows,
+  rowKey,
   onRow,
   pageSize: initialPageSize = 50,
   empty = 'No records yet',
@@ -63,7 +64,7 @@ export default function DataTable({
                   );
                 })}</tr></thead>
                 <tbody>{view.map((r, i) => (
-                  <tr key={r.id || r.no || i} onClick={onRow ? () => onRow(r) : undefined} className={[s.row, onRow ? s.click : ''].join(' ')}>
+                  <tr key={rowKey ? rowKey(r, safePage * pageSize + i) : (r.id || r.no || i)} onClick={onRow ? () => onRow(r) : undefined} className={[s.row, onRow ? s.click : ''].join(' ')}>
                     {columns.map((c) => <td key={c.key} className={c.num ? s.num : ''} data-label={c.label}>{c.render ? c.render(r, safePage * pageSize + i) : r[c.key]}</td>)}
                   </tr>
                 ))}</tbody>
