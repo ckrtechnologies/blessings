@@ -42,7 +42,7 @@ export function createFeesRepository(db = null) {
       const payRes = await query(
         db,
         `SELECT p.id, p.fee_id, p.source, p.ref, p.amount_paise, p.received_on, p.excess,
-                r.no AS receipt_no
+                r.id AS receipt_id, r.no AS receipt_no
          FROM payments p
          JOIN fees f ON f.id = p.fee_id
          LEFT JOIN receipts r ON r.payment_id = p.id

@@ -20,6 +20,8 @@ export const createUserBody = z.object({
   speciality: z.string().trim().max(120).optional().nullable(),
   shift: z.string().trim().max(60).optional().nullable(),
   empCode: z.string().trim().max(40).optional().nullable(),
+  avatarUrl: z.string().max(3_000_000).optional().nullable(),
+  employmentMeta: z.record(z.any()).optional().nullable(),
   password: z.string().min(8, 'Password must be at least 8 characters').max(100),
 });
 
@@ -30,13 +32,19 @@ export const updateUserBody = z.object({
   status: UserStatusEnum.optional(),
   speciality: z.string().trim().max(120).optional().nullable(),
   shift: z.string().trim().max(60).optional().nullable(),
+  empCode: z.string().trim().max(40).optional().nullable(),
+  avatarUrl: z.string().max(3_000_000).optional().nullable(),
+  employmentMeta: z.record(z.any()).optional().nullable(),
 });
 
 export const resetPasswordBody = z.object({
   newPassword: z.string().min(8, 'Password must be at least 8 characters').max(100),
 });
 
-export const CreateUserADO = UserEntity.omit({ id: true, status: true, must_change_password: true });
+export const CreateUserADO = UserEntity.omit({ id: true, status: true, must_change_password: true }).extend({
+  avatar_url: z.string().max(500).nullable().optional(),
+  employment_meta: z.record(z.any()).optional(),
+});
 export const UpdateUserADO = z.object({
   name: z.string().min(2).max(120).nullable(),
   email: z.string().email().nullable(),
@@ -44,4 +52,7 @@ export const UpdateUserADO = z.object({
   status: UserStatusEnum.nullable(),
   speciality: z.string().max(120).nullable(),
   shift: z.string().max(60).nullable(),
+  emp_code: z.string().max(40).nullable().optional(),
+  avatar_url: z.string().max(500).nullable().optional(),
+  employment_meta: z.record(z.any()).nullable().optional(),
 });

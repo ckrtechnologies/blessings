@@ -14,14 +14,14 @@
 .slotRow { padding: 4px; border-bottom: 1px solid #f1f5f9; box-sizing: border-box; display: flex; }
 .freeBtn { flex: 1; border: 1px dashed transparent; border-radius: 6px; background: transparent; color: #94a3b8; font-family: var(--font-family); font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 3px; cursor: pointer; opacity: 0.45; transition: all 0.15s ease; }
 .freeBtn:hover { opacity: 1; border-color: #064e3b; color: #064e3b; background: #ecfdf5; }
-.event { position: absolute; z-index: 2; border-radius: 6px; background: #d1fae5; border-left: 3px solid #064e3b; color: #064e3b; padding: 4px 8px 8px; box-sizing: border-box; cursor: pointer; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); transition: box-shadow 0.15s ease; }
+.event { position: absolute; z-index: 2; border-radius: 6px; background: #d1fae5; border-left: 3px solid #064e3b; color: #064e3b; padding: 4px 8px 6px; box-sizing: border-box; cursor: pointer; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); transition: box-shadow 0.15s ease; }
 .event:hover { z-index: 3; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.14); }
 .eventAmber { background: #fef3c7; border-left-color: #b45309; color: #78350f; }
 .eventMuted { background: #f1f5f9; border-left-color: #94a3b8; color: #64748b; text-decoration: line-through; }
 .eventDrag { z-index: 5; box-shadow: 0 8px 20px rgba(6, 78, 59, 0.25); opacity: 0.95; }
-.evBody { display: flex; flex-direction: column; gap: 1px; min-height: 0; overflow: hidden; }
-.evTitle { font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.evSub { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.9; }
+.evBody { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow: hidden; }
+.evTitle { font-size: 12px; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evSub { font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.9; }
 .evTime { font-size: 10px; font-weight: 700; opacity: 0.8; }
 .resizeHandle { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; cursor: ns-resize; display: flex; align-items: center; justify-content: center; }
 .resizeHandle::after { content: ''; width: 24px; height: 2px; border-radius: 2px; background: currentColor; opacity: 0.4; }

@@ -5,10 +5,11 @@ import { Badge, Button, Chip, Input, Modal } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
 import { formatDate } from '@shared/utils/format';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
+import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import PageHeader from '@shared/web/PageHeader';
 import { Section, Full } from '@shared/web/FormGrid';
 import SearchSelect from '@shared/web/SearchSelect/SearchSelect';
-import { ownerAvailability, therapyTypes, therapists } from '../../../data/content';
+import { useGetEnquiryInteractionsQuery } from '../../../store/deskApi';
 import OwnerSlotPicker from '../../appointments/OwnerSlotPicker';
 import useGo from '../../../hooks/useGo';
 import p from '@shared/web/page.module.css';
@@ -23,13 +24,15 @@ export default function FD14EnquiryDetail() {
   const { '*': id } = useParams();
   const go = useGo();
   const toast = useToast();
-  const { enquiries, appointments, intakeStatus, updateEnquiryStage, addEnquiryInteraction, bookEnquiryAppointment, admitStudent } = useProtoStore();
+  const { enquiries, appointments, intakeStatus, ownerAvailability, specialities: therapyTypes, therapists, updateEnquiryStage, addEnquiryInteraction, bookEnquiryAppointment, admitStudent } = useProtoStore();
 
   const e = useMemo(() => enquiries.find((x) => x.id === id) || enquiries[0], [enquiries, id]);
+  const { data: liveInteractions } = useGetEnquiryInteractionsQuery(e?.id, { skip: !e?.id });
+  const interactions = Array.isArray(liveInteractions) ? liveInteractions : e?.interactions || [];
   const [channel, setChannel] = useState('Call');
   const [note, setNote] = useState('');
   const [bookOpen, setBookOpen] = useState(false);
-  const [slotPick, setSlotPick] = useState({ date: '2026-12-02', time: '11:00 am' });
+  const [slotPick, setSlotPick] = useState({ date: new Date().toISOString().slice(0, 10), time: '11:00 am' });
   const [admitOpen, setAdmitOpen] = useState(false);
   const [admitForm, setAdmitForm] = useState({ hours: '1', therapy: 'st', therapistId: 'th1', area: 'Model Town', relation: 'Mother' });
 
@@ -47,42 +50,54 @@ export default function FD14EnquiryDetail() {
 
   const stage = e.stage || 'Working';
 
-  const submitInteraction = () => {
+  const submitInteraction = async () => {
     if (!note.trim()) return;
-    addEnquiryInteraction(e.id, { channel, note });
-    setNote('');
-    toast('Interaction added to timeline');
+    try {
+      await addEnquiryInteraction(e.id, { channel, note });
+      setNote('');
+      toast('Interaction added to timeline');
+    } catch (err) {
+      toast(err?.data?.error?.message || 'Unable to add interaction');
+    }
   };
 
-  const confirmBook = () => {
-    bookEnquiryAppointment(e.id, slotPick);
-    setBookOpen(false);
-    toast(`Booked OPD for ${e.child} (${formatDate(slotPick.date)} · ${slotPick.time})`);
+  const confirmBook = async () => {
+    try {
+      await bookEnquiryAppointment(e.id, slotPick);
+      setBookOpen(false);
+      toast(`Booked OPD for ${e.child} (${formatDate(slotPick.date)} · ${slotPick.time})`);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to book slot'));
+    }
   };
 
-  const confirmAdmit = () => {
-    const code = admitStudent({
-      enquiryId: e.id,
-      name: e.child,
-      age: e.age,
-      concern: e.concern,
-      parent: e.parent,
-      relation: admitForm.relation,
-      phone: e.phone,
-      area: admitForm.area,
-      hours: admitForm.hours,
-      therapy: admitForm.therapy,
-      therapistId: admitForm.therapistId,
-    });
-    setAdmitOpen(false);
-    toast(`Admitted ${e.child} as ${code} · moved to Won`);
+  const confirmAdmit = async () => {
+    try {
+      const code = await admitStudent({
+        enquiryId: e.id,
+        name: e.child,
+        age: e.age,
+        concern: e.concern,
+        parent: e.parent,
+        relation: admitForm.relation,
+        phone: e.phone,
+        area: admitForm.area,
+        hours: admitForm.hours,
+        therapy: admitForm.therapy,
+        therapistId: admitForm.therapistId,
+      });
+      setAdmitOpen(false);
+      toast(`Admitted ${e.child} as ${code} · moved to Won`);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to admit student'));
+    }
   };
 
   return (
     <>
       <PageHeader
         root="Front desk"
-        crumbs={['Enquiries', e.id]}
+        crumbs={['Enquiries', e.code || e.child]}
         title={`${e.child} (${e.age} yrs)`}
         desc={`${e.parent} · ${e.phone} · ${e.concern} · ${e.source}`}
         actions={<span className={p.btnRow}>
@@ -102,10 +117,23 @@ export default function FD14EnquiryDetail() {
           <div className={d.panelHead}><b>Enquiry Summary & Stage</b><Badge>{stage}</Badge></div>
           <div className={d.days} style={{ marginBottom: 12 }}>
             {STAGES.map((st) => (
-              <Chip key={st} active={stage === st} onClick={() => { updateEnquiryStage(e.id, st); toast(`${e.child} moved to ${st}`); }}>{st}</Chip>
+              <Chip
+                key={st}
+                active={stage === st}
+                onClick={async () => {
+                  try {
+                    await updateEnquiryStage(e.id, st);
+                    toast(`${e.child} moved to ${st}`);
+                  } catch (err) {
+                    toast(err?.data?.error?.message || err?.message || 'Unable to update stage');
+                  }
+                }}
+              >
+                {st}
+              </Chip>
             ))}
           </div>
-          <div className={p.kv}>Enquiry ID<b>{e.id}</b></div>
+          <div className={p.kv}>Enquiry<b>{e.code || e.child}</b></div>
           <div className={p.kv}>Child<b>{e.child} · {e.age} yrs</b></div>
           <div className={p.kv}>Concern<b>{e.concern}</b></div>
           <div className={p.kv}>Parent<b>{e.parent} · {e.phone}</b></div>
@@ -124,11 +152,11 @@ export default function FD14EnquiryDetail() {
       </div>
 
       <div className={d.panelCard} style={{ marginTop: 16 }}>
-        <div className={d.panelHead}><b>Interaction Timeline (Newest First · {(e.interactions || []).length})</b></div>
+        <div className={d.panelHead}><b>Interaction Timeline (Newest First · {interactions.length})</b></div>
         <div className={p.files}>
-          {(e.interactions || []).map((item) => (
+          {interactions.map((item) => (
             <div key={item.id} className={p.kv}>
-              <span><Badge>{item.channel}</Badge> <span className={p.muted}>{item.at} · {item.by}</span></span>
+              <span><Badge>{item.channel}</Badge> <span className={p.muted}>{item.at || (item.createdAt ? `${formatDate(item.createdAt)}, ${new Date(item.createdAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase()}` : '')} · {item.by || item.loggedByName || 'Front Desk'}</span></span>
               <b>{item.note}</b>
             </div>
           ))}

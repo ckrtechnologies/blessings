@@ -36,6 +36,10 @@ export function createAppointmentsController(service = appointmentsService) {
       });
       return respond.ok(res, updated);
     },
+
+    async deleteAppointment(req, res) {
+      return respond.ok(res, await service.deleteAppointment(req.validated.params.id));
+    },
   };
 }
 

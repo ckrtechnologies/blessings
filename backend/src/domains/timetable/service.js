@@ -2,6 +2,7 @@ import { withTx } from '../../shared/db/withTx.js';
 import { BadRequest, Conflict, NotFound } from '../../shared/errors/index.js';
 import { todayIST } from '../../shared/utils/dates.js';
 import { timetableRepository } from './repository.js';
+import { studentsRepository } from '../students/repository.js';
 import { CreateTimetableSlotADO } from './validation.js';
 
 function addHoursToHHMM(startAt, hours) {
@@ -18,12 +19,28 @@ function dayBefore(dateStr) {
   return d.toISOString().slice(0, 10);
 }
 
-export function createTimetableService(repo = timetableRepository, { runInTx = withTx } = {}) {
+function hasWeekdayInRange(weekday, fromIso, toIso) {
+  if (!fromIso || !toIso || toIso < fromIso) return false;
+  const cur = new Date(`${fromIso}T12:00:00Z`);
+  const end = new Date(`${toIso}T12:00:00Z`);
+  let guard = 0;
+  while (cur <= end && guard < 14) {
+    guard += 1;
+    const wd = cur.getUTCDay() === 0 ? 7 : cur.getUTCDay();
+    if (wd === weekday) return true;
+    cur.setUTCDate(cur.getUTCDate() + 1);
+  }
+  return false;
+}
+
+export function createTimetableService(repo = timetableRepository, { runInTx = withTx, studentsRepo = studentsRepository } = {}) {
   return {
     async listSlots(queryParams) {
       const onDate = queryParams.on || todayIST();
       return repo.listSlots({
         onDate,
+        from: queryParams.from,
+        to: queryParams.to,
         weekday: queryParams.weekday,
         studentId: queryParams.studentId,
         therapistId: queryParams.therapistId,
@@ -34,6 +51,9 @@ export function createTimetableService(repo = timetableRepository, { runInTx = w
       const endAt = addHoursToHHMM(input.startAt, input.hours);
       if (endAt > '18:00' || input.startAt < '09:00') {
         throw new BadRequest('OUTSIDE_HOURS', 'Sessions must fall between 09:00 and 18:00');
+      }
+      if (input.validTo && input.validTo < input.validFrom) {
+        throw new BadRequest('INVALID_RANGE', 'End date must be on or after start date');
       }
 
       return runInTx(async (tx) => {
@@ -51,6 +71,7 @@ export function createTimetableService(repo = timetableRepository, { runInTx = w
             startAt: input.startAt,
             endAt,
             validFrom: input.validFrom,
+            validTo: input.validTo ?? null,
           });
           for (const c of found) {
             clashes.push({
@@ -80,7 +101,7 @@ export function createTimetableService(repo = timetableRepository, { runInTx = w
             end_at: endAt,
             room: input.room ?? null,
             valid_from: input.validFrom,
-            valid_to: null,
+            valid_to: input.validTo ?? null,
             created_by: user.id,
           });
           try {
@@ -91,6 +112,14 @@ export function createTimetableService(repo = timetableRepository, { runInTx = w
             }
             throw err;
           }
+        }
+
+        if (runInTx === withTx && studentsRepo?.ensureFeesForBookedRange) {
+          await studentsRepo.ensureFeesForBookedRange(tx, {
+            studentId: input.studentId,
+            validFrom: input.validFrom,
+            validTo: input.validTo ?? null,
+          });
         }
 
         return created;
@@ -104,10 +133,29 @@ export function createTimetableService(repo = timetableRepository, { runInTx = w
           throw new NotFound('NOT_FOUND', 'Timetable slot not found');
         }
 
-        await repo.endSlot(tx, id, dayBefore(input.fromDate));
+        const existingValidFrom =
+          existing.validFrom instanceof Date
+            ? existing.validFrom.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+            : String(existing.validFrom).slice(0, 10);
+        const existingValidTo = existing.validTo
+          ? existing.validTo instanceof Date
+            ? existing.validTo.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+            : String(existing.validTo).slice(0, 10)
+          : null;
+        const nextValidTo =
+          existingValidTo && existingValidTo === existingValidFrom ? input.fromDate : existingValidTo;
 
-        if (input.cancel) {
-          return { cancelled: true, id, validTo: dayBefore(input.fromDate) };
+        const prevDay = dayBefore(input.fromDate);
+        if (existingValidFrom >= input.fromDate || !hasWeekdayInRange(existing.weekday, existingValidFrom, prevDay)) {
+          await repo.deleteSlot(tx, id);
+          if (input.cancel) {
+            return { cancelled: true, id, validTo: existingValidFrom };
+          }
+        } else {
+          await repo.endSlot(tx, id, prevDay);
+          if (input.cancel) {
+            return { cancelled: true, id, validTo: prevDay };
+          }
         }
 
         const startAt = input.startAt || String(existing.startAt).slice(0, 5);
@@ -118,14 +166,16 @@ export function createTimetableService(repo = timetableRepository, { runInTx = w
         const hours = input.hours ?? existingMins / 60;
         const endAt = addHoursToHHMM(startAt, hours);
         const therapistId = input.therapistId || existing.therapistId;
+        const weekday = input.weekday || existing.weekday;
 
         const clashes = await repo.findClashes(tx, {
           studentId: existing.studentId,
           therapistId,
-          weekday: existing.weekday,
+          weekday,
           startAt,
           endAt,
           validFrom: input.fromDate,
+          validTo: nextValidTo,
           excludeId: id,
         });
         if (clashes.length > 0) {
@@ -138,12 +188,12 @@ export function createTimetableService(repo = timetableRepository, { runInTx = w
           student_id: existing.studentId,
           enrolment_id: existing.enrolmentId,
           therapist_id: therapistId,
-          weekday: existing.weekday,
+          weekday,
           start_at: startAt,
           end_at: endAt,
           room: input.room !== undefined ? input.room : existing.room,
           valid_from: input.fromDate,
-          valid_to: null,
+          valid_to: nextValidTo,
           created_by: user.id,
         });
 

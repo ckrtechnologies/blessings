@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { IconArrowLeft, IconPlus, IconAlertTriangle, IconCircleCheck, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
-import { Badge, Button, Chip, Input, Modal, Segmented, StateView } from '@shared/ui';
+import { IconArrowLeft, IconPlus, IconAlertTriangle, IconCircleCheck, IconChevronLeft, IconChevronRight, IconCopy } from '@tabler/icons-react';
+import { Avatar, Badge, Button, Chip, Input, Modal, Segmented, StateView } from '@shared/ui';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
 import { formatDate } from '@shared/utils/format';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
+import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import PageHeader from '@shared/web/PageHeader';
 import { Section, Full } from '@shared/web/FormGrid';
 import SearchSelect from '@shared/web/SearchSelect/SearchSelect';
 import TimeGrid from '@shared/web/TimeGrid/TimeGrid';
+import DuplicateSessionModal from '../components/DuplicateSessionModal';
 import { WEEKDAYS, toMin } from '../../../data/content';
 import useGo from '../../../hooks/useGo';
 import s from '../../desk.module.css';
@@ -42,10 +44,24 @@ export default function FD09Sessions() {
   const { '*': paramTh } = useParams();
   const go = useGo();
   const toast = useToast();
-  const { students, therapists, specialities, rooms, timetables, scheduleSessions, updateSessionSlot, cancelSessionSlot } = useProtoStore();
+  const { students, therapists, specialities, rooms, timetables, holidays, dateRange, dateBounds, scheduleSessions, updateSessionSlot, cancelSessionSlot } = useProtoStore();
   const [view, setView] = useState('week');
   const [anchor, setAnchor] = useState(TODAY_ISO);
   const [thFilter, setThFilter] = useState(paramTh || 'all');
+  const [dupOpen, setDupOpen] = useState(false);
+  const [dupSource, setDupSource] = useState(null);
+  const didMountRange = useRef(false);
+
+  useEffect(() => {
+    if (!didMountRange.current) {
+      didMountRange.current = true;
+      return;
+    }
+    if (dateBounds?.from) setAnchor(dateBounds.from);
+    if (dateRange === 'today') setView('day');
+    else if (dateRange === 'this_week') setView('week');
+    else if (dateRange === 'this_month') setView('month');
+  }, [dateRange, dateBounds?.from, dateBounds?.to]);
 
   useEffect(() => {
     if (paramTh) setThFilter(paramTh);
@@ -220,49 +236,69 @@ export default function FD09Sessions() {
     }));
   };
 
-  const saveNew = () => {
-    scheduleSessions({
-      childId: f.child,
-      therapy: f.therapy,
-      therapistId: f.th,
-      date: f.date,
-      start: from24h(f.start24),
-      end: from24h(f.end24),
-      room: f.room,
-      assignment: f.assignment,
-    });
-    setOpen(false);
-    toast(`Session booked for ${formatDate(f.date)} · Student 360 & Teacher Calendar updated`);
+  const saveNew = async () => {
+    try {
+      await scheduleSessions({
+        childId: f.child,
+        therapy: f.therapy,
+        therapistId: f.th,
+        date: f.date,
+        start: from24h(f.start24),
+        end: from24h(f.end24),
+        room: f.room,
+        assignment: f.assignment,
+      });
+      setOpen(false);
+      toast(`Session booked for ${formatDate(f.date)} · Student 360 & Teacher Calendar updated`);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to book session'));
+    }
   };
 
   const openDetail = (x) => {
     setEdit(x);
     setEditMode(false);
-    setEditForm({ date: x.date || TODAY_ISO, start24: to24h(x.start), end24: to24h(x.end), therapist: x.therapist, room: x.room || 'Room 1', assignment: x.assignment || '' });
-  };
-
-  const saveEdit = () => {
-    updateSessionSlot({
-      childId: edit.c.id,
-      day: edit.day,
-      date: edit.date,
-      oldStart: edit.start,
-      newDate: editForm.date,
-      newStart: from24h(editForm.start24),
-      newEnd: from24h(editForm.end24),
-      therapistId: editForm.therapist,
-      room: editForm.room,
-      assignment: editForm.assignment,
+    setEditForm({
+      date: x.clickedDate || x.date || x.validFrom || TODAY_ISO,
+      start24: to24h(x.start),
+      end24: to24h(x.end),
+      therapist: x.therapist,
+      room: x.room || 'Room 1',
+      assignment: x.assignment || '',
     });
-    setEdit(null);
-    setEditMode(false);
-    toast('Session updated · Student 360 & Teacher notified');
   };
 
-  const cancelEdit = () => {
-    cancelSessionSlot({ childId: edit.c.id, day: edit.day, date: edit.date, start: edit.start });
-    setEdit(null);
-    toast('Session cancelled');
+  const saveEdit = async () => {
+    try {
+      await updateSessionSlot({
+        id: edit.id,
+        childId: edit.c.id,
+        day: edit.day,
+        date: edit.clickedDate || edit.date || edit.validFrom,
+        oldStart: edit.start,
+        newDate: editForm.date,
+        newStart: from24h(editForm.start24),
+        newEnd: from24h(editForm.end24),
+        therapistId: editForm.therapist,
+        room: editForm.room,
+        assignment: editForm.assignment,
+      });
+      setEdit(null);
+      setEditMode(false);
+      toast('Session updated · Student 360 & Teacher notified');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to update session'));
+    }
+  };
+
+  const cancelEdit = async () => {
+    try {
+      await cancelSessionSlot({ id: edit.id, childId: edit.c.id, day: edit.day, date: edit.clickedDate || edit.date || edit.validFrom, start: edit.start });
+      setEdit(null);
+      toast('Session cancelled');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to cancel session'));
+    }
   };
 
   const stepNav = (dir) => {
@@ -278,6 +314,7 @@ export default function FD09Sessions() {
         desc={activeTeacher ? `${activeTeacher.speciality} · ${activeTeacher.room || 'Room 1'} · click any free slot to book a session.` : 'Full timetable view for therapy classes & assignments. Click any free slot to book a session.'}
         actions={<span className={p.btnRow}>
           {activeTeacher && <Button size="sm" block={false} variant="outline" onClick={() => go('teachers')}><IconArrowLeft size={16} />All teachers</Button>}
+          <Button size="sm" block={false} variant="outline" onClick={() => { setDupSource(null); setDupOpen(true); }}><IconCopy size={16} />Duplicate / Rules</Button>
           <Button size="sm" block={false} onClick={() => startCreate(TODAY_ISO, '10:00 am')}><IconPlus size={18} />Book session</Button>
         </span>}
       />
@@ -311,16 +348,23 @@ export default function FD09Sessions() {
           sub: d === TODAY_ISO ? 'Today · Sessions' : 'Sessions',
           isToday: d === TODAY_ISO,
           events: allSlots
-            .filter((x) => (x.date ? x.date === d : x.day === dayName))
-            .map((x, idx) => ({
-              id: x.id || `${x.c.id}-${x.day}-${x.start}-${x.therapy}-${idx}`,
-              startMin: toMin(x.start),
-              endMin: Math.max(toMin(x.start) + 15, toMin(x.end)),
-              title: x.c.name,
-              sub: `${therapyName(x.therapy)} · ${therapistById(x.therapist).name} · ${x.room}`,
-              tone: 'green',
-              meta: x,
-            })),
+            .filter((x) => (x.date ? x.date === d : x.day === dayName && (!x.validFrom || x.validFrom <= d) && (!x.validTo || x.validTo >= d)))
+            .map((x, idx) => {
+              const th = therapistById(x.therapist);
+              return {
+                id: x.id || `${x.c.id}-${x.day}-${x.start}-${x.therapy}-${idx}`,
+                startMin: toMin(x.start),
+                endMin: Math.max(toMin(x.start) + 15, toMin(x.end)),
+                title: x.c.name,
+                sub: `${therapyName(x.therapy)} · ${th.name} · ${x.room}`,
+                avatarId: x.c.avatar || x.c.id,
+                avatarName: x.c.name,
+                secondaryAvatarId: th.avatar || th.id,
+                secondaryAvatarName: th.name,
+                tone: 'green',
+                meta: { ...x, clickedDate: d },
+              };
+            }),
         });
 
         if (view === 'day' || view === 'week') {
@@ -334,9 +378,39 @@ export default function FD09Sessions() {
               minColWidth={260}
               onSlotClick={(col, timeStr) => startCreate(col.key, timeStr)}
               onEventClick={(x) => openDetail(x)}
-              onResizeEnd={(x, newEnd) => {
-                updateSessionSlot({ childId: x.c.id, day: x.day, date: x.date, oldStart: x.start, newStart: x.start, newEnd, therapistId: x.therapist, room: x.room });
-                toast(`Updated ${x.c.name} session until ${newEnd}`);
+              onEventDrop={async (x, newDate, newTime) => {
+                const durMin = Math.max(30, toMin(x.end) - toMin(x.start));
+                const endTotal = Math.min(18 * 60, toMin(newTime) + durMin);
+                let eh = Math.floor(endTotal / 60);
+                const em = endTotal % 60;
+                const eap = eh >= 12 ? 'pm' : 'am';
+                eh = eh % 12 || 12;
+                const newEnd = `${eh}:${String(em).padStart(2, '0')} ${eap}`;
+                try {
+                  await updateSessionSlot({
+                    id: x.id,
+                    childId: x.c.id,
+                    day: x.day,
+                    date: x.date || newDate,
+                    oldStart: x.start,
+                    newDate,
+                    newStart: newTime,
+                    newEnd,
+                    therapistId: x.therapist,
+                    room: x.room,
+                  });
+                  toast(`Rescheduled ${x.c.name} to ${formatDate(newDate)} · ${newTime}`);
+                } catch (err) {
+                  toast.error(getApiErrorMessage(err, 'Unable to move session'));
+                }
+              }}
+              onResizeEnd={async (x, newEnd) => {
+                try {
+                  await updateSessionSlot({ id: x.id, childId: x.c.id, day: x.day, date: x.date, oldStart: x.start, newStart: x.start, newEnd, therapistId: x.therapist, room: x.room });
+                  toast(`Updated ${x.c.name} session until ${newEnd}`);
+                } catch (err) {
+                  toast.error(getApiErrorMessage(err, 'Unable to resize session'));
+                }
               }}
             />
           );
@@ -346,18 +420,39 @@ export default function FD09Sessions() {
           <div className={s.mGrid}>
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((dn) => <div key={dn} className={s.mHead}>{dn}</div>)}
             {monthCells.map((c) => {
-              const hits = allSlots.filter((x) => (x.date ? x.date === c.iso : x.day === c.dayName));
+              const hits = allSlots.filter((x) => (x.date ? x.date === c.iso : x.day === c.dayName && (!x.validFrom || x.validFrom <= c.iso) && (!x.validTo || x.validTo >= c.iso)));
               return (
-                <button key={c.iso} className={[s.mCell, !c.inMonth || c.isSun ? s.mCellOut : ''].join(' ')} onClick={() => { setAnchor(c.iso); setView('day'); }}>
+                <div key={c.iso} role="button" tabIndex={0} className={[s.mCell, !c.inMonth || c.isSun ? s.mCellOut : ''].join(' ')} onClick={() => { setAnchor(c.iso); setView('day'); }} onKeyDown={(e) => { if (e.key === 'Enter') { setAnchor(c.iso); setView('day'); } }}>
                   <span className={[s.mNum, c.iso === TODAY_ISO ? s.mNumOn : ''].join(' ')}>
                     <span>{c.dayNum}</span>
                     {c.iso === TODAY_ISO && <Badge>Today</Badge>}
                   </span>
-                  {hits.slice(0, 3).map((x) => (
-                    <span key={`${x.c.id}-${x.start}`} className={s.appt}><b>{x.start}</b> {x.c.name}</span>
-                  ))}
+                  {hits.slice(0, 3).map((x, idx) => {
+                    const th = therapistById(x.therapist);
+                    return (
+                      <span
+                        key={x.id || `${x.c.id}-${x.start}-${idx}`}
+                        className={s.appt}
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          openDetail({ ...x, clickedDate: c.iso });
+                        }}
+                      >
+                        <span className={s.apptRow}>
+                          <span className={s.apptAvatars}>
+                            <Avatar id={x.c.avatar || x.c.id} name={x.c.name} size="xs" />
+                            <Avatar id={th.avatar || th.id} name={th.name} size="xs" />
+                          </span>
+                          <span className={s.apptTxt}>
+                            <b>{x.start} · {x.c.name}</b>
+                            <small>{th.name}</small>
+                          </span>
+                        </span>
+                      </span>
+                    );
+                  })}
                   {hits.length > 3 && <small className={p.muted}>+{hits.length - 3} more</small>}
-                </button>
+                </div>
               );
             })}
           </div>
@@ -420,7 +515,7 @@ export default function FD09Sessions() {
       <Modal open={!!edit} onClose={() => { setEdit(null); setEditMode(false); }} title={edit ? `${edit.c.name} · ${edit.day} ${edit.start}` : ''} width="md"
         footer={edit ? (editMode
           ? <><Button size="sm" block={false} variant="outline" onClick={() => setEditMode(false)}>Back</Button><Button size="sm" block={false} onClick={saveEdit}>Save change</Button></>
-          : <><Button size="sm" block={false} variant="danger" onClick={cancelEdit}>Cancel session</Button><Button size="sm" block={false} onClick={() => setEditMode(true)}>Edit / Reschedule</Button></>) : null}>
+          : <><Button size="sm" block={false} variant="danger" onClick={cancelEdit}>Cancel session</Button><Button size="sm" block={false} variant="outline" onClick={() => { const src = edit; setEdit(null); setEditMode(false); setDupSource(src); setDupOpen(true); }}><IconCopy size={16} />Duplicate</Button><Button size="sm" block={false} onClick={() => setEditMode(true)}>Edit / Reschedule</Button></>) : null}>
         {edit && (editMode ? (
           <Section title="Update session">
             <Input label="Date" type="date" value={editForm.date} onChange={(e) => setEditForm((x) => ({ ...x, date: e.target.value }))} />
@@ -441,6 +536,20 @@ export default function FD09Sessions() {
           </>
         ))}
       </Modal>
+
+      <DuplicateSessionModal
+        open={dupOpen}
+        onClose={() => { setDupOpen(false); setDupSource(null); }}
+        initialSession={dupSource}
+        students={students}
+        therapists={therapists}
+        specialities={specialities}
+        rooms={rooms}
+        timetables={timetables}
+        holidays={holidays}
+        scheduleSessions={scheduleSessions}
+        onSuccess={(msg) => toast(msg)}
+      />
     </>
   );
 }

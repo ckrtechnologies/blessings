@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconPlus } from '@tabler/icons-react';
+import Avatar from '../../ui/Avatar';
 import s from './TimeGrid.module.css';
 
 const START_MIN = 9 * 60; // 9:00 am
 const END_MIN = 18 * 60; // 6:00 pm
-const PX_PER_MIN = 1.6; // 30 min = 48px, 60 min = 96px
+const PX_PER_MIN = 1.8; // 30 min = 54px, 60 min = 108px
 
 export const minToTimeStr = (mins) => {
   const clamped = Math.max(START_MIN, Math.min(END_MIN, mins));
@@ -52,8 +53,10 @@ function layoutEvents(events) {
   return out;
 }
 
-export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175, onSlotClick, onEventClick, onResizeEnd }) {
+export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175, onSlotClick, onEventClick, onResizeEnd, onEventDrop }) {
   const [drag, setDrag] = useState(null);
+  const [movingEv, setMovingEv] = useState(null);
+  const [dropSlot, setDropSlot] = useState(null);
   const dragRef = useRef(null);
   dragRef.current = drag;
 
@@ -109,13 +112,44 @@ export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175,
           const laid = layoutEvents(col.events || []);
           return (
             <div key={col.key} className={s.dayCol} style={{ height: totalHeight }}>
-              {slots.map((m) => (
-                <div key={m} className={s.slotRow} style={{ height: slotHeight }}>
-                  <button type="button" className={s.freeBtn} onClick={() => onSlotClick(col, minToTimeStr(m))}>
-                    <IconPlus size={12} /> Free
-                  </button>
-                </div>
-              ))}
+              {slots.map((m) => {
+                const isHover = dropSlot && dropSlot.colKey === col.key && dropSlot.min === m;
+                return (
+                  <div
+                    key={m}
+                    className={s.slotRow}
+                    style={{
+                      height: slotHeight,
+                      ...(isHover ? { background: 'rgba(20, 127, 125, 0.14)', outline: '1.5px dashed #147F7D', outlineOffset: -2 } : {}),
+                    }}
+                    onDragOver={(e) => {
+                      if (!movingEv || !onEventDrop) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (!dropSlot || dropSlot.colKey !== col.key || dropSlot.min !== m) {
+                        setDropSlot({ colKey: col.key, min: m });
+                      }
+                    }}
+                    onDragLeave={() => {
+                      if (dropSlot && dropSlot.colKey === col.key && dropSlot.min === m) {
+                        setDropSlot(null);
+                      }
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (movingEv && onEventDrop) {
+                        onEventDrop(movingEv.meta, col.key, minToTimeStr(m));
+                      }
+                      setMovingEv(null);
+                      setDropSlot(null);
+                    }}
+                  >
+                    <button type="button" className={s.freeBtn} onClick={() => onSlotClick(col, minToTimeStr(m))}>
+                      <IconPlus size={12} /> Free
+                    </button>
+                  </div>
+                );
+              })}
 
               {laid.map((ev) => {
                 const isDragging = drag?.id === ev.id;
@@ -124,22 +158,59 @@ export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175,
                 const height = Math.max(24, (endMin - ev.startMin) * PX_PER_MIN - 2);
                 const widthPct = 100 / ev.lanes;
                 const leftPct = ev.lane * widthPct;
+                const canMove = !ev.muted && !!onEventDrop;
                 return (
                   <div
                     key={ev.id}
+                    draggable={canMove}
+                    onDragStart={(e) => {
+                      if (!canMove) return;
+                      e.dataTransfer.setData('text/plain', String(ev.id));
+                      e.dataTransfer.effectAllowed = 'move';
+                      setMovingEv(ev);
+                    }}
+                    onDragEnd={() => {
+                      setMovingEv(null);
+                      setDropSlot(null);
+                    }}
                     title={`${ev.title} · ${ev.sub} (${minToTimeStr(ev.startMin)} – ${minToTimeStr(endMin)})`}
                     className={[s.event, ev.tone === 'amber' ? s.eventAmber : '', ev.muted ? s.eventMuted : '', isDragging ? s.eventDrag : ''].join(' ')}
-                    style={{ top, height, left: `calc(${leftPct}% + 2px)`, width: `calc(${widthPct}% - 4px)` }}
+                    style={{
+                      top,
+                      height,
+                      left: `calc(${leftPct}% + 2px)`,
+                      width: `calc(${widthPct}% - 4px)`,
+                      cursor: canMove ? 'grab' : 'pointer',
+                      opacity: movingEv?.id === ev.id ? 0.5 : undefined,
+                    }}
                     onClick={() => !drag && onEventClick(ev.meta)}
                   >
                     <div className={s.evBody}>
-                      <b className={s.evTitle}>{ev.title}</b>
-                      {height >= 36 && <span className={s.evSub}>{ev.sub}</span>}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
+                        {(ev.avatarId || ev.avatarName) && (
+                          <span style={{ display: 'inline-flex', flex: 'none', transform: 'scale(0.8)', transformOrigin: 'left center', marginRight: -3 }}>
+                            <Avatar id={ev.avatarId || ev.id} name={ev.avatarName || ev.title} size="xs" />
+                          </span>
+                        )}
+                        <b className={s.evTitle}>{ev.title}</b>
+                      </div>
+                      {height >= 36 && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
+                          {(ev.secondaryAvatarId || ev.secondaryAvatarName) && (
+                            <span style={{ display: 'inline-flex', flex: 'none', transform: 'scale(0.75)', transformOrigin: 'left center', marginRight: -4 }}>
+                              <Avatar id={ev.secondaryAvatarId} name={ev.secondaryAvatarName} role="teacher" size="xs" />
+                            </span>
+                          )}
+                          <span className={s.evSub}>{ev.sub}</span>
+                        </div>
+                      )}
                       {height >= 50 && <span className={s.evTime}>{minToTimeStr(ev.startMin)} – {minToTimeStr(endMin)}</span>}
                     </div>
                     {!ev.muted && onResizeEnd && (
                       <div
                         className={s.resizeHandle}
+                        draggable={false}
+                        onDragStart={(e) => { e.preventDefault(); e.stopPropagation(); }}
                         title="Drag to adjust duration"
                         onClick={(e) => e.stopPropagation()}
                         onPointerDown={(e) => {

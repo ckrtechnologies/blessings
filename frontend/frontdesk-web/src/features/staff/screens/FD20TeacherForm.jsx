@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { IconArrowLeft, IconDeviceFloppy } from '@tabler/icons-react';
 import { Button, Chip, Input } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
+import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import PageHeader from '@shared/web/PageHeader';
 import { Section, Full } from '@shared/web/FormGrid';
 import SearchSelect from '@shared/web/SearchSelect/SearchSelect';
@@ -45,7 +46,7 @@ export default function FD20TeacherForm() {
     permanentAddress: existing?.permanentAddress || '',
     city: existing?.city || 'Karnal',
     empCode: existing?.empCode || '',
-    joiningDate: existing?.joiningDate || '2026-12-17',
+    joiningDate: existing?.joiningDate || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
     employmentType: existing?.employmentType || 'Full-time',
     designation: existing?.designation || 'Therapist / Special Educator',
     speciality: existing?.speciality || activeSpecs[0]?.name || 'Speech Therapy',
@@ -75,6 +76,23 @@ export default function FD20TeacherForm() {
   }));
   const [submitted, setSubmitted] = useState(false);
 
+  useEffect(() => {
+    if (!existing) return;
+    setForm((prev) => ({
+      ...prev,
+      ...existing,
+      avatar: existing.avatar || prev.avatar,
+      phone: (existing.phone || '').replace('+91 ', ''),
+      altPhone: (existing.altPhone || '').replace('+91 ', ''),
+      emergencyPhone: (existing.emergencyPhone || '').replace('+91 ', ''),
+      specialities: existing.specialities?.length
+        ? existing.specialities
+        : existing.speciality
+          ? existing.speciality.split(',').map((x) => x.trim()).filter(Boolean)
+          : prev.specialities,
+    }));
+  }, [existing]);
+
   const set = (k) => (e) => setForm((prev) => ({ ...prev, [k]: e.target.value }));
   const setVal = (k) => (v) => setForm((prev) => ({ ...prev, [k]: v }));
   const toggleDay = (d) => setForm((prev) => ({
@@ -99,7 +117,7 @@ export default function FD20TeacherForm() {
   if (!form.specialities.length) missing.push('At least one therapy / speciality');
   if (!form.joiningDate) missing.push('Joining date');
 
-  const save = () => {
+  const save = async () => {
     setSubmitted(true);
     if (missing.length) {
       toast(`Please fill mandatory fields: ${missing.join(', ')}`);
@@ -114,14 +132,18 @@ export default function FD20TeacherForm() {
       emergencyPhone: form.emergencyPhone.trim() ? (form.emergencyPhone.trim().startsWith('+91') ? form.emergencyPhone.trim() : `+91 ${form.emergencyPhone.trim()}`) : '',
       aadhaar: form.aadhaar.replace(/\D/g, '').slice(-4),
     };
-    if (isEdit && existing) {
-      updateTeacher(existing.id, payload);
-      toast(`Updated employment profile for ${payload.name}`);
-    } else {
-      addTeacher(payload);
-      toast(`Added teacher ${payload.name} with full employment profile`);
+    try {
+      if (isEdit && existing) {
+        await updateTeacher(existing.id, payload);
+        toast(`Updated employment profile for ${payload.name}`);
+      } else {
+        await addTeacher(payload);
+        toast(`Added teacher ${payload.name} with full employment profile`);
+      }
+      go('teachers');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to save teacher'));
     }
-    go('teachers');
   };
 
   return (

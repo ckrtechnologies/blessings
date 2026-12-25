@@ -5,6 +5,7 @@ import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
 import { exportExcel, exportPdf } from '@shared/utils/exportData';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
+import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import PageHeader from '@shared/web/PageHeader';
 import DataTable from '@shared/web/DataTable';
 import { Section } from '@shared/web/FormGrid';
@@ -59,16 +60,20 @@ export default function FD17Rooms() {
     setModalOpen(true);
   };
 
-  const save = () => {
+  const save = async () => {
     if (!form.name.trim()) return;
-    if (editingId) {
-      updateRoom(editingId, { name: form.name.trim(), floor: form.floor, type: form.type, capacity: Number(form.capacity) || 2, status: form.status });
-      toast(`Updated ${form.name}`);
-    } else {
-      addRoom(form);
-      toast(`Added ${form.name}`);
+    try {
+      if (editingId) {
+        await updateRoom(editingId, { name: form.name.trim(), floor: form.floor, type: form.type, capacity: Number(form.capacity) || 2, status: form.status });
+        toast(`Updated ${form.name}`);
+      } else {
+        await addRoom(form);
+        toast(`Added ${form.name}`);
+      }
+      setModalOpen(false);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to save room'));
     }
-    setModalOpen(false);
   };
 
   const exportHeaders = ['ID', 'Room', 'Floor', 'Focus / Type', 'Capacity', 'Booked Slots/wk', 'Status'];

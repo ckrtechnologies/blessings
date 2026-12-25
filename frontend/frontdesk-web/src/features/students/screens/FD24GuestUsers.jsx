@@ -56,7 +56,7 @@ export default function FD24GuestUsers() {
 
   const cols = [
     { key: 'sno', label: 'S.No', sort: false, render: (_g, i) => <span className={p.muted}>{i + 1}</span> },
-    { key: 'name', label: 'Guest Name', sortValue: (g) => g.name, render: (g) => <span><b>{g.name}</b> <span className={p.muted}>({g.id})</span></span> },
+    { key: 'name', label: 'Guest Name', sortValue: (g) => g.name, render: (g) => <span><b>{g.name}</b>{g.code ? <span className={p.muted}> ({g.code})</span> : null}</span> },
     { key: 'phone', label: 'Mobile', render: (g) => g.phone || '—' },
     { key: 'joinedDate', label: 'Signed Up', render: (g) => (g.joinedDate ? formatDate(g.joinedDate) : '—') },
     { key: 'enquiriesCount', label: 'Enquiries', num: true, render: (g) => (g.latestEnq ? `${g.enquiriesCount} (${g.latestEnq.child})` : '0') },

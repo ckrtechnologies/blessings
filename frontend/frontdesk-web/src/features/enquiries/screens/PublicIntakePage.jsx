@@ -42,13 +42,21 @@ export default function PublicIntakePage() {
     try {
       await submitPublicIntake({
         token,
-        child: { name: child || data?.childName || '', dob: dob || undefined },
-        father: { name: fatherName, phone: fatherPhone },
-        mother: { name: motherName, phone: motherPhone },
+        child: {
+          name: (child || data?.childName || '').trim(),
+          age: Math.min(25, Math.max(1, Number(data?.childAge || 4) || 4)),
+          gender: 'boy',
+        },
+        father: { name: fatherName, mobile: fatherPhone },
+        mother: { name: motherName, mobile: motherPhone },
         issues,
         foodAllergyDetails,
         medicines,
-        declaration: true,
+        declaration: {
+          accepted: true,
+          name: (motherName || fatherName || data?.parentName || 'Parent').trim(),
+          textVersion: 'v1.0',
+        },
       }).unwrap();
     } catch (apiErr) {
       setErr(apiErr?.data?.error?.message || 'Unable to submit questionnaire.');

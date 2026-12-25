@@ -32,8 +32,8 @@ export const redisConfig = {
 };
 
 export const storageConfig = {
-  publicDir: process.env.CDN_PUBLIC_DIR || '/srv/cdn/blessings',
-  privateDir: process.env.CDN_PRIVATE_DIR || '/srv/private/blessings',
+  publicDir: process.env.CDN_PUBLIC_DIR || '../uploads',
+  privateDir: process.env.CDN_PRIVATE_DIR || '../uploads-private',
 };
 
 export const integrationConfig = {

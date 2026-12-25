@@ -7,7 +7,7 @@ import { toMin } from '../../data/content';
 import s from '../desk.module.css';
 
 const DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const TODAY_ISO = '2026-12-01';
+const TODAY_ISO = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
 const fmtRange = (start, mins = 30) => {
   const st = toMin(start);

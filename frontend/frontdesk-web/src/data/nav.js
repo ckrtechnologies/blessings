@@ -6,7 +6,7 @@ export const navGroups = [
     { id: 'FD-22', label: 'Attendance', icon: 'IconChecklist', path: 'attendance' },
   ] },
   { title: 'Calendars', items: [
-    { id: 'FD-07', label: 'OPD', icon: 'IconCalendarEvent', path: 'appointments' },
+    { id: 'FD-07', label: 'OPD/PTM', icon: 'IconCalendarEvent', path: 'appointments' },
     { id: 'FD-09', label: 'Sessions', icon: 'IconCalendarTime', path: 'sessions' },
   ] },
   { title: 'Students', items: [
@@ -24,6 +24,7 @@ export const navGroups = [
   ] },
   { title: 'Staff', items: [
     { id: 'FD-23', label: 'My Shifts', icon: 'IconClock', path: 'logins' },
+    { id: 'FD-25', label: 'Profile', icon: 'IconUserCircle', path: 'profile' },
   ] },
 ];
 export const receptionist = {

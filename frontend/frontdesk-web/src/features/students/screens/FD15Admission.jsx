@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { IconArrowLeft, IconFileTypePdf, IconPlus, IconTrash } from '@tabler/icons-react';
 import { Button, Chip, Input, Modal } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
 import { formatINR } from '@shared/utils/format';
 import { computeProrataFee, useProtoStore } from '@shared/mocks/ProtoStoreContext';
+import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import PageHeader from '@shared/web/PageHeader';
 import { Section, Full } from '@shared/web/FormGrid';
 import SearchSelect from '@shared/web/SearchSelect/SearchSelect';
 import AvatarPicker from '@shared/web/AvatarPicker/AvatarPicker';
-import { feeSlabs, INTAKE_CONDITIONS } from '../../../data/content';
+import { INTAKE_CONDITIONS } from '../../../data/content';
 import useGo from '../../../hooks/useGo';
 import s from '@shared/web/page.module.css';
 
@@ -20,7 +21,7 @@ export default function FD15Admission() {
   const { pathname } = useLocation();
   const go = useGo();
   const toast = useToast();
-  const { enquiries, students, intakes, intakeStatus, therapists, specialities, admitStudent, updateStudent } = useProtoStore();
+  const { enquiries, students, intakes, intakeStatus, therapists, specialities, feeSlabs, admitStudent, updateStudent, deleteStudent, uploadIntakeReport } = useProtoStore();
 
   const isEdit = pathname.includes('/student-edit');
   const existing = useMemo(() => (isEdit && id ? students.find((x) => x.id === id) : null), [isEdit, id, students]);
@@ -66,6 +67,8 @@ export default function FD15Admission() {
     email: existing?.email || '',
   }));
   const [status, setStatus] = useState(existing?.status || 'Active');
+  const [reportUrl, setReportUrl] = useState(existing?.reportUrl || (typeof savedIntake.file === 'string' ? savedIntake.file : '') || '');
+  const [uploadingReport, setUploadingReport] = useState(false);
   const [consent, setConsent] = useState(true);
   const [rows, setRows] = useState(() => (existing?.therapies?.length ? existing.therapies.map((x) => ({ ...x })) : [{ t: activeTherapies[0]?.id || 'speech', th: therapists[0]?.id || '' }]));
   const [slab, setSlab] = useState(existing?.hours || 1);
@@ -73,29 +76,122 @@ export default function FD15Admission() {
   const [startDate, setStartDate] = useState(() => existing?.since || new Date().toISOString().slice(0, 10));
   const [savedAdm, setSavedAdm] = useState(null);
   const [showErrors, setShowErrors] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
-  const fee = (feeSlabs.find((x) => x.hours === slab) || feeSlabs[0]).fee;
+  useEffect(() => {
+    if (!existing) return;
+    const cap = (v, fb) => (v ? String(v).charAt(0).toUpperCase() + String(v).slice(1).toLowerCase() : fb);
+    setChild({
+      avatar: existing.avatar || 'c01',
+      name: existing.name || '',
+      dob: existing.dob || '2021-03-14',
+      age: String(existing.age || 4),
+      gender: cap(existing.gender, 'Boy'),
+      place: existing.area || 'Karnal',
+      weight: existing.weight || '',
+      height: existing.height || '',
+      diagnosis: existing.concern || '',
+      aadhaar: existing.aadhaar || '',
+      address: existing.address || '',
+    });
+    setYes(existing.conditions || []);
+    setAllergyNote(existing.allergyNote || '');
+    setMedicines(existing.medicines || 'None');
+    setFather({
+      name: existing.father?.name || '',
+      age: existing.father?.age || '',
+      occ: existing.father?.occ || existing.father?.occupation || '',
+      place: existing.father?.place || 'Karnal',
+      phone: existing.father?.phone || existing.father?.mobile || '',
+      aadhaar: existing.father?.aadhaar || existing.father?.aadhaarLast4 || '',
+    });
+    setMother({
+      name: existing.mother?.name || '',
+      age: existing.mother?.age || '',
+      occ: existing.mother?.occ || existing.mother?.occupation || '',
+      place: existing.mother?.place || 'Karnal',
+      phone: existing.mother?.phone || existing.mother?.mobile || (existing.phone ? existing.phone.replace('+91 ', '') : ''),
+      aadhaar: existing.mother?.aadhaar || existing.mother?.aadhaarLast4 || '',
+    });
+    setLogin({
+      relation: cap(existing.relation, 'Mother'),
+      phone: existing.phone ? existing.phone.replace('+91 ', '') : '',
+      email: existing.email || '',
+    });
+    setStatus(existing.status || 'Active');
+    setRows(existing.therapies?.length ? existing.therapies.map((x) => ({ ...x })) : [{ t: activeTherapies[0]?.id || '', th: therapists[0]?.id || '' }]);
+    setSlab(existing.hours || 1);
+    setDisc(existing.discount || 0);
+    setReportUrl(existing.reportUrl || '');
+    setStartDate(existing.since || new Date().toISOString().slice(0, 10));
+  }, [existing]);
+
+  const slabOptions = useMemo(() => {
+    if (!feeSlabs.length) return [];
+    const byH = new Map(feeSlabs.map((x) => [Number(x.hours), Number(x.fee || 0)]));
+    const unitFee = byH.get(1) || Number(feeSlabs[0]?.fee || 0);
+    const steps = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
+    return steps.map((h) => ({
+      hours: h,
+      fee: byH.has(h) ? byH.get(h) : Math.round(unitFee * h),
+    }));
+  }, [feeSlabs]);
+  const fee = (slabOptions.find((x) => Number(x.hours) === Number(slab)) || slabOptions[0] || { fee: 0 }).fee;
   const netFee = Math.max(0, fee - (Number(disc) || 0));
   const firstMonthFee = computeProrataFee(fee, disc, startDate);
 
   const errors = useMemo(() => {
     const e = {};
-    if (!child.name.trim()) e.childName = 'Child name is required';
-    if (!child.dob) e.dob = 'Date of birth is required';
-    if (!String(child.age).trim() || Number(child.age) <= 0) e.age = 'Age is required';
+    const cleanMob = (v) => String(v || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (!child.name.trim() || child.name.trim().length < 2) e.childName = 'Child name must be at least 2 characters';
+    if (!child.dob || !/^\d{4}-\d{2}-\d{2}$/.test(child.dob)) e.dob = 'Date of birth is required';
+    else if (child.dob > todayIso) e.dob = 'Date of birth cannot be in the future';
+    if (!String(child.age).trim() || Number(child.age) < 1 || Number(child.age) > 25) e.age = 'Age must be between 1 and 25 yrs';
     if (!child.gender) e.gender = 'Gender is required';
-    if (!(login.phone || mother.phone).trim()) e.loginPhone = 'Parent login mobile is required';
+    if (String(child.weight || '').trim() && !(Number(child.weight) > 0)) e.weight = 'Enter a positive weight (kg)';
+    if (String(child.height || '').trim() && !(Number(child.height) > 0)) e.height = 'Enter a positive height (cm)';
+    if (String(child.aadhaar || '').trim() && !/^\d{4}$/.test(String(child.aadhaar).trim())) e.aadhaar = 'Enter exactly 4 digits';
+    if (String(father.age || '').trim() && (Number(father.age) < 18 || Number(father.age) > 100)) e.fatherAge = 'Age must be 18–100';
+    if (String(father.phone || '').trim() && !/^[6-9]\d{9}$/.test(cleanMob(father.phone))) e.fatherPhone = 'Enter a valid 10-digit mobile';
+    if (String(father.aadhaar || '').trim() && !/^\d{4}$/.test(String(father.aadhaar).trim())) e.fatherAadhaar = 'Enter exactly 4 digits';
+    if (String(mother.age || '').trim() && (Number(mother.age) < 18 || Number(mother.age) > 100)) e.motherAge = 'Age must be 18–100';
+    if (String(mother.phone || '').trim() && !/^[6-9]\d{9}$/.test(cleanMob(mother.phone))) e.motherPhone = 'Enter a valid 10-digit mobile';
+    if (String(mother.aadhaar || '').trim() && !/^\d{4}$/.test(String(mother.aadhaar).trim())) e.motherAadhaar = 'Enter exactly 4 digits';
+    if (!login.relation) e.relation = 'Login relation is required';
+    const lm = cleanMob(login.phone || mother.phone);
+    if (!lm) e.loginPhone = 'Parent login mobile is required';
+    else if (!/^[6-9]\d{9}$/.test(lm)) e.loginPhone = 'Enter a valid 10-digit Indian mobile';
+    if (String(login.email || '').trim() && !/^\S+@\S+\.\S+$/.test(String(login.email).trim())) e.email = 'Enter a valid email address';
     if (!consent) e.consent = 'Parent consent declaration is required';
     if (!startDate) e.startDate = 'Start date is required';
+    if (fee > 0 && String(disc).trim() !== '' && (Number(disc) < 0 || Number(disc) > fee)) {
+      e.discount = `Discount must be between ₹0 and ₹${fee.toLocaleString('en-IN')}`;
+    }
+    const validRows = rows.filter((r) => r.t && r.th);
+    if (!validRows.length) e.therapies = 'Select at least one therapy and teacher';
+    else {
+      const seen = new Set();
+      for (const r of validRows) {
+        const k = `${r.t}|${r.th}`;
+        if (seen.has(k)) {
+          e.therapies = 'Duplicate therapy & teacher pair';
+          break;
+        }
+        seen.add(k);
+      }
+    }
     return e;
-  }, [child, login.phone, mother.phone, consent, startDate]);
+  }, [child, father, mother, login.relation, login.phone, login.email, consent, startDate, rows, disc, fee]);
 
   const missingCount = Object.keys(errors).length;
 
-  const save = () => {
+  const save = async () => {
     setShowErrors(true);
     if (missingCount > 0) {
-      toast(`Please fill ${missingCount} mandatory field${missingCount > 1 ? 's' : ''} marked in red`);
+      toast.error(`Please fix ${missingCount} validation error${missingCount > 1 ? 's' : ''} marked in red`);
       return;
     }
     const payload = {
@@ -124,19 +220,42 @@ export default function FD15Admission() {
       alerts: yes.filter((c) => ['Fits', 'Seizures', 'Food Allergy'].includes(c)),
       allergyNote,
       medicines,
+      reportUrl: reportUrl || null,
       since: startDate,
       startDate,
       status,
     };
-    if (existing) {
-      updateStudent(existing.id, payload);
-      toast(`Updated student ${child.name}`);
-      go(`student/${existing.id}`);
-      return;
+    setSaving(true);
+    try {
+      if (existing) {
+        await updateStudent(existing.id, payload);
+        toast(`Updated student ${child.name}`);
+        go(`student/${existing.id}`);
+        return;
+      }
+      const admCode = await admitStudent(payload);
+      setSavedAdm(admCode);
+      toast(`Admission saved as ${admCode}`);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to complete admission'));
+    } finally {
+      setSaving(false);
     }
-    const admCode = admitStudent(payload);
-    setSavedAdm(admCode);
-    toast(`Admission saved as ${admCode}`);
+  };
+
+  const confirmDelete = async () => {
+    if (!existing || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteStudent(existing.id);
+      setDeleteOpen(false);
+      toast(`Deleted student ${existing.name}`);
+      go('students');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to delete student'));
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -151,7 +270,7 @@ export default function FD15Admission() {
 
       {enq && (
         <div className={s.banner}>
-          Pre-filled from enquiry <b>{enq.id}</b> ({enq.child}) · Questionnaire status: <b>{intakeStatus[enq.id] || 'Not started'}</b>. Review and complete the plan below.
+          Pre-filled from enquiry <b>{enq.code || enq.child}</b> ({enq.child}) · Questionnaire status: <b>{intakeStatus[enq.id] || 'Not started'}</b>. Review and complete the plan below.
         </div>
       )}
 
@@ -164,14 +283,31 @@ export default function FD15Admission() {
       <Section title="1. Child information" desc="Pre-filled from the paper questionnaire. Edit anything that changed.">
         <AvatarPicker role="student" name={child.name} value={child.avatar} onChange={(v) => setChild((c) => ({ ...c, avatar: v }))} />
         <Input label="Child's full name *" value={child.name} onChange={(e) => setChild((c) => ({ ...c, name: e.target.value }))} placeholder="e.g. Advik Rana" error={errors.childName} />
-        <Input label="Date of birth *" type="date" value={child.dob} onChange={(e) => setChild((c) => ({ ...c, dob: e.target.value }))} error={errors.dob} />
+        <Input
+          label="Date of birth *"
+          type="date"
+          value={child.dob}
+          onChange={(e) => {
+            const nextDob = e.target.value;
+            let nextAge = child.age;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(nextDob)) {
+              const [y, m, d] = nextDob.split('-').map(Number);
+              const now = new Date();
+              let yrs = now.getFullYear() - y;
+              if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) yrs -= 1;
+              nextAge = String(Math.max(1, yrs));
+            }
+            setChild((c) => ({ ...c, dob: nextDob, age: nextAge }));
+          }}
+          error={errors.dob}
+        />
         <Input label="Age (yrs) *" type="number" value={child.age} onChange={(e) => setChild((c) => ({ ...c, age: e.target.value }))} error={errors.age} />
         <SearchSelect label="Gender *" value={child.gender} onChange={(v) => setChild((c) => ({ ...c, gender: v }))} options={['Boy', 'Girl', 'Other'].map((g) => ({ value: g, label: g }))} />
         <Input label="Place / Area" value={child.place} onChange={(e) => setChild((c) => ({ ...c, place: e.target.value }))} />
-        <Input label="Weight" value={child.weight} onChange={(e) => setChild((c) => ({ ...c, weight: e.target.value }))} placeholder="kg" />
-        <Input label="Height" value={child.height} onChange={(e) => setChild((c) => ({ ...c, height: e.target.value }))} placeholder="cm" />
+        <Input label="Weight" value={child.weight} onChange={(e) => setChild((c) => ({ ...c, weight: e.target.value }))} placeholder="kg" error={errors.weight} />
+        <Input label="Height" value={child.height} onChange={(e) => setChild((c) => ({ ...c, height: e.target.value }))} placeholder="cm" error={errors.height} />
         <Input label="Diagnosis / Concern" value={child.diagnosis} onChange={(e) => setChild((c) => ({ ...c, diagnosis: e.target.value }))} />
-        <Input label="Child's Aadhaar (last 4 digits)" maxLength={4} value={child.aadhaar} onChange={(e) => setChild((c) => ({ ...c, aadhaar: e.target.value }))} hint="Only the last 4 digits are stored" />
+        <Input label="Child's Aadhaar (last 4 digits)" maxLength={4} value={child.aadhaar} onChange={(e) => setChild((c) => ({ ...c, aadhaar: e.target.value }))} hint="Only the last 4 digits are stored" error={errors.aadhaar} />
         <Full><Input label="Full address" value={child.address} onChange={(e) => setChild((c) => ({ ...c, address: e.target.value }))} placeholder="House no., Sector / Street, City" /></Full>
       </Section>
 
@@ -179,32 +315,82 @@ export default function FD15Admission() {
         <Full><div className={s.chipWrap}>{INTAKE_CONDITIONS.map((c) => <Chip key={c} active={yes.includes(c)} onClick={() => setYes(yes.includes(c) ? yes.filter((x) => x !== c) : [...yes, c])}>{c}{yes.includes(c) ? ' · Yes' : ''}</Chip>)}</div></Full>
         <Input label="Food allergy details" value={allergyNote} onChange={(e) => setAllergyNote(e.target.value)} placeholder="If Food Allergy is Yes" />
         <Input label="On-going medicines" value={medicines} onChange={(e) => setMedicines(e.target.value)} />
-        {savedIntake.file && <Full><span className={s.upload}><IconFileTypePdf size={22} /><span>Diagnosis report attached from questionnaire</span></span></Full>}
+        <Full>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <label className={s.upload} style={{ cursor: uploadingReport ? 'wait' : 'pointer' }}>
+              <IconFileTypePdf size={22} />
+              <span>{uploadingReport ? 'Uploading…' : reportUrl ? 'Replace diagnosis report (PDF / Image)' : 'Attach diagnosis report (PDF / Image)'}</span>
+              <input
+                type="file"
+                accept=".pdf,image/png,image/jpeg,image/webp"
+                hidden
+                disabled={uploadingReport}
+                onChange={(ev) => {
+                  const picked = ev.target.files?.[0];
+                  if (!picked) return;
+                  if (!['application/pdf', 'image/png', 'image/jpeg', 'image/webp'].includes(picked.type)) {
+                    toast.error('Select a PDF, PNG, JPEG, or WEBP file');
+                    return;
+                  }
+                  if (picked.size > 10 * 1024 * 1024) {
+                    toast.error('File must be 10 MB or smaller');
+                    return;
+                  }
+                  setUploadingReport(true);
+                  const reader = new FileReader();
+                  reader.onload = async () => {
+                    try {
+                      const targetId = existing?.enquiryId || existing?.id || enq?.id || 'student';
+                      const res = await uploadIntakeReport(targetId, { fileName: picked.name, dataUrl: String(reader.result) });
+                      setReportUrl(res.url || '');
+                      toast(`Uploaded ${res.fileName}`);
+                    } catch (err) {
+                      toast.error(getApiErrorMessage(err, 'Unable to upload report'));
+                    } finally {
+                      setUploadingReport(false);
+                    }
+                  };
+                  reader.readAsDataURL(picked);
+                }}
+              />
+            </label>
+            {reportUrl && (
+              <a
+                href={`${(import.meta.env.VITE_API_URL || 'http://localhost:4000/api/v1').replace(/\/api\/v1\/?$/, '')}${reportUrl}`}
+                target="_blank"
+                rel="noreferrer"
+                className={s.link}
+              >
+                View attached report
+              </a>
+            )}
+          </div>
+        </Full>
       </Section>
 
       <Section title="3. Father">
         <Input label="Father's name" value={father.name} onChange={(e) => setFather((x) => ({ ...x, name: e.target.value }))} />
-        <Input label="Age" type="number" value={father.age} onChange={(e) => setFather((x) => ({ ...x, age: e.target.value }))} />
+        <Input label="Age" type="number" value={father.age} onChange={(e) => setFather((x) => ({ ...x, age: e.target.value }))} error={errors.fatherAge} />
         <Input label="Occupation" value={father.occ} onChange={(e) => setFather((x) => ({ ...x, occ: e.target.value }))} />
         <Input label="Place" value={father.place} onChange={(e) => setFather((x) => ({ ...x, place: e.target.value }))} />
-        <Input label="Contact number" prefix="+91" value={father.phone} onChange={(e) => setFather((x) => ({ ...x, phone: e.target.value }))} />
-        <Input label="Aadhaar (last 4 digits)" maxLength={4} value={father.aadhaar} onChange={(e) => setFather((x) => ({ ...x, aadhaar: e.target.value }))} />
+        <Input label="Contact number" prefix="+91" value={father.phone} onChange={(e) => setFather((x) => ({ ...x, phone: e.target.value }))} error={errors.fatherPhone} />
+        <Input label="Aadhaar (last 4 digits)" maxLength={4} value={father.aadhaar} onChange={(e) => setFather((x) => ({ ...x, aadhaar: e.target.value }))} error={errors.fatherAadhaar} />
       </Section>
 
       <Section title="4. Mother">
         <Input label="Mother's name" value={mother.name} onChange={(e) => setMother((x) => ({ ...x, name: e.target.value }))} />
-        <Input label="Age" type="number" value={mother.age} onChange={(e) => setMother((x) => ({ ...x, age: e.target.value }))} />
+        <Input label="Age" type="number" value={mother.age} onChange={(e) => setMother((x) => ({ ...x, age: e.target.value }))} error={errors.motherAge} />
         <Input label="Occupation" value={mother.occ} onChange={(e) => setMother((x) => ({ ...x, occ: e.target.value }))} />
         <Input label="Place" value={mother.place} onChange={(e) => setMother((x) => ({ ...x, place: e.target.value }))} />
-        <Input label="Contact number" prefix="+91" value={mother.phone} onChange={(e) => setMother((x) => ({ ...x, phone: e.target.value }))} />
-        <Input label="Aadhaar (last 4 digits)" maxLength={4} value={mother.aadhaar} onChange={(e) => setMother((x) => ({ ...x, aadhaar: e.target.value }))} />
+        <Input label="Contact number" prefix="+91" value={mother.phone} onChange={(e) => setMother((x) => ({ ...x, phone: e.target.value }))} error={errors.motherPhone} />
+        <Input label="Aadhaar (last 4 digits)" maxLength={4} value={mother.aadhaar} onChange={(e) => setMother((x) => ({ ...x, aadhaar: e.target.value }))} error={errors.motherAadhaar} />
       </Section>
 
       <Section title="5. Parent app login" desc="This mobile number becomes the parent's login. A temporary password is generated.">
         <SearchSelect label="Login for *" value={login.relation} onChange={(v) => setLogin((x) => ({ ...x, relation: v }))} options={['Mother', 'Father', 'Guardian'].map((r) => ({ value: r, label: r }))} />
         <Input label="Login mobile *" prefix="+91" value={login.phone} onChange={(e) => setLogin((x) => ({ ...x, phone: e.target.value }))} error={errors.loginPhone} />
-        <Input label="Email (optional)" value={login.email} onChange={(e) => setLogin((x) => ({ ...x, email: e.target.value }))} />
-        {existing && <SearchSelect label="Student status" value={status} onChange={setStatus} options={['Active', 'Paused'].map((st) => ({ value: st, label: st }))} />}
+        <Input label="Email (optional)" value={login.email} onChange={(e) => setLogin((x) => ({ ...x, email: e.target.value }))} error={errors.email} />
+        {existing && <SearchSelect label="Student status" value={status} onChange={setStatus} options={['Active', 'Paused', 'Inactive'].map((st) => ({ value: st, label: st }))} />}
       </Section>
 
       <Section title="6. Declaration & consent">
@@ -237,38 +423,64 @@ export default function FD15Admission() {
           ))}
         </Full>
         <Full><Button size="sm" block={false} variant="secondary" onClick={() => setRows([...rows, { t: activeTherapies[1]?.id || activeTherapies[0].id, th: therapists[1]?.id || therapists[0].id }])}><IconPlus size={16} />Add therapy</Button></Full>
+        {errors.therapies && <Full><span style={{ color: '#dc2626', fontSize: 13, fontWeight: 600 }}>{errors.therapies}</span></Full>}
       </Section>
 
-      <Section title="8. Fee plan" desc={existing ? 'View-only for Front Desk. Already-raised/paid invoices stay locked; plan changes apply from the next billing cycle via Super Admin.' : "Hour slab from the centre's rate card (hours per day, charged monthly)."}>
-        {existing ? (
-          <>
-            <Input label="Hours per day" value={`${slab} hrs/day · ${formatINR(fee)}/month`} readOnly />
-            <Input label="Discount per month (₹)" value={formatINR(disc)} readOnly />
-            <Input label="Admission / Start date" type="date" value={startDate} readOnly />
-            <Input label="Monthly fee after discount" value={formatINR(netFee)} readOnly />
-          </>
-        ) : (
-          <>
-            <SearchSelect
-              label="Hours per day *"
-              value={slab}
-              onChange={(v) => setSlab(Number(v))}
-              options={feeSlabs.map((x) => ({ value: x.hours, label: `${x.hours} hrs/day · ${formatINR(x.fee)}/month` }))}
-            />
-            <Input label="Discount per month (₹)" value="Super Admin only" readOnly />
-            <Input label="Admission / Start date *" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} error={errors.startDate} />
-            <Input label="Monthly fee (from 1st of next month)" value={formatINR(netFee)} readOnly />
-            {firstMonthFee.isProrata && (
-              <Input label={`First month pro-rata (${firstMonthFee.billDays}/${firstMonthFee.daysInMonth} days)`} value={formatINR(firstMonthFee.net)} readOnly />
-            )}
-          </>
+      <Section title="8. Fee plan" desc={existing ? 'Hour slab, monthly discount, and start date. Already-raised/paid invoices stay locked; plan changes apply from the next billing cycle.' : "Hour slab from the centre's rate card (hours per day, charged monthly)."}>
+        <SearchSelect
+          label="Hours per day *"
+          value={slab}
+          onChange={(v) => setSlab(Number(v))}
+          options={slabOptions.map((x) => ({ value: x.hours, label: `${x.hours} hrs/day · ${formatINR(x.fee)}/month` }))}
+        />
+        <Input
+          label="Discount per month (₹)"
+          type="number"
+          min={0}
+          max={fee}
+          value={disc}
+          onChange={(e) => setDisc(e.target.value)}
+          error={errors.discount}
+        />
+        <Input
+          label="Admission / Start date *"
+          type="date"
+          value={startDate}
+          onChange={(e) => setStartDate(e.target.value)}
+          error={errors.startDate}
+        />
+        <Input label="Monthly fee after discount" value={formatINR(netFee)} readOnly />
+        {!existing && firstMonthFee.isProrata && (
+          <Input label={`First month pro-rata (${firstMonthFee.billDays}/${firstMonthFee.daysInMonth} days)`} value={formatINR(firstMonthFee.net)} readOnly />
         )}
       </Section>
 
       <div className={s.sticky}>
-        <Button size="sm" block={false} variant="outline" onClick={() => go(existing ? `student/${existing.id}` : enq ? 'enquiries' : 'students')}>Cancel</Button>
-        <Button size="sm" block={false} onClick={save}>{existing ? 'Save changes' : 'Save admission'}</Button>
+        {existing && (
+          <Button size="sm" block={false} variant="danger" disabled={saving || deleting} onClick={() => setDeleteOpen(true)}>
+            <IconTrash size={15} />Delete student
+          </Button>
+        )}
+        <Button size="sm" block={false} variant="outline" disabled={saving} onClick={() => go(existing ? `student/${existing.id}` : enq ? 'enquiries' : 'students')}>Cancel</Button>
+        <Button size="sm" block={false} disabled={saving} onClick={save}>{saving ? 'Saving…' : existing ? 'Save changes' : 'Save admission'}</Button>
       </div>
+
+      <Modal
+        open={deleteOpen}
+        onClose={() => !deleting && setDeleteOpen(false)}
+        title={existing ? `Delete student · ${existing.name}` : 'Delete student'}
+        width="sm"
+        footer={
+          <>
+            <Button size="sm" block={false} variant="outline" disabled={deleting} onClick={() => setDeleteOpen(false)}>Cancel</Button>
+            <Button size="sm" block={false} variant="danger" disabled={deleting} onClick={confirmDelete}>{deleting ? 'Deleting…' : 'Delete student'}</Button>
+          </>
+        }
+      >
+        <p style={{ margin: 0, fontSize: 14, color: 'var(--color-text-secondary)' }}>
+          This will permanently remove <b>{existing?.name}</b> ({existing?.adm}), their intake record, enrolments, and scheduled sessions. Students with recorded payments cannot be deleted (set status to Inactive instead).
+        </p>
+      </Modal>
 
       <Modal open={!!savedAdm} onClose={() => { setSavedAdm(null); go('students'); }} title="Admission saved" width="sm"
         footer={<><Button size="sm" block={false} variant="outline" onClick={() => { setSavedAdm(null); go('sessions'); }}>Book sessions</Button><Button size="sm" block={false} onClick={() => { setSavedAdm(null); go('students'); }}>Go to students</Button></>}>

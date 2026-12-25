@@ -1,5 +1,6 @@
 // Screen registry in flow order (sidebar order = prev/next order). One screen per file.
 import FD01Login, { meta as m01 } from './features/access/screens/FD01Login';
+import FD25Profile, { meta as m25 } from './features/access/screens/FD25Profile';
 import FD00Overview, { meta as m00 } from './features/overview/screens/FD00Overview';
 import FD22Attendance, { meta as m22 } from './features/overview/screens/FD22Attendance';
 import FD23StaffLogins, { meta as m23 } from './features/overview/screens/FD23StaffLogins';
@@ -22,7 +23,7 @@ import FD09Sessions, { meta as m09 } from './features/sessions/screens/FD09Sessi
 import FD10FeeStructure, { meta as m10 } from './features/fees/screens/FD10FeeStructure';
 
 export default [
-  [FD01Login, m01], [FD00Overview, m00], [FD22Attendance, m22], [FD23StaffLogins, m23], [FD03Enquiries, m03], [FD14EnquiryDetail, m14], [FD12Intake, m12], [FD07Appointments, m07],
+  [FD01Login, m01], [FD25Profile, m25], [FD00Overview, m00], [FD22Attendance, m22], [FD23StaffLogins, m23], [FD03Enquiries, m03], [FD14EnquiryDetail, m14], [FD12Intake, m12], [FD07Appointments, m07],
   [FD02Students, m02], [FD15Admission, m15], [FD15Admission, m15Edit], [FD04Student360, m04], [FD24GuestUsers, m24], [FD16Teachers, m16], [FD20TeacherForm, m20], [FD20TeacherForm, m20Edit], [FD17Rooms, m17], [FD18Specialities, m18], [FD13Allocations, m13], [FD09Sessions, m09],
   [FD10FeeStructure, m10],
 ].map(([Component, meta]) => ({ Component, meta }));

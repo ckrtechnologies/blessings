@@ -103,11 +103,28 @@ export function createFeesService(repo = feesRepository, { runInTx = withTx } = 
 
     async getStudentLedger(studentId) {
       const ledger = await repo.getStudentLedger(studentId);
-      const totalDue = ledger.fees.reduce((s, f) => s + Number(f.amountPaise || 0), 0);
-      const totalPaid = ledger.fees.reduce((s, f) => s + Number(f.paidPaise || 0), 0);
+      const curMonth = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 7);
+      const fees = (ledger.fees || []).map((f) => {
+        const mIso =
+          f.month instanceof Date
+            ? f.month.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 7)
+            : String(f.month || '').slice(0, 7);
+        const isUpcoming = mIso > curMonth && f.status === 'due' && Number(f.paidPaise || 0) === 0;
+        return {
+          ...f,
+          displayStatus: isUpcoming ? 'upcoming' : f.status,
+        };
+      });
+      const currentDue = fees
+        .filter((f) => f.displayStatus !== 'upcoming')
+        .reduce((s, f) => s + Number(f.amountPaise || 0), 0);
+      const currentPaid = fees
+        .filter((f) => f.displayStatus !== 'upcoming')
+        .reduce((s, f) => s + Number(f.paidPaise || 0), 0);
       return {
         ...ledger,
-        balancePaise: Math.max(0, totalDue - totalPaid),
+        fees,
+        balancePaise: Math.max(0, currentDue - currentPaid),
       };
     },
 

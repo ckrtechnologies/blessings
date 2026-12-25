@@ -136,6 +136,11 @@ export function createAppointmentsRepository(db = null) {
       );
       return mapRow(rows[0] || null);
     },
+
+    async deleteById(id) {
+      const { rows } = await query(db, `DELETE FROM owner_appointments WHERE id = $1 RETURNING id`, [id]);
+      return rows[0] || null;
+    },
   };
 }
 

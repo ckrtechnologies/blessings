@@ -42,6 +42,14 @@ export function createIntakeController(service = intakeService) {
       });
       return respond.ok(res, intake);
     },
+
+    async uploadReport(req, res) {
+      const saved = await service.uploadReport({
+        enquiryId: req.validated.params.id,
+        ...req.validated.body,
+      });
+      return respond.created(res, saved);
+    },
   };
 }
 

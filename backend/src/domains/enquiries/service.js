@@ -1,5 +1,5 @@
 import { withTx } from '../../shared/db/withTx.js';
-import { NotFound } from '../../shared/errors/index.js';
+import { Conflict, NotFound } from '../../shared/errors/index.js';
 import { parsePagination } from '../../shared/http/paginate.js';
 import { appointmentsService } from '../appointments/service.js';
 import { enquiriesRepository } from './repository.js';
@@ -103,6 +103,18 @@ export function createEnquiriesService(
         ...created,
         loggedByName: user.name || 'Staff',
       };
+    },
+
+    async deleteEnquiry(enquiryId) {
+      const enquiry = await repo.findById(enquiryId);
+      if (!enquiry) {
+        throw new NotFound('NOT_FOUND', 'Enquiry not found');
+      }
+      if (enquiry.studentId || enquiry.status === 'converted') {
+        throw new Conflict('ALREADY_CONVERTED', 'Cannot delete an enquiry that has already been admitted as a student');
+      }
+      await repo.deleteEnquiry(enquiryId);
+      return { deleted: true, id: enquiryId };
     },
   };
 }

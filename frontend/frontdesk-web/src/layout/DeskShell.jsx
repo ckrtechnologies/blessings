@@ -4,11 +4,23 @@ import PanelLayout from '@shared/layout/PanelLayout';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import useGo from '../hooks/useGo';
 import { navGroups, receptionist, alerts } from '../data/nav';
+import { resolveAvatarUrl } from '../features/access/screens/FD25Profile';
 
 export default function DeskShell({ meta, children }) {
   const go = useGo();
   const { accessToken, refreshToken, user: authUser } = useSelector((s) => s.auth);
-  const { students, enquiries, therapists, appointments, staffLogout } = useProtoStore();
+  const {
+    students,
+    enquiries,
+    therapists,
+    appointments,
+    staffLogout,
+    dateRange,
+    setDateRange,
+    customRange,
+    setCustomRange,
+    dateBounds,
+  } = useProtoStore();
 
   if (!meta.bare && !accessToken && !refreshToken) {
     return <Navigate to="/login" replace />;
@@ -19,7 +31,7 @@ export default function DeskShell({ meta, children }) {
         name: authUser.name || receptionist.name,
         title: 'Front Desk',
         email: authUser.email || authUser.mobile || receptionist.email,
-        avatar: 'frontdesk',
+        avatar: resolveAvatarUrl(authUser.avatarUrl) || 'frontdesk',
       }
     : receptionist;
 
@@ -33,7 +45,7 @@ export default function DeskShell({ meta, children }) {
     }
     for (const e of enquiries) {
       if ((e.id + e.child + e.parent + e.phone).toLowerCase().includes(q)) {
-        out.push({ key: `en-${e.id}`, type: 'Enquiry', label: `${e.child} (${e.id})`, sub: `${e.parent} · ${e.phone} · ${e.stage || 'Working'}`, path: `enquiry/${e.id}` });
+        out.push({ key: `en-${e.id}`, type: 'Enquiry', label: e.code ? `${e.child} (${e.code})` : e.child, sub: `${e.parent} · ${e.phone} · ${e.stage || 'Working'}`, path: `enquiry/${e.id}` });
       }
     }
     for (const t of therapists) {
@@ -58,6 +70,7 @@ export default function DeskShell({ meta, children }) {
       active={meta.navId || meta.id}
       user={displayUser}
       alerts={alerts}
+      dateControl={{ dateRange, setDateRange, customRange, setCustomRange, dateBounds }}
       searchHint="Search student, enquiry, parent, mobile or teacher…"
       onSearch={onSearch}
       onGo={go}

@@ -13,6 +13,8 @@ export const listTimetableQuery = z.object({
   studentId: z.string().uuid().optional(),
   therapistId: z.string().uuid().optional(),
   on: z.string().regex(dateRegex, 'Use YYYY-MM-DD').optional(),
+  from: z.string().regex(dateRegex, 'Use YYYY-MM-DD').optional(),
+  to: z.string().regex(dateRegex, 'Use YYYY-MM-DD').optional(),
 });
 
 export const createSlotsBody = z.object({
@@ -27,10 +29,12 @@ export const createSlotsBody = z.object({
     .refine((v) => (v * 2) % 1 === 0, 'Hours must be in 0.5 increments'),
   room: z.string().trim().max(80).optional().nullable(),
   validFrom: z.string().regex(dateRegex, 'Use YYYY-MM-DD'),
+  validTo: z.string().regex(dateRegex, 'Use YYYY-MM-DD').optional().nullable(),
 });
 
 export const patchSlotBody = z.object({
   fromDate: z.string().regex(dateRegex, 'Use YYYY-MM-DD'),
+  weekday: z.number().int().min(1).max(6).optional(),
   startAt: z.string().regex(timeRegex, 'Use HH:MM (24h)').optional(),
   hours: z
     .number()

@@ -23,12 +23,8 @@ export function createStudentsController(service = studentsService) {
     },
 
     async admit(req, res) {
-      const input =
-        req.user?.role === 'front_desk'
-          ? { ...req.validated.body, discountPaise: 0 }
-          : req.validated.body;
       const created = await service.admitStudent({
-        input,
+        input: req.validated.body,
         user: req.user,
         ip: req.ip,
       });
@@ -51,6 +47,15 @@ export function createStudentsController(service = studentsService) {
         items: req.validated.body,
       });
       return respond.ok(res, enrolments);
+    },
+
+    async remove(req, res) {
+      const out = await service.deleteStudent({
+        id: req.validated.params.id,
+        user: req.user,
+        ip: req.ip,
+      });
+      return respond.ok(res, out);
     },
   };
 }

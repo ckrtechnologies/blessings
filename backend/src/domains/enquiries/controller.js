@@ -34,6 +34,11 @@ export function createEnquiriesController(service = enquiriesService) {
       });
       return respond.created(res, created);
     },
+
+    async remove(req, res) {
+      const result = await service.deleteEnquiry(req.validated.params.id);
+      return respond.ok(res, result);
+    },
   };
 }
 

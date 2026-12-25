@@ -388,11 +388,11 @@ describe('Phase 2 Backend — Enquiries, OPD/PTM Appointments, Intake, Students 
       });
     expect(pubPost.status).toBe(201);
 
-    // FD cannot read health intake back (403)
+    // FD can read & edit health intake per client workflow
     const fdRead = await request(app)
       .get(`/api/v1/enquiries/${enquiryId}/intake`)
       .set('Authorization', `Bearer ${fdToken}`);
-    expect(fdRead.status).toBe(403);
+    expect(fdRead.status).toBe(200);
 
     // SA reads intake and writes health.read audit log
     const saRead = await request(app)

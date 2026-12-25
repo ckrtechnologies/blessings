@@ -20,6 +20,20 @@ export const deskApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: ['Auth'],
     }),
+    updateMe: builder.mutation({
+      query: (body) => ({ url: '/auth/me', method: 'PATCH', body }),
+      transformResponse: unwrap,
+      invalidatesTags: ['Auth'],
+    }),
+    uploadAvatar: builder.mutation({
+      query: (body) => ({ url: '/auth/me/avatar', method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: ['Auth'],
+    }),
+    changePassword: builder.mutation({
+      query: (body) => ({ url: '/auth/change-password', method: 'POST', body }),
+      transformResponse: unwrap,
+    }),
 
     // ── Global Search ───────────────────────────────────────────────────────
     globalSearch: builder.query({
@@ -49,6 +63,15 @@ export const deskApi = baseApi.injectEndpoints({
         { type: 'Enquiry', id: 'LIST' },
       ],
     }),
+    deleteEnquiry: builder.mutation({
+      query: (id) => ({ url: `/enquiries/${id}`, method: 'DELETE' }),
+      transformResponse: unwrap,
+      invalidatesTags: [{ type: 'Enquiry', id: 'LIST' }, { type: 'Appointment', id: 'LIST' }],
+    }),
+    uploadIntakeReport: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/enquiries/${id}/intake-report`, method: 'POST', body }),
+      transformResponse: unwrap,
+    }),
     getEnquiryInteractions: builder.query({
       query: (id) => `/enquiries/${id}/interactions`,
       transformResponse: unwrap,
@@ -70,6 +93,11 @@ export const deskApi = baseApi.injectEndpoints({
         { type: 'Enquiry', id },
         { type: 'Enquiry', id: 'LIST' },
       ],
+    }),
+    getEnquiryIntake: builder.query({
+      query: (id) => `/enquiries/${id}/intake`,
+      transformResponse: unwrap,
+      providesTags: (_res, _err, id) => [{ type: 'Enquiry', id }],
     }),
     submitPaperIntake: builder.mutation({
       query: ({ id, ...body }) => ({ url: `/enquiries/${id}/intake`, method: 'PUT', body }),
@@ -125,6 +153,11 @@ export const deskApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       invalidatesTags: [{ type: 'Appointment', id: 'LIST' }, 'OwnerSlots'],
     }),
+    deleteAppointment: builder.mutation({
+      query: (id) => ({ url: `/appointments/${id}`, method: 'DELETE' }),
+      transformResponse: unwrap,
+      invalidatesTags: [{ type: 'Appointment', id: 'LIST' }, 'OwnerSlots'],
+    }),
 
     // ── Students, Admission & Allocations ───────────────────────────────────
     getStudents: builder.query({
@@ -140,6 +173,11 @@ export const deskApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: (_res, _err, { id }) => [{ type: 'Student', id }],
     }),
+    getStudentLedger: builder.query({
+      query: (id) => `/students/${id}/ledger`,
+      transformResponse: unwrap,
+      providesTags: (_res, _err, id) => [{ type: 'Student', id }, { type: 'Student', id: 'LIST' }],
+    }),
     admitStudent: builder.mutation({
       query: (body) => ({ url: '/students', method: 'POST', body }),
       transformResponse: unwrap,
@@ -150,13 +188,31 @@ export const deskApi = baseApi.injectEndpoints({
         { type: 'Guest', id: 'LIST' },
       ],
     }),
+    updateStudent: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/students/${id}`, method: 'PATCH', body }),
+      transformResponse: unwrap,
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'Student', id },
+        { type: 'Student', id: 'LIST' },
+      ],
+    }),
     replaceEnrolments: builder.mutation({
-      query: ({ id, ...body }) => ({ url: `/students/${id}/enrolments`, method: 'PUT', body }),
+      query: ({ id, enrolments }) => ({ url: `/students/${id}/enrolments`, method: 'PUT', body: enrolments }),
       transformResponse: unwrap,
       invalidatesTags: (_res, _err, { id }) => [
         { type: 'Student', id },
         { type: 'Student', id: 'LIST' },
         { type: 'Timetable', id: 'LIST' },
+      ],
+    }),
+    deleteStudent: builder.mutation({
+      query: (id) => ({ url: `/students/${id}`, method: 'DELETE' }),
+      transformResponse: unwrap,
+      invalidatesTags: (_res, _err, id) => [
+        { type: 'Student', id },
+        { type: 'Student', id: 'LIST' },
+        { type: 'Timetable', id: 'LIST' },
+        { type: 'Enquiry', id: 'LIST' },
       ],
     }),
 
@@ -280,13 +336,19 @@ export const {
   useRefreshSessionMutation,
   useLogoutSessionMutation,
   useGetMeQuery,
+  useUpdateMeMutation,
+  useUploadAvatarMutation,
+  useChangePasswordMutation,
   useLazyGlobalSearchQuery,
   useGetEnquiriesQuery,
   useCreateEnquiryMutation,
   usePatchEnquiryMutation,
+  useDeleteEnquiryMutation,
+  useUploadIntakeReportMutation,
   useGetEnquiryInteractionsQuery,
   useAddEnquiryInteractionMutation,
   useSendIntakeLinkMutation,
+  useGetEnquiryIntakeQuery,
   useSubmitPaperIntakeMutation,
   useGetPublicIntakeQuery,
   useSubmitPublicIntakeMutation,
@@ -295,10 +357,14 @@ export const {
   useBookEnquiryAppointmentMutation,
   useBookPtmAppointmentMutation,
   usePatchAppointmentMutation,
+  useDeleteAppointmentMutation,
   useGetStudentsQuery,
   useGetStudentQuery,
+  useGetStudentLedgerQuery,
   useAdmitStudentMutation,
+  useUpdateStudentMutation,
   useReplaceEnrolmentsMutation,
+  useDeleteStudentMutation,
   useGetTimetableQuery,
   useCreateTimetableSlotsMutation,
   usePatchTimetableSlotMutation,

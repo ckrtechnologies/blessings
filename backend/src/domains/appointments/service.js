@@ -122,6 +122,15 @@ export function createAppointmentsService(repo = appointmentsRepository) {
 
       return repo.updateStatus(id, input.status, user.id, input.note);
     },
+
+    async deleteAppointment(id) {
+      const existing = await repo.findById(id);
+      if (!existing) {
+        throw new NotFound('NOT_FOUND', 'Appointment not found');
+      }
+      await repo.deleteById(id);
+      return { deleted: true, id };
+    },
   };
 }
 

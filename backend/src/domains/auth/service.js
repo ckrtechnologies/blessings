@@ -1,6 +1,8 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { authConfig } from '../../config/secrets.js';
+import { authConfig, storageConfig } from '../../config/secrets.js';
 import { BadRequest, Forbidden, NotFound, Unauthorized } from '../../shared/errors/index.js';
 import { randomUuid, sha256 } from '../../shared/utils/crypto.js';
 import { authRepository } from './repository.js';
@@ -38,6 +40,10 @@ function sanitizeUser(user) {
     email: user.email || null,
     role: user.role,
     adminAccess: user.admin_access || null,
+    speciality: user.speciality || null,
+    shift: user.shift || null,
+    empCode: user.emp_code || null,
+    avatarUrl: user.avatar_url || null,
   };
 }
 
@@ -150,6 +156,45 @@ export function createAuthService(repo = authRepository) {
       const hash = await bcrypt.hash(newPassword, 10);
       await repo.updatePasswordHash(userId, hash);
       return { updated: true };
+    },
+
+    async getProfile(userId) {
+      const user = await repo.findUserById(userId);
+      if (!user) {
+        throw new NotFound('NOT_FOUND', 'User not found');
+      }
+      return { user: sanitizeUser(user) };
+    },
+
+    async updateProfile({ userId, name, email, avatarUrl }) {
+      const user = await repo.updateProfile(userId, { name, email, avatarUrl });
+      if (!user) {
+        throw new NotFound('NOT_FOUND', 'User not found');
+      }
+      return { user: sanitizeUser(user) };
+    },
+
+    async uploadAvatar({ userId, dataUrl }) {
+      const match = /^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+      if (!match) {
+        throw new BadRequest('INVALID_IMAGE', 'Only PNG, JPEG, or WEBP base64 images are supported');
+      }
+      const mime = match[1];
+      const buf = Buffer.from(match[2], 'base64');
+      if (buf.length > 2 * 1024 * 1024) {
+        throw new BadRequest('IMAGE_TOO_LARGE', 'Avatar image must be 2 MB or smaller');
+      }
+      const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+      const avatarsDir = path.resolve(process.cwd(), storageConfig.publicDir, 'avatars');
+      await fs.mkdir(avatarsDir, { recursive: true });
+      const filename = `${userId}-${Date.now()}.${ext}`;
+      await fs.writeFile(path.join(avatarsDir, filename), buf);
+      const avatarUrl = `/cdn/avatars/${filename}`;
+      const user = await repo.updateProfile(userId, { avatarUrl });
+      if (!user) {
+        throw new NotFound('NOT_FOUND', 'User not found');
+      }
+      return { avatarUrl, user: sanitizeUser(user) };
     },
   };
 }

@@ -13,7 +13,7 @@ export function createUsersRepository(db = null) {
       const { rows } = await query(
         db,
         `SELECT id, name, mobile, email, role, admin_access, status, speciality, shift, emp_code,
-                last_login_at, created_at
+                avatar_url, employment_meta, last_login_at, created_at
          FROM users
          ${where}
          ORDER BY created_at DESC`,
@@ -26,7 +26,7 @@ export function createUsersRepository(db = null) {
       const { rows } = await query(
         db,
         `SELECT id, name, mobile, email, role, admin_access, status, speciality, shift, emp_code,
-                last_login_at, created_at
+                avatar_url, employment_meta, last_login_at, created_at
          FROM users
          WHERE id = $1
          LIMIT 1`,
@@ -38,9 +38,9 @@ export function createUsersRepository(db = null) {
     async createUser(ado) {
       const { rows } = await query(
         db,
-        `INSERT INTO users (name, mobile, email, role, admin_access, speciality, shift, emp_code, password_hash, must_change_password)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false)
-         RETURNING id, name, mobile, email, role, admin_access, status, speciality, shift, emp_code, created_at`,
+        `INSERT INTO users (name, mobile, email, role, admin_access, speciality, shift, emp_code, avatar_url, employment_meta, password_hash, must_change_password)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, false)
+         RETURNING id, name, mobile, email, role, admin_access, status, speciality, shift, emp_code, avatar_url, employment_meta, created_at`,
         [
           ado.name,
           ado.mobile,
@@ -50,6 +50,8 @@ export function createUsersRepository(db = null) {
           ado.speciality,
           ado.shift,
           ado.emp_code,
+          ado.avatar_url ?? null,
+          JSON.stringify(ado.employment_meta || {}),
           ado.password_hash,
         ]
       );
@@ -66,10 +68,24 @@ export function createUsersRepository(db = null) {
              status = COALESCE($5::user_status, status),
              speciality = CASE WHEN $6::text IS NOT NULL THEN $6 ELSE speciality END,
              shift = CASE WHEN $7::text IS NOT NULL THEN $7 ELSE shift END,
+             emp_code = CASE WHEN $8::text IS NOT NULL THEN $8 ELSE emp_code END,
+             avatar_url = CASE WHEN $9::text IS NOT NULL THEN $9 ELSE avatar_url END,
+             employment_meta = CASE WHEN $10::jsonb IS NOT NULL THEN $10::jsonb ELSE employment_meta END,
              updated_at = NOW()
          WHERE id = $1
-         RETURNING id, name, mobile, email, role, admin_access, status, speciality, shift, updated_at`,
-        [id, ado.name, ado.email, ado.admin_access, ado.status, ado.speciality, ado.shift]
+         RETURNING id, name, mobile, email, role, admin_access, status, speciality, shift, emp_code, avatar_url, employment_meta, updated_at`,
+        [
+          id,
+          ado.name,
+          ado.email,
+          ado.admin_access,
+          ado.status,
+          ado.speciality,
+          ado.shift,
+          ado.emp_code ?? null,
+          ado.avatar_url ?? null,
+          ado.employment_meta ? JSON.stringify(ado.employment_meta) : null,
+        ]
       );
       return mapRow(rows[0] || null);
     },

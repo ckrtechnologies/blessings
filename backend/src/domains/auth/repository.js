@@ -6,7 +6,7 @@ export function createAuthRepository(db = null) {
       const { rows } = await query(
         db,
         `SELECT id, name, mobile, email, role, admin_access, password_hash, status,
-                failed_logins, locked_until
+                speciality, shift, emp_code, avatar_url, failed_logins, locked_until
          FROM users
          WHERE mobile = $1
          LIMIT 1`,
@@ -18,11 +18,40 @@ export function createAuthRepository(db = null) {
     async findUserById(id) {
       const { rows } = await query(
         db,
-        `SELECT id, name, mobile, email, role, admin_access, password_hash, status
+        `SELECT id, name, mobile, email, role, admin_access, password_hash, status,
+                speciality, shift, emp_code, avatar_url
          FROM users
          WHERE id = $1
          LIMIT 1`,
         [id]
+      );
+      return rows[0] || null;
+    },
+
+    async updateProfile(userId, { name, email, avatarUrl }) {
+      const sets = [];
+      const params = [userId];
+      if (name !== undefined) {
+        params.push(name);
+        sets.push(`name = $${params.length}`);
+      }
+      if (email !== undefined) {
+        params.push(email || null);
+        sets.push(`email = $${params.length}`);
+      }
+      if (avatarUrl !== undefined) {
+        params.push(avatarUrl || null);
+        sets.push(`avatar_url = $${params.length}`);
+      }
+      if (sets.length === 0) return this.findUserById(userId);
+      const { rows } = await query(
+        db,
+        `UPDATE users
+         SET ${sets.join(', ')}, updated_at = NOW()
+         WHERE id = $1
+         RETURNING id, name, mobile, email, role, admin_access, status,
+                   speciality, shift, emp_code, avatar_url`,
+        params
       );
       return rows[0] || null;
     },

@@ -41,7 +41,24 @@ export function createAuthController(service = authService) {
     },
 
     async me(req, res) {
-      return respond.ok(res, { user: req.user });
+      const result = await service.getProfile(req.user.id);
+      return respond.ok(res, result);
+    },
+
+    async updateMe(req, res) {
+      const result = await service.updateProfile({
+        userId: req.user.id,
+        ...req.validated.body,
+      });
+      return respond.ok(res, result);
+    },
+
+    async uploadAvatar(req, res) {
+      const result = await service.uploadAvatar({
+        userId: req.user.id,
+        dataUrl: req.validated.body.dataUrl,
+      });
+      return respond.ok(res, result);
     },
   };
 }

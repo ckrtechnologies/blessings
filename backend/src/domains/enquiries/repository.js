@@ -1,4 +1,5 @@
 import { query } from '../../shared/db/query.js';
+import { withTx } from '../../shared/db/withTx.js';
 import { mapRow, mapRows } from '../../shared/db/mapRow.js';
 
 export function createEnquiriesRepository(db = null) {
@@ -151,6 +152,17 @@ export function createEnquiriesRepository(db = null) {
         [enquiryId, channel, note, loggedBy]
       );
       return mapRow(rows[0]);
+    },
+
+    async deleteEnquiry(enquiryId) {
+      return withTx(async (tx) => {
+        await query(tx, `DELETE FROM enquiry_interactions WHERE enquiry_id = $1`, [enquiryId]);
+        await query(tx, `DELETE FROM intake_links WHERE enquiry_id = $1`, [enquiryId]);
+        await query(tx, `DELETE FROM intakes WHERE enquiry_id = $1`, [enquiryId]);
+        await query(tx, `DELETE FROM owner_appointments WHERE enquiry_id = $1`, [enquiryId]);
+        const { rows } = await query(tx, `DELETE FROM enquiries WHERE id = $1 RETURNING id`, [enquiryId]);
+        return rows[0] || null;
+      });
     },
   };
 }

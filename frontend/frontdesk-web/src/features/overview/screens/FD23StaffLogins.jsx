@@ -25,7 +25,7 @@ const formatElapsed = (ms) => {
 
 export default function FD23StaffLogins() {
   const toast = useToast();
-  const { staffLoginLogs, staffLogin, staffLogout } = useProtoStore();
+  const { staffLoginLogs, checkInShift, checkOutShift } = useProtoStore();
   const [statusFilter, setStatusFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState('');
   const [term, setTerm] = useState('');
@@ -36,7 +36,7 @@ export default function FD23StaffLogins() {
     return () => clearInterval(timer);
   }, []);
 
-  const todayIso = new Date(nowMs).toISOString().slice(0, 10);
+  const todayIso = new Date(nowMs).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const todayLog = useMemo(() => (staffLoginLogs || []).find((l) => l.date === todayIso) || null, [staffLoginLogs, todayIso]);
   const activeSession = useMemo(() => (staffLoginLogs || []).find((l) => l.status === 'Logged In') || null, [staffLoginLogs]);
 
@@ -99,13 +99,13 @@ export default function FD23StaffLogins() {
         title="My Shifts"
         desc="Your personal login & logout history (one punch-in and punch-out allowed per day)."
         actions={activeSession ? (
-          <Button size="sm" block={false} variant="danger" style={{ background: '#DC2626', color: '#FFFFFF' }} onClick={() => { staffLogout(); toast('Punched out · shift completed for today'); }}>
+          <Button size="sm" block={false} variant="danger" style={{ background: '#DC2626', color: '#FFFFFF' }} onClick={async () => { try { await checkOutShift(); toast('Punched out · shift completed for today'); } catch (err) { toast(err?.data?.error?.message || 'Unable to punch out'); } }}>
             <IconLogout size={16} />Out
           </Button>
         ) : todayLog ? (
           <span className={d.ro}>Shift completed for today</span>
         ) : (
-          <Button size="sm" block={false} onClick={() => { staffLogin({ name: receptionist.name, email: receptionist.email }); toast('Punched in · shift started'); }}>
+          <Button size="sm" block={false} onClick={async () => { try { await checkInShift(); toast('Punched in · shift started'); } catch (err) { toast(err?.data?.error?.message || 'Unable to punch in'); } }}>
             <IconLogin size={16} />Punch in now
           </Button>
         )}

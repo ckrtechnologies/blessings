@@ -49,7 +49,7 @@ export default function DataTable({
         </div>
       )}
       <StateView q={q} empty={empty} emptyText={emptyText} rows={6}>{() => (
-        sorted.length === 0 ? <div className={s.none}>No results for these filters.</div> : (
+        sorted.length === 0 ? <div className={s.none}>{activeFilterCount > 0 ? 'No results for these filters.' : (emptyText || empty)}</div> : (
           <>
             <div className={s.scroll}>
               <table className={s.table}>
@@ -58,7 +58,7 @@ export default function DataTable({
                   const SortIcon = isSorted ? (sort.dir === 1 ? IconArrowUp : IconArrowDown) : IconArrowsSort;
                   return (
                     <th key={c.key} className={c.num ? s.num : ''} onClick={() => c.sort !== false && setSort({ key: c.key, dir: isSorted ? -sort.dir : 1 })}>
-                      <span>{c.label}{c.sort !== false && <SortIcon size={14} className={s.sortIc} />}</span>
+                      <span>{c.headerRender ? c.headerRender(view, sorted) : c.label}{c.sort !== false && <SortIcon size={14} className={s.sortIc} />}</span>
                     </th>
                   );
                 })}</tr></thead>

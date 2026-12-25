@@ -56,6 +56,14 @@ export function createAppointmentsRouter(controller = appointmentsController) {
     controller.patchAppointment
   );
 
+  router.delete(
+    '/appointments/:id',
+    authenticate,
+    authorize('front_desk', 'super_admin'),
+    validate({ params: appointmentIdParams }),
+    controller.deleteAppointment
+  );
+
   return router;
 }
 

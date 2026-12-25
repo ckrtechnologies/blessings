@@ -34,7 +34,7 @@ export function createReceiptsRouter(controller = receiptsController) {
   router.get(
     '/:id/pdf',
     authenticate,
-    authorize('super_admin', 'admin', 'parent'),
+    authorize('front_desk', 'super_admin', 'admin', 'parent'),
     validate({ params: receiptIdParams }),
     controller.pdf
   );

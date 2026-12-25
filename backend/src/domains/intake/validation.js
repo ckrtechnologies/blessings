@@ -12,5 +12,12 @@ export const tokenParams = z.object({
 
 export const submitIntakeBody = intakeSchema;
 
+export const uploadReportBody = z.object({
+  fileName: z.string().trim().min(1).max(200),
+  dataUrl: z.string().min(20, 'File data is required'),
+});
+
 export const CreateConsentADO = ConsentEntity.omit({ id: true });
-export const UpsertIntakeADO = IntakeEntity.omit({ id: true });
+export const UpsertIntakeADO = IntakeEntity.omit({ id: true }).extend({
+  report_url: z.string().max(500).nullable().optional(),
+});

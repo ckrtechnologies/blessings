@@ -13,7 +13,16 @@ export const meta = { id: 'FD-00', title: 'Overview', path: 'overview', section:
 export default function FD00Overview() {
   const go = useGo();
   const toast = useToast();
-  const { enquiries, appointments, students, timetables, staffLoginLogs, checkInShift, checkOutShift } = useProtoStore();
+  const {
+    enquiries,
+    appointments,
+    students,
+    timetables,
+    staffLoginLogs,
+    checkInShift,
+    checkOutShift,
+    dateBounds,
+  } = useProtoStore();
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -22,7 +31,7 @@ export default function FD00Overview() {
   }, []);
 
   const activeLogin = useMemo(() => (staffLoginLogs || []).find((l) => l.status === 'Logged In') || null, [staffLoginLogs]);
-  const todayIso = new Date(nowMs).toISOString().slice(0, 10);
+  const todayIso = new Date(nowMs).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const todayLog = useMemo(() => (staffLoginLogs || []).find((l) => l.date === todayIso) || null, [staffLoginLogs, todayIso]);
   const todayLoginMs = useMemo(() => {
     if (!todayLog || !todayLog.loginMs) return 0;
@@ -35,19 +44,31 @@ export default function FD00Overview() {
     return `${h}h ${String(m).padStart(2, '0')}m`;
   };
 
-  const workingCount = useMemo(() => enquiries.filter((e) => (e.stage || 'Working') === 'Working').length, [enquiries]);
-  const bookedAppts = useMemo(() => appointments.filter((a) => a.status === 'Booked'), [appointments]);
+  const inRange = (d) => {
+    if (!dateBounds?.from && !dateBounds?.to) return true;
+    if (!d) return false;
+    if (dateBounds.from && d < dateBounds.from) return false;
+    if (dateBounds.to && d > dateBounds.to) return false;
+    return true;
+  };
+
+  const rangedEnquiries = useMemo(() => enquiries.filter((e) => inRange(e.date)), [enquiries, dateBounds]);
+  const rangedAppts = useMemo(() => appointments.filter((a) => inRange(a.date)), [appointments, dateBounds]);
+  const workingCount = useMemo(() => rangedEnquiries.filter((e) => (e.stage || 'Working') === 'Working').length, [rangedEnquiries]);
+  const bookedAppts = useMemo(() => rangedAppts.filter((a) => a.status === 'Booked'), [rangedAppts]);
   const activeStudents = useMemo(() => students.filter((x) => x.status === 'Active'), [students]);
   const totalSessions = useMemo(
     () => activeStudents.reduce((sum, c) => sum + (timetables[c.id] || []).reduce((n, d) => n + (d.sessions?.length || 0), 0), 0),
     [activeStudents, timetables]
   );
 
+  const rangeLabel = dateBounds?.label || 'This Month';
+
   const kpis = [
-    { label: 'Working Enquiries', val: workingCount, sub: `${enquiries.length} total logged`, icon: IconPhoneCall, to: 'enquiries' },
-    { label: "Manpreet Ma'am OPD / PTM", val: bookedAppts.length, sub: `${appointments.length} total scheduled`, icon: IconCalendarEvent, to: 'appointments' },
-    { label: 'Active Students', val: activeStudents.length, sub: `${students.length} admitted`, icon: IconUsers, to: 'students' },
-    { label: 'Weekly Sessions', val: totalSessions, sub: 'Across Mon–Sat timetable', icon: IconCalendarTime, to: 'sessions' },
+    { label: `Working Enquiries (${rangeLabel})`, val: workingCount, sub: `${rangedEnquiries.length} logged in period`, icon: IconPhoneCall, to: 'enquiries' },
+    { label: `OPD / PTM (${rangeLabel})`, val: bookedAppts.length, sub: `${rangedAppts.length} scheduled in period`, icon: IconCalendarEvent, to: 'appointments' },
+    { label: 'Active Students (Current)', val: activeStudents.length, sub: `${students.length} total admitted`, icon: IconUsers, to: 'students' },
+    { label: 'Weekly Sessions (Mon–Sat)', val: totalSessions, sub: 'Active timetable slots', icon: IconCalendarTime, to: 'sessions' },
   ];
 
   return (
@@ -83,11 +104,11 @@ export default function FD00Overview() {
             </small>
             <span onClick={(ev) => ev.stopPropagation()}>
               {activeLogin ? (
-                <Button size="sm" block={false} variant="danger" style={{ background: '#DC2626', color: '#FFFFFF', height: 28, padding: '0 10px', fontSize: 12 }} onClick={() => { checkOutShift(); toast('Punched out · shift completed for today'); }}><IconLogout size={13} />Out</Button>
+                <Button size="sm" block={false} variant="danger" style={{ background: '#DC2626', color: '#FFFFFF', height: 28, padding: '0 10px', fontSize: 12 }} onClick={async () => { try { await checkOutShift(); toast('Punched out · shift completed for today'); } catch (err) { toast(err?.data?.error?.message || 'Unable to punch out'); } }}><IconLogout size={13} />Out</Button>
               ) : todayLog ? (
                 <Badge>Done</Badge>
               ) : (
-                <Button size="sm" block={false} style={{ height: 28, padding: '0 10px', fontSize: 12 }} onClick={() => { checkInShift(); toast('Punched in · shift started'); }}><IconLogin size={13} />Punch in</Button>
+                <Button size="sm" block={false} style={{ height: 28, padding: '0 10px', fontSize: 12 }} onClick={async () => { try { await checkInShift(); toast('Punched in · shift started'); } catch (err) { toast(err?.data?.error?.message || 'Unable to punch in'); } }}><IconLogin size={13} />Punch in</Button>
               )}
             </span>
           </div>

@@ -5,6 +5,7 @@ import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
 import { formatDate } from '@shared/utils/format';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
+import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import PageHeader from '@shared/web/PageHeader';
 import SearchSelect from '@shared/web/SearchSelect/SearchSelect';
 import TimeGrid from '@shared/web/TimeGrid/TimeGrid';
@@ -14,9 +15,9 @@ import useGo from '../../../hooks/useGo';
 import s from '../../desk.module.css';
 import p from '@shared/web/page.module.css';
 
-export const meta = { id: 'FD-07', title: 'OPD Calendar', path: 'appointments', section: 'Enquiries', states: ['default', 'loading', 'error'] };
+export const meta = { id: 'FD-07', title: 'OPD/PTM Calendar', path: 'appointments', section: 'Enquiries', states: ['default', 'loading', 'error'] };
 const DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const TODAY_ISO = '2026-12-01';
+const TODAY_ISO = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
 const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const parseIso = (iso) => {
@@ -62,10 +63,10 @@ export default function FD07Appointments() {
   const toast = useToast();
   const { appointments: list, enquiries, students, intakeStatus, updateAppointment, deleteAppointment, addEnquiry, bookEnquiryAppointment, bookPtmAppointment } = useProtoStore();
   const [view, setView] = useState('week');
-  const [anchor, setAnchor] = useState('2026-12-01');
+  const [anchor, setAnchor] = useState(TODAY_ISO);
   const [open, setOpen] = useState(null);
   const [move, setMove] = useState(false);
-  const [resched, setResched] = useState({ date: '2026-12-04', time: '12:30 pm' });
+  const [resched, setResched] = useState({ date: TODAY_ISO, time: '12:30 pm' });
   const [quickBook, setQuickBook] = useState(null); // { date, start24, end24, kind, opdMode, note }
   const [quickTarget, setQuickTarget] = useState('');
   const [walkin, setWalkin] = useState({ child: '', age: '4', parent: '', phone: '', concern: 'Speech delay', source: 'Walk-in' });
@@ -111,17 +112,25 @@ export default function FD07Appointments() {
     [enquiries]
   );
 
-  const setStatus = (status, msg) => {
-    updateAppointment(open.id, { status });
-    setOpen(null);
-    toast(msg || `Marked ${status.toLowerCase()}`);
+  const setStatus = async (status, msg) => {
+    try {
+      await updateAppointment(open.id, { status });
+      setOpen(null);
+      toast(msg || `Marked ${status.toLowerCase()}`);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to update appointment'));
+    }
   };
 
-  const saveReschedule = () => {
-    updateAppointment(open.id, { date: resched.date, time: resched.time, status: 'Booked' });
-    setMove(false);
-    setOpen(null);
-    toast(`Rescheduled to ${formatDate(resched.date)}, ${resched.time} · parent informed`);
+  const saveReschedule = async () => {
+    try {
+      await updateAppointment(open.id, { date: resched.date, time: resched.time, status: 'Booked' });
+      setMove(false);
+      setOpen(null);
+      toast(`Rescheduled to ${formatDate(resched.date)}, ${resched.time} · parent informed`);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to reschedule appointment'));
+    }
   };
 
   const startQuickBook = (date, time) => {
@@ -148,23 +157,28 @@ export default function FD07Appointments() {
         : !!quickTarget
   );
 
-  const confirmQuickBook = () => {
+  const confirmQuickBook = async () => {
     if (!canConfirmQuick) return;
     const time = from24h(quickBook.start24);
     const endTime = quickBook.end24 ? from24h(quickBook.end24) : '';
-    if (quickBook.kind === 'PTM') {
-      bookPtmAppointment({ studentId: quickTarget, date: quickBook.date, time, endTime, note: quickBook.note });
-      const st = students.find((x) => x.id === quickTarget);
-      toast(`Booked PTM for ${st?.name || 'student'} with Manpreet Ma'am · ${formatDate(quickBook.date)} ${time}`);
-    } else if (quickBook.opdMode === 'new') {
-      const newId = addEnquiry({ ...walkin, notes: quickBook.note }, { date: quickBook.date, time, endTime, note: quickBook.note });
-      toast(`Created enquiry ${newId} & booked OPD for ${walkin.child} · ${formatDate(quickBook.date)} ${time}`);
-    } else {
-      bookEnquiryAppointment(quickTarget, { date: quickBook.date, time, endTime, note: quickBook.note });
-      const enq = enquiries.find((x) => x.id === quickTarget);
-      toast(`Booked OPD for ${enq?.child || 'enquiry'} with Manpreet Ma'am · ${formatDate(quickBook.date)} ${time}`);
+    try {
+      if (quickBook.kind === 'PTM') {
+        await bookPtmAppointment({ studentId: quickTarget, date: quickBook.date, time, endTime, note: quickBook.note });
+        const st = students.find((x) => x.id === quickTarget);
+        toast(`Booked PTM for ${st?.name || 'student'} with Manpreet Ma'am · ${formatDate(quickBook.date)} ${time}`);
+      } else if (quickBook.opdMode === 'new') {
+        const newId = await addEnquiry({ ...walkin, notes: quickBook.note });
+        await bookEnquiryAppointment(newId, { date: quickBook.date, time, endTime, note: quickBook.note });
+        toast(`Created enquiry ${newId} & booked OPD for ${walkin.child} · ${formatDate(quickBook.date)} ${time}`);
+      } else {
+        await bookEnquiryAppointment(quickTarget, { date: quickBook.date, time, endTime, note: quickBook.note });
+        const enq = enquiries.find((x) => x.id === quickTarget);
+        toast(`Booked OPD for ${enq?.child || 'enquiry'} with Manpreet Ma'am · ${formatDate(quickBook.date)} ${time}`);
+      }
+      setQuickBook(null);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to book slot'));
     }
-    setQuickBook(null);
   };
 
   const stepNav = (dir) => {
@@ -182,7 +196,7 @@ export default function FD07Appointments() {
   return (
     <>
       <PageHeader
-        title="OPD Calendar"
+        title="OPD/PTM Calendar"
         desc="Manpreet Ma'am's OPD & Parent-Teacher Meetings (PTM) · Mon–Sat · click any free slot to book"
         actions={<Button size="sm" block={false} onClick={() => startQuickBook(TODAY_ISO, ownerAvailability.slots[0])}><IconPlus size={18} />Book OPD / PTM</Button>}
       />
@@ -214,6 +228,8 @@ export default function FD07Appointments() {
                 endMin: Math.max(startMin + 15, endMin),
                 title: `${a.kind || 'OPD'} · ${a.e.child}`,
                 sub: `${a.e.parent} · ${a.status}`,
+                avatarId: a.e.id,
+                avatarName: a.e.child,
                 tone: a.kind === 'PTM' ? 'amber' : 'green',
                 muted: ['Cancelled', 'No-show', 'Not interested'].includes(a.status),
                 meta: a,
@@ -231,6 +247,15 @@ export default function FD07Appointments() {
               slotMinutes={30}
               onSlotClick={(col, timeStr) => startQuickBook(col.key, timeStr)}
               onEventClick={(a) => { setOpen(a); setMove(false); setResched({ date: a.date, time: a.time }); }}
+              onEventDrop={async (a, newDate, newTime) => {
+                if (a.date === newDate && a.time === newTime) return;
+                try {
+                  await updateAppointment(a.id, { date: newDate, time: newTime });
+                  toast(`Rescheduled ${a.e.child} to ${formatDate(newDate)} · ${newTime}`);
+                } catch (err) {
+                  toast(err?.data?.error?.message || 'Unable to reschedule slot');
+                }
+              }}
               onResizeEnd={(a, newEnd) => { updateAppointment(a.id, { endTime: newEnd }); toast(`Updated ${a.e.child} until ${newEnd}`); }}
             />
           );
@@ -265,14 +290,12 @@ export default function FD07Appointments() {
         );
       }}</StateView>
 
-      <Modal open={!!open} onClose={() => { setOpen(null); setMove(false); }} title={open ? `${open.id} · ${open.e.child}` : ''} width={move ? 'lg' : 'md'}
+      <Modal open={!!open} onClose={() => { setOpen(null); setMove(false); }} title={open ? `${open.code ? `${open.code} · ` : ''}${open.e.child}` : ''} width={move ? 'lg' : 'md'}
         footer={open ? (move ? <Button size="sm" block={false} onClick={saveReschedule}>Save new slot</Button> : <>
           <Button size="sm" block={false} variant="danger" onClick={() => { deleteAppointment(open.id); setOpen(null); toast('Appointment deleted'); }}><IconTrash size={16} />Delete</Button>
           {open.status === 'Booked' && <>
             <Button size="sm" block={false} variant="outline" onClick={() => setStatus('Cancelled', 'Appointment cancelled · slot freed')}><IconX size={16} />Cancel</Button>
-            <Button size="sm" block={false} variant="outline" onClick={() => setMove(true)}><IconCalendarRepeat size={16} />Reschedule</Button>
-            <Button size="sm" block={false} variant="outline" onClick={() => setStatus('No-show')}><IconUserOff size={16} />No-show</Button>
-            <Button size="sm" block={false} onClick={() => setStatus('Arrived', "Marked arrived · Manpreet Ma'am notified")}><IconCheck size={16} />Arrived</Button>
+            <Button size="sm" block={false} onClick={() => setMove(true)}><IconCalendarRepeat size={16} />Reschedule</Button>
           </>}
         </>) : null}>
         {open && (move ? (
@@ -281,12 +304,15 @@ export default function FD07Appointments() {
           <div className={p.kv}>Type<b><Badge>{open.kind === 'PTM' ? 'Parent-Teacher Meeting (PTM)' : 'OPD (New Enquiry)'}</Badge></b></div>
           <div className={p.kv}>With<b>Manpreet Ma'am</b></div>
           <div className={p.kv}>When<b>{formatDate(open.date)} · {open.time}{open.endTime ? ` – ${open.endTime}` : ''}</b></div>
-          <div className={p.kv}>Child<b>{open.e.child} · {open.e.age} yrs · {open.e.concern}</b></div>
+          <div className={p.kv}>Child<b>{open.e.child}{open.e.age ? ` · ${open.e.age} yrs` : ''}{open.e.concern ? ` · ${open.e.concern}` : ''}</b></div>
           <div className={p.kv}>Parent<b>{open.e.parent} · {open.e.phone}</b></div>
           {open.kind !== 'PTM' && <>
-            <div className={p.kv}>Enquiry<b>{open.e.id} · {open.e.source} · logged by {open.e.by}</b></div>
+            <div className={p.kv}>Enquiry<b>{open.e.code || open.e.child}{open.e.source ? ` · ${open.e.source}` : ''} {open.enquiryId && <Button size="sm" block={false} variant="ghost" onClick={() => go(`enquiry/${open.enquiryId}`)}>Open 360</Button>}</b></div>
             <div className={p.kv}>Questionnaire<b><Badge>{intakeStatus[open.e.id] || 'Not started'}</Badge> <Button size="sm" block={false} variant="ghost" onClick={() => go(`intake/${open.e.id}`)}>Open</Button></b></div>
           </>}
+          {open.studentId && (
+            <div className={p.kv}>Student Profile<b><Button size="sm" block={false} variant="outline" onClick={() => go(`student/${open.studentId}`)}>Open Student 360</Button></b></div>
+          )}
           {open.note && <div className={p.kv}>Note<b>{open.note}</b></div>}
           <div className={p.kv}>Status<b><Badge>{open.status}</Badge></b></div>
         </>)}
@@ -325,7 +351,7 @@ export default function FD07Appointments() {
                     value={quickTarget}
                     onChange={setQuickTarget}
                     searchPlaceholder="Search by child, parent, phone or ID…"
-                    options={openEnquiries.map((e) => ({ value: e.id, label: `${e.id} · ${e.child} (${e.age} yrs)`, sub: `${e.parent} · ${e.phone} · ${e.concern}` }))}
+                    options={openEnquiries.map((e) => ({ value: e.id, label: `${e.child} (${e.age} yrs)`, sub: `${e.parent} · ${e.phone} · ${e.concern}` }))}
                   />
                 )}
               </>

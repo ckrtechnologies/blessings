@@ -1,9 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import hpp from 'hpp';
 import swaggerUi from 'swagger-ui-express';
-import { appConfig } from './config/secrets.js';
+import { appConfig, storageConfig } from './config/secrets.js';
 import { attachRequestLogger, httpLogger } from './shared/logger.js';
 import { requestId } from './shared/middleware/requestId.js';
 import { globalLimiter } from './shared/middleware/rateLimit.js';
@@ -46,9 +48,25 @@ export function buildApp(deps = {}) {
   // Raw-body webhook routes MUST be mounted before express.json()
   app.use('/api/v1/webhooks', deps.webhooksRouter || defaultWebhooksRouter);
 
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '15mb' }));
   app.use(hpp());
   app.use(globalLimiter);
+
+  // Public CDN directory (configured via CDN_PUBLIC_DIR, e.g. ../uploads)
+  const cdnDir = path.resolve(process.cwd(), storageConfig.publicDir);
+  try {
+    fs.mkdirSync(cdnDir, { recursive: true });
+  } catch {
+    // ignore if read-only in test environment
+  }
+  app.use(
+    '/cdn',
+    (_req, res, next) => {
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      next();
+    },
+    express.static(cdnDir)
+  );
 
   const openApiSpec = buildOpenApiSpec();
   app.get('/api/docs/openapi.json', docsAuth, (_req, res) => res.json(openApiSpec));

@@ -46,6 +46,12 @@ export function createEnquiriesRouter(controller = enquiriesController) {
     validate({ params: enquiryIdParams, body: createInteractionBody }),
     controller.addInteraction
   );
+  router.delete(
+    '/:id',
+    authorize('front_desk', 'super_admin'),
+    validate({ params: enquiryIdParams }),
+    controller.remove
+  );
 
   return router;
 }

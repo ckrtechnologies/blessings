@@ -3,9 +3,16 @@ import { mapRow, mapRows } from '../../shared/db/mapRow.js';
 
 export function createTimetableRepository(db = null) {
   return {
-    async listSlots({ onDate, weekday, studentId, therapistId }) {
-      const params = [onDate];
-      const conds = [`t.valid_from <= $1::date`, `(t.valid_to IS NULL OR t.valid_to >= $1::date)`];
+    async listSlots({ onDate, from, to, weekday, studentId, therapistId }) {
+      const params = [];
+      const conds = [];
+      if (from && to) {
+        params.push(to, from);
+        conds.push(`t.valid_from <= $1::date`, `(t.valid_to IS NULL OR t.valid_to >= $2::date)`);
+      } else {
+        params.push(onDate);
+        conds.push(`t.valid_from <= $1::date`, `(t.valid_to IS NULL OR t.valid_to >= $1::date)`);
+      }
 
       if (weekday) {
         params.push(weekday);
@@ -63,8 +70,8 @@ export function createTimetableRepository(db = null) {
       return mapRow(rows[0] || null);
     },
 
-    async findClashes(tx, { studentId, therapistId, weekday, startAt, endAt, validFrom, excludeId }) {
-      const params = [therapistId, studentId, weekday, startAt, endAt, validFrom];
+    async findClashes(tx, { studentId, therapistId, weekday, startAt, endAt, validFrom, validTo = null, excludeId }) {
+      const params = [therapistId, studentId, weekday, startAt, endAt, validFrom, validTo];
       let excludeClause = '';
       if (excludeId) {
         params.push(excludeId);
@@ -80,6 +87,7 @@ export function createTimetableRepository(db = null) {
          WHERE t.weekday = $3
            AND (t.therapist_id = $1 OR t.student_id = $2)
            AND (t.valid_to IS NULL OR t.valid_to >= $6::date)
+           AND ($7::date IS NULL OR t.valid_from <= $7::date)
            AND t.start_at < $5::time
            AND t.end_at > $4::time
            ${excludeClause}`,
@@ -114,6 +122,10 @@ export function createTimetableRepository(db = null) {
 
     async endSlot(tx, id, validToDate) {
       await query(tx || db, `UPDATE timetable_slots SET valid_to = $2::date WHERE id = $1`, [id, validToDate]);
+    },
+
+    async deleteSlot(tx, id) {
+      await query(tx || db, `DELETE FROM timetable_slots WHERE id = $1`, [id]);
     },
   };
 }

@@ -56,14 +56,19 @@
 .ttTime { padding: var(--space-2); background: var(--color-bg-sunken); border-bottom: 1px solid var(--color-border); border-right: 1px solid var(--color-border); font-size: var(--text-xs); font-weight: var(--weight-bold); color: var(--color-text-secondary); display: flex; align-items: flex-start; justify-content: flex-end; }
 .ttCell { padding: 6px; min-height: 70px; border-bottom: 1px solid var(--color-border); border-right: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 4px; background: var(--color-bg-surface); }
 .ttCellOff { background: var(--color-bg-sunken); }
-.ttAdd { flex: 1; border: 1.5px dashed var(--color-border); border-radius: var(--radius-sm); background: transparent; cursor: pointer; font-family: var(--font-family); font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--color-text-muted); display: flex; align-items: center; justify-content: center; gap: 4px; transition: border-color 0.15s, color 0.15s, background 0.15s; }
+.ttAdd { flex: 1; border: 1.5px dashed var(--color-border-strong); border-radius: var(--radius-sm); background: transparent; cursor: pointer; font-family: var(--font-family); font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--color-text-secondary); display: flex; align-items: center; justify-content: center; gap: 4px; transition: border-color 0.15s, color 0.15s, background 0.15s; }
 .ttAdd:hover { border-color: var(--color-action-primary); color: var(--color-text-brand); background: var(--color-action-primary-soft); }
 .ttOffTxt { flex: 1; display: grid; place-items: center; font-size: var(--text-xs); color: var(--color-text-muted); }
-.mGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; }
+.mGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(5, minmax(116px, 1fr)); min-height: calc(100vh - 210px); background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; }
 .mHead { padding: var(--space-2); background: var(--color-bg-sunken); border-bottom: 1px solid var(--color-border); border-right: 1px solid var(--color-border); font-size: var(--text-xs); font-weight: var(--weight-bold); color: var(--color-text-secondary); text-align: center; }
-.mCell { min-height: 108px; padding: 6px; border-bottom: 1px solid var(--color-border); border-right: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 4px; cursor: pointer; background: var(--color-bg-surface); text-align: left; font-family: var(--font-family); }
+.mCell { min-height: 116px; padding: 6px; border-bottom: 1px solid var(--color-border); border-right: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 4px; cursor: pointer; background: var(--color-bg-surface); text-align: left; font-family: var(--font-family); }
+.apptAvatars { display: inline-flex; align-items: center; flex: none; }
+.apptAvatars > img:nth-child(2) { margin-left: -6px; border: 1.5px solid var(--color-bg-surface); }
+.apptRow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.apptTxt { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.apptTxt b, .apptTxt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mCell:hover { background: var(--color-bg-sunken); }
-.mCellOut { opacity: 0.45; background: var(--color-bg-sunken); }
+.mCellOut { opacity: 0.72; background: var(--color-bg-sunken); }
 .mNum { font-size: var(--text-xs); font-weight: var(--weight-bold); color: var(--color-text-secondary); display: flex; justify-content: space-between; align-items: center; }
 .mNumOn { color: var(--color-text-brand); }
 .rangePills { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 8px; background: var(--color-bg-sunken); border: 1px solid var(--color-border); }
@@ -77,4 +82,14 @@
 .kpiSub { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--color-text-secondary); }
 .panelCard { background: #ffffff; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .panelHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; color: var(--color-text-primary); }
+.dupSummary { padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-bg-sunken); border: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 6px; font-size: var(--text-sm); }
+.dupSummaryTop { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-weight: var(--weight-bold); color: var(--color-text-primary); }
+.dupChips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dupList { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.dupRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: 8px 10px; border-radius: var(--radius-sm); background: var(--color-bg-surface); border: 1px solid var(--color-border); font-size: var(--text-xs); }
+.dupRowClash { border-color: var(--color-error); background: var(--color-error-bg, var(--color-bg-sunken)); }
+.dupRowInfo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dupRowInfo b { font-size: var(--text-sm); color: var(--color-text-primary); }
+.dupRowInfo span { color: var(--color-text-secondary); }
+.dupCheck { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-text-primary); cursor: pointer; }
 @container (max-width: 900px) { .kpiGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

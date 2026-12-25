@@ -1,6 +1,9 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import bcrypt from 'bcrypt';
+import { storageConfig } from '../../config/secrets.js';
 import { withTx } from '../../shared/db/withTx.js';
-import { Conflict, Forbidden, NotFound } from '../../shared/errors/index.js';
+import { BadRequest, Conflict, Forbidden, NotFound } from '../../shared/errors/index.js';
 import { parsePagination } from '../../shared/http/paginate.js';
 import { todayIST } from '../../shared/utils/dates.js';
 import { enquiriesRepository } from '../enquiries/repository.js';
@@ -134,6 +137,15 @@ export function createStudentsService(
 
         const student = await repo.insertStudent(tx, studentADO);
 
+        if (repo.upsertInitialFeeInvoice) {
+          await repo.upsertInitialFeeInvoice(tx, {
+            studentId: student.id,
+            hoursPerDay: input.plan.hoursPerDay,
+            discountPaise: input.plan.discountPaise,
+            joinedOn,
+          });
+        }
+
         if (input.enrolments.length > 0) {
           const enrolmentADOs = input.enrolments.map((e) =>
             CreateEnrolmentADO.parse({
@@ -172,18 +184,75 @@ export function createStudentsService(
     },
 
     async updateStudent({ id, input, user, ip }) {
+      const existing = await repo.findById(id);
+      if (!existing) {
+        throw new NotFound('NOT_FOUND', 'Student not found');
+      }
+
+      let avatarUrl = input.avatarUrl !== undefined ? input.avatarUrl : null;
+      if (avatarUrl && String(avatarUrl).startsWith('data:')) {
+        const match = /^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(avatarUrl);
+        if (!match) {
+          throw new BadRequest('INVALID_IMAGE', 'Only JPG, PNG, or WebP images are supported');
+        }
+        const buf = Buffer.from(match[2], 'base64');
+        if (buf.length > 2 * 1024 * 1024) {
+          throw new BadRequest('IMAGE_TOO_LARGE', 'Photo must be 2 MB or smaller');
+        }
+        const ext = match[1] === 'image/png' ? 'png' : match[1] === 'image/webp' ? 'webp' : 'jpg';
+        const avatarsDir = path.resolve(process.cwd(), storageConfig.publicDir, 'avatars');
+        await fs.mkdir(avatarsDir, { recursive: true });
+        const filename = `student-${id}-${Date.now()}.${ext}`;
+        await fs.writeFile(path.join(avatarsDir, filename), buf);
+        avatarUrl = `/cdn/avatars/${filename}`;
+      }
+
       const ado = UpdateStudentADO.parse({
         name: input.name ?? null,
+        dob: input.dob ?? null,
+        gender: input.gender ?? null,
         address: input.address ?? null,
         hours_per_day: input.hoursPerDay ?? null,
         discount_paise: input.discountPaise ?? null,
         status: input.status ?? null,
+        avatar_url: avatarUrl,
+        parent_relation: input.parentRelation ?? null,
+        joined_on: input.joinedOn ?? null,
       });
 
-      const updated = await repo.updateStudent(id, ado);
-      if (!updated) {
-        throw new NotFound('NOT_FOUND', 'Student not found');
-      }
+      const updated = await runInTx(async (tx) => {
+        const st = await repo.updateStudent(id, ado, tx);
+        if (input.parentEmail !== undefined && existing.parentUserId) {
+          await repo.updateParentEmail(tx, existing.parentUserId, input.parentEmail);
+        }
+        if (input.parentMobile && existing.parentUserId && input.parentMobile !== existing.parentMobile) {
+          const taken = await repo.findParentByMobile(tx, input.parentMobile);
+          if (taken && taken.id !== existing.parentUserId) {
+            throw new Conflict('PARENT_EXISTS', 'This mobile number is already registered to another parent');
+          }
+          await repo.updateParentMobile(tx, existing.parentUserId, input.parentMobile);
+        }
+        if (input.intake) {
+          await repo.upsertStudentIntake(tx, {
+            studentId: id,
+            enquiryId: existing.enquiryId,
+            intake: input.intake,
+            childName: input.name || existing.name,
+            dob: input.dob || existing.dob,
+            gender: input.gender || existing.gender,
+            userId: user.id,
+            ip,
+          });
+        }
+        if (repo.syncUpcomingFeeInvoices && (input.hoursPerDay !== undefined || input.discountPaise !== undefined)) {
+          await repo.syncUpcomingFeeInvoices(tx, {
+            studentId: id,
+            hoursPerDay: input.hoursPerDay ?? Number(existing.hoursPerDay || 1),
+            discountPaise: input.discountPaise ?? Number(existing.discountPaise || 0),
+          });
+        }
+        return st;
+      });
 
       if (input.status || input.discountPaise !== undefined) {
         await repo.writeAuditLog(null, {
@@ -212,6 +281,32 @@ export function createStudentsService(
         })
       );
       return repo.replaceEnrolments(null, studentId, ados);
+    },
+
+    async deleteStudent({ id, user, ip }) {
+      const existing = await repo.findById(id);
+      if (!existing) {
+        throw new NotFound('NOT_FOUND', 'Student not found');
+      }
+      await runInTx(async (tx) => {
+        const hasMoney = await repo.hasStudentPaymentsOrReceipts(tx, id);
+        if (hasMoney) {
+          throw new Conflict(
+            'STUDENT_HAS_PAYMENTS',
+            'Cannot delete a student with recorded payments. Set status to Inactive instead.'
+          );
+        }
+        await repo.deleteStudentCascade(tx, id);
+        await repo.writeAuditLog(tx, {
+          actorId: user.id,
+          action: 'student.delete',
+          entity: 'student',
+          entityId: id,
+          meta: { admissionNo: existing.admissionNo, name: existing.name },
+          ip,
+        });
+      });
+      return { deleted: true, id };
     },
   };
 }

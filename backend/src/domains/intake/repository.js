@@ -49,7 +49,7 @@ export function createIntakeRepository(db = null) {
         `SELECT i.id, i.enquiry_id, i.student_id, i.consent_id, i.child_name, i.child_age,
                 i.gender, i.place, i.weight_kg, i.height_cm, i.diagnosis, i.child_aadhaar_last4,
                 i.issues, i.food_allergy_details, i.medicines, i.father, i.mother,
-                i.report_file_id, i.method, i.filled_by, i.created_at,
+                i.report_file_id, i.report_url, i.method, i.filled_by, i.created_at,
                 c.given_by_name AS consent_by, c.given_at AS consent_at, c.method AS consent_method
          FROM intakes i
          JOIN consents c ON c.id = i.consent_id
@@ -66,9 +66,9 @@ export function createIntakeRepository(db = null) {
         `INSERT INTO intakes
            (enquiry_id, student_id, consent_id, child_name, child_age, gender, place,
             weight_kg, height_cm, diagnosis, child_aadhaar_last4, issues, food_allergy_details,
-            medicines, father, mother, report_file_id, method, filled_by)
+            medicines, father, mother, report_file_id, report_url, method, filled_by)
          VALUES
-           ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16::jsonb, $17, $18::consent_method, $19)
+           ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16::jsonb, $17, $18, $19::consent_method, $20)
          ON CONFLICT (enquiry_id) DO UPDATE SET
            consent_id = EXCLUDED.consent_id,
            child_name = EXCLUDED.child_name,
@@ -85,8 +85,9 @@ export function createIntakeRepository(db = null) {
            father = EXCLUDED.father,
            mother = EXCLUDED.mother,
            report_file_id = EXCLUDED.report_file_id,
+           report_url = COALESCE(EXCLUDED.report_url, intakes.report_url),
            updated_at = NOW()
-         RETURNING id, enquiry_id, student_id, consent_id, child_name, diagnosis, issues, method, created_at`,
+         RETURNING id, enquiry_id, student_id, consent_id, child_name, diagnosis, issues, report_url, method, created_at`,
         [
           ado.enquiry_id,
           ado.student_id,
@@ -105,6 +106,7 @@ export function createIntakeRepository(db = null) {
           ado.father ? JSON.stringify(ado.father) : null,
           ado.mother ? JSON.stringify(ado.mother) : null,
           ado.report_file_id,
+          ado.report_url ?? null,
           ado.method,
           ado.filled_by,
         ]

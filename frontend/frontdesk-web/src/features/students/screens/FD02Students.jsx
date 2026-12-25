@@ -6,6 +6,7 @@ import useToast from '@shared/hooks/useToast';
 import { formatDate } from '@shared/utils/format';
 import { exportExcel, exportPdf } from '@shared/utils/exportData';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
+import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import PageHeader from '@shared/web/PageHeader';
 import DataTable from '@shared/web/DataTable';
 import { Section } from '@shared/web/FormGrid';
@@ -19,7 +20,8 @@ const DEFAULT_ADM = { name: '', age: '4', concern: 'Speech delay', parent: '', r
 export default function FD02Students() {
   const go = useGo();
   const toast = useToast();
-  const { students, therapists, admitStudent } = useProtoStore();
+  const { students, therapists, specialities: therapyTypes, admitStudent } = useProtoStore();
+  const therapyName = (id) => therapyTypes.find((t) => t.id === id)?.name || id || '—';
   const therapistById = (id) => (id ? therapists.find((t) => t.id === id) : null) || { id, name: 'Unassigned' };
   const [st, setSt] = useState('Active');
   const [term, setTerm] = useState('');
@@ -34,25 +36,30 @@ export default function FD02Students() {
   });
   const setField = (k) => (e) => setForm((prev) => ({ ...prev, [k]: e.target.value }));
 
-  const saveAdmission = () => {
+  const saveAdmission = async () => {
     if (!form.name.trim() || !form.parent.trim() || !form.phone.trim()) return;
-    const code = admitStudent(form);
-    setAdmitOpen(false);
-    setForm(DEFAULT_ADM);
-    toast(`Admitted ${form.name} as ${code} · ready to schedule sessions`);
+    try {
+      const code = await admitStudent(form);
+      setAdmitOpen(false);
+      setForm(DEFAULT_ADM);
+      toast(`Admitted ${form.name} as ${code} · ready to schedule sessions`);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to admit student'));
+    }
   };
 
   const cols = [
     { key: 'name', label: 'Student', sortValue: (x) => x.name, render: (x) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><Avatar id={x.avatar || x.id} name={x.name} size="xs" /><span><b>{x.name}</b> <span className={p.muted}>({x.adm} · {x.age}y)</span></span></span> },
     { key: 'parent', label: 'Parent', render: (x) => <span>{x.parent} <span className={p.muted}>· {x.phone}</span></span> },
-    { key: 'therapies', label: 'Therapy · Teacher', sort: false, render: (x) => x.therapies.map((t) => `${therapyName(t.t)} · ${therapistById(t.th).name}`).join(', ') },
+    { key: 'therapies', label: 'Therapy · Teacher', sort: false, render: (x) => (x.therapies || []).map((t) => `${t.therapyName || therapyName(t.t)} · ${t.therapistName || therapistById(t.th).name}`).join(', ') || '—' },
     { key: 'hours', label: 'Plan', num: true, render: (x) => `${x.hours} hrs/day` },
     { key: 'since', label: 'Admitted', render: (x) => (x.since ? formatDate(x.since) : '—') },
     { key: 'status', label: 'Status', render: (x) => <Badge>{x.status}</Badge> },
+    { key: 'act', label: 'Actions', num: true, sort: false, render: (x) => <button type="button" className={[p.tblBtn, p.tblBtnPri].join(' ')} onClick={(ev) => { ev.stopPropagation(); go(`student/${x.id}`); }}>Student 360</button> },
   ];
 
   const exportHeaders = ['Admission No', 'Student', 'Age', 'Parent', 'Phone', 'Therapies', 'Plan (hrs/day)', 'Admitted On', 'Status'];
-  const exportRows = rows.map((x) => [x.adm, x.name, x.age, x.parent, x.phone, x.therapies.map((t) => `${therapyName(t.t)} (${therapistById(t.th).name})`).join(', '), x.hours, x.since, x.status]);
+  const exportRows = rows.map((x) => [x.adm, x.name, x.age, x.parent, x.phone, (x.therapies || []).map((t) => `${t.therapyName || therapyName(t.t)} (${t.therapistName || therapistById(t.th).name})`).join(', '), x.hours, x.since, x.status]);
   const onExcel = () => { exportExcel('blessings-students.csv', exportHeaders, exportRows); toast(`Exported ${rows.length} students to Excel (CSV)`); };
   const onPdf = () => { if (!exportPdf('Students', exportHeaders, exportRows)) toast('Allow popups to export PDF'); };
   const activeFilters = (st !== 'Active' ? 1 : 0) + (term ? 1 : 0);

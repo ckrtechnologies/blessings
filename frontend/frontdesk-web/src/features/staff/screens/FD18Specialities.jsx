@@ -5,6 +5,7 @@ import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
 import { exportExcel, exportPdf } from '@shared/utils/exportData';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
+import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import PageHeader from '@shared/web/PageHeader';
 import DataTable from '@shared/web/DataTable';
 import { Section } from '@shared/web/FormGrid';
@@ -53,16 +54,20 @@ export default function FD18Specialities() {
     setModalOpen(true);
   };
 
-  const save = () => {
+  const save = async () => {
     if (!form.name.trim()) return;
-    if (editingId) {
-      updateSpeciality(editingId, { name: form.name.trim(), short: form.short.trim() || form.name.trim(), active: form.active === 'Active' });
-      toast(`Updated speciality ${form.name}`);
-    } else {
-      addSpeciality({ name: form.name, short: form.short, active: form.active === 'Active' });
-      toast(`Added speciality ${form.name}`);
+    try {
+      if (editingId) {
+        await updateSpeciality(editingId, { name: form.name.trim(), short: form.short.trim() || form.name.trim(), active: form.active === 'Active' });
+        toast(`Updated speciality ${form.name}`);
+      } else {
+        await addSpeciality({ name: form.name, short: form.short, active: form.active === 'Active' });
+        toast(`Added speciality ${form.name}`);
+      }
+      setModalOpen(false);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to save speciality'));
     }
-    setModalOpen(false);
   };
 
   const exportHeaders = ['ID', 'Speciality', 'Short Name', 'Teachers', 'Active Students', 'Status'];

@@ -51,7 +51,7 @@ export function createStudentsRouter(controller = studentsController) {
   router.patch(
     '/students/:id',
     authenticate,
-    authorize('super_admin'),
+    authorize('super_admin', 'front_desk'),
     validate({ params: studentIdParams, body: updateStudentBody }),
     controller.update
   );
@@ -62,6 +62,14 @@ export function createStudentsRouter(controller = studentsController) {
     authorize('super_admin', 'front_desk'),
     validate({ params: studentIdParams, body: replaceEnrolmentsBody }),
     controller.replaceEnrolments
+  );
+
+  router.delete(
+    '/students/:id',
+    authenticate,
+    authorize('super_admin', 'front_desk'),
+    validate({ params: studentIdParams }),
+    controller.remove
   );
 
   return router;

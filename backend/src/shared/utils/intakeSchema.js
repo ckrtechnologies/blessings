@@ -37,9 +37,12 @@ export const intakeSchema = z.object({
     aadhaarLast4,
   }),
   reportFileId: z.string().uuid().nullable().optional(),
+  reportUrl: z.string().max(500).nullable().optional(),
   declaration: z.object({
     accepted: z.literal(true),
     name: z.string().trim().min(1),
     textVersion: z.string().trim().min(1),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    time: z.string().trim().max(20).optional(),
   }),
 });

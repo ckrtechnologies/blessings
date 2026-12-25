@@ -5,6 +5,7 @@ import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
 import { exportExcel, exportPdf } from '@shared/utils/exportData';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
+import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import PageHeader from '@shared/web/PageHeader';
 import DataTable from '@shared/web/DataTable';
 import { Section, Full } from '@shared/web/FormGrid';
@@ -54,12 +55,19 @@ export default function FD13Allocations() {
     }
   };
 
-  const saveAllocation = () => {
+  const saveAllocation = async () => {
     if (!editId || !rowsDraft.length) return;
-    updateStudentAllocation(editId, { therapies: rowsDraft });
-    const st = students.find((x) => x.id === editId);
-    toast(`Updated teacher allocation for ${st?.name || 'student'}`);
-    setEditId(null);
+    try {
+      await updateStudentAllocation(
+        editId,
+        rowsDraft.filter((r) => r.t && r.th).map((r) => ({ therapyTypeId: r.t, therapistId: r.th }))
+      );
+      const st = students.find((x) => x.id === editId);
+      toast(`Updated teacher allocation for ${st?.name || 'student'}`);
+      setEditId(null);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Unable to update teacher allocation'));
+    }
   };
 
   const exportHeaders = ['Admission No', 'Student', 'Parent', 'Phone', 'Therapy & Teacher Allocations'];

@@ -1,11 +1,34 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { storageConfig } from '../../config/secrets.js';
 import { withTx } from '../../shared/db/withTx.js';
-import { Conflict, Forbidden, NotFound } from '../../shared/errors/index.js';
+import { BadRequest, Conflict, Forbidden, NotFound } from '../../shared/errors/index.js';
 import { randomUuid, sha256 } from '../../shared/utils/crypto.js';
 import { enquiriesRepository } from '../enquiries/repository.js';
+import { studentsRepository } from '../students/repository.js';
 import { intakeRepository } from './repository.js';
 import { CreateConsentADO, UpsertIntakeADO } from './validation.js';
 
 const LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function parseConsentTimestamp(dateStr, timeStr) {
+  if (!dateStr) return new Date();
+  let hhmm = '11:00';
+  if (timeStr) {
+    const m12 = /^(\d{1,2}):(\d{2})\s*(am|pm)$/i.exec(String(timeStr).trim());
+    const m24 = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(timeStr).trim());
+    if (m12) {
+      let h = Number(m12[1]);
+      if (m12[3].toLowerCase() === 'pm' && h !== 12) h += 12;
+      if (m12[3].toLowerCase() === 'am' && h === 12) h = 0;
+      hhmm = `${String(h).padStart(2, '0')}:${m12[2]}`;
+    } else if (m24) {
+      hhmm = `${String(Number(m24[1])).padStart(2, '0')}:${m24[2]}`;
+    }
+  }
+  const dt = new Date(`${dateStr}T${hhmm}:00+05:30`);
+  return Number.isNaN(dt.getTime()) ? new Date() : dt;
+}
 
 export function createIntakeService(
   repo = intakeRepository,
@@ -21,7 +44,7 @@ export function createIntakeService(
       given_by_name: input.declaration.name,
       method,
       text_version: input.declaration.textVersion || 'v1',
-      given_at: new Date(),
+      given_at: parseConsentTimestamp(input.declaration.date, input.declaration.time),
       ip: ip || null,
       recorded_by: userId || null,
     });
@@ -45,6 +68,7 @@ export function createIntakeService(
       father: input.father ?? null,
       mother: input.mother ?? null,
       report_file_id: input.reportFileId ?? null,
+      report_url: input.reportUrl ?? null,
       method,
       filled_by: userId || null,
     });
@@ -134,11 +158,6 @@ export function createIntakeService(
         throw new NotFound('NOT_FOUND', 'Enquiry not found');
       }
 
-      const existing = await repo.findIntakeByEnquiryId(enquiryId);
-      if (existing && user.role === 'front_desk') {
-        throw new Conflict('ALREADY_FILLED', 'Intake questionnaire has already been recorded');
-      }
-
       return runInTx((tx) =>
         saveIntakeTx(tx, {
           enquiryId,
@@ -169,6 +188,35 @@ export function createIntakeService(
       });
 
       return intake;
+    },
+
+    async uploadReport({ enquiryId, fileName, dataUrl }) {
+      const enquiry = await enquiriesRepo.findById(enquiryId);
+      const student = !enquiry ? await studentsRepository.findById(enquiryId) : null;
+      if (!enquiry && !student) {
+        throw new NotFound('NOT_FOUND', 'Enquiry or student not found');
+      }
+      const match = /^data:(application\/pdf|image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+      if (!match) {
+        throw new BadRequest('INVALID_FILE', 'Only PDF, PNG, JPEG, or WEBP files are supported');
+      }
+      const mime = match[1];
+      const buf = Buffer.from(match[2], 'base64');
+      if (buf.length > 10 * 1024 * 1024) {
+        throw new BadRequest('FILE_TOO_LARGE', 'Report file must be 10 MB or smaller');
+      }
+      const ext = mime === 'application/pdf' ? 'pdf' : mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+      const folderKey = String(enquiry?.code || enquiry?.id || student?.admissionNo || student?.id).replace(/[^a-zA-Z0-9_-]/g, '');
+      const baseName = path.basename(fileName, path.extname(fileName)).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60) || 'report';
+      const finalName = `${Date.now()}-${baseName}.${ext}`;
+      const targetDir = path.resolve(process.cwd(), storageConfig.publicDir, 'intake-reports', folderKey);
+      await fs.mkdir(targetDir, { recursive: true });
+      await fs.writeFile(path.join(targetDir, finalName), buf);
+      return {
+        url: `/cdn/intake-reports/${folderKey}/${finalName}`,
+        fileName: `${baseName}.${ext}`,
+        sizeBytes: buf.length,
+      };
     },
   };
 }
