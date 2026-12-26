@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { IconArrowLeft, IconFileUpload, IconFileCheck, IconDeviceFloppy, IconUserPlus } from '@tabler/icons-react';
 import { Badge, Button, Chip, Input } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
+import { formatIntakeStatus } from '@shared/utils/format';
 import PageHeader from '@shared/web/PageHeader';
 import { Section, Full } from '@shared/web/FormGrid';
 import SearchSelect from '@shared/web/SearchSelect/SearchSelect';
@@ -190,7 +191,7 @@ export default function FD12Intake() {
         title="General Questionnaire for Parents"
         desc={`${e.child} · ${e.age} yrs · ${e.parent} · ${e.phone}`}
         actions={<span className={p.btnRow}>
-          <Badge>{intakeStatus[e.id] || 'Not started'}</Badge>
+          <Badge>{formatIntakeStatus(intakeStatus[e.id])}</Badge>
           <Button size="sm" block={false} variant="outline" onClick={() => go('enquiries')}><IconArrowLeft size={16} />Back</Button>
           <Button size="sm" block={false} variant="secondary" disabled={!agree} onClick={() => handleSave(false)}><IconDeviceFloppy size={16} />Save</Button>
           {!isAlreadyAdmitted ? (

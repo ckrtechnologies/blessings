@@ -85,9 +85,15 @@ export function createAppointmentsRepository(db = null) {
         db,
         `SELECT a.id, a.code, a.kind, a.enquiry_id, a.student_id, a.starts_at, a.minutes,
                 a.status, a.note, a.booked_by, a.outcome_by, a.created_at,
-                e.child_name, e.child_age, e.parent_name, e.mobile, e.concern, e.intake_status
+                COALESCE(e.child_name, st.name) AS child_name,
+                e.child_age,
+                COALESCE(e.parent_name, pu.name) AS parent_name,
+                COALESCE(e.mobile, pu.mobile) AS mobile,
+                e.concern, e.intake_status
          FROM owner_appointments a
          LEFT JOIN enquiries e ON e.id = a.enquiry_id
+         LEFT JOIN students st ON st.id = a.student_id
+         LEFT JOIN users pu ON pu.id = st.parent_id
          ${where}
          ORDER BY a.starts_at ASC`,
         params

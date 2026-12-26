@@ -62,12 +62,17 @@ export default function FD17Rooms() {
 
   const save = async () => {
     if (!form.name.trim()) return;
+    const cap = Number(form.capacity);
+    if (!Number.isInteger(cap) || cap < 1 || cap > 20) {
+      toast.error('Room capacity must be a whole number between 1 and 20');
+      return;
+    }
     try {
       if (editingId) {
-        await updateRoom(editingId, { name: form.name.trim(), floor: form.floor, type: form.type, capacity: Number(form.capacity) || 2, status: form.status });
+        await updateRoom(editingId, { name: form.name.trim(), floor: form.floor, type: form.type, capacity: cap, status: form.status });
         toast(`Updated ${form.name}`);
       } else {
-        await addRoom(form);
+        await addRoom({ ...form, capacity: cap });
         toast(`Added ${form.name}`);
       }
       setModalOpen(false);
@@ -76,8 +81,8 @@ export default function FD17Rooms() {
     }
   };
 
-  const exportHeaders = ['ID', 'Room', 'Floor', 'Focus / Type', 'Capacity', 'Booked Slots/wk', 'Status'];
-  const exportRows = rows.map((r) => [r.id, r.name, r.floor, r.type, r.capacity, r.bookedSlots, r.status]);
+  const exportHeaders = ['S.No', 'Room', 'Floor', 'Focus / Type', 'Capacity', 'Booked Slots/wk', 'Status'];
+  const exportRows = rows.map((r, i) => [i + 1, r.name, r.floor, r.type, r.capacity, r.bookedSlots, r.status]);
   const onCsv = () => { exportExcel('blessings-rooms.csv', exportHeaders, exportRows); toast(`Exported ${rows.length} rooms to CSV`); };
   const onPdf = () => { if (!exportPdf('Rooms Master', exportHeaders, exportRows)) toast('Allow popups to export PDF'); };
   const activeFilters = (statusFilter !== 'All' ? 1 : 0) + (term ? 1 : 0);
@@ -130,7 +135,7 @@ export default function FD17Rooms() {
           <Input label="Room name *" value={form.name} onChange={(e) => setForm((x) => ({ ...x, name: e.target.value }))} placeholder="e.g. Room 5" />
           <SearchSelect label="Floor" value={form.floor} onChange={(v) => setForm((x) => ({ ...x, floor: v }))} options={['Ground Floor', '1st Floor', '2nd Floor'].map((f) => ({ value: f, label: f }))} />
           <SearchSelect label="Focus / Type" value={form.type} onChange={(v) => setForm((x) => ({ ...x, type: v }))} options={[...specialities.map((t) => ({ value: t.name, label: t.name })), { value: 'Behaviour & Sensory', label: 'Behaviour & Sensory' }, { value: 'General Therapy', label: 'General Therapy' }]} />
-          <Input label="Capacity (children)" type="number" value={form.capacity} onChange={(e) => setForm((x) => ({ ...x, capacity: e.target.value }))} />
+          <Input label="Capacity (children)" type="number" min={1} max={20} value={form.capacity} onChange={(e) => setForm((x) => ({ ...x, capacity: e.target.value }))} />
           <SearchSelect label="Status" value={form.status} onChange={(v) => setForm((x) => ({ ...x, status: v }))} options={['Active', 'Maintenance'].map((s) => ({ value: s, label: s }))} />
         </Section>
       </Modal>

@@ -166,7 +166,7 @@ export default function FD26Teacher360() {
             <div className={s.kv}>Assigned Room<b>{t.room || 'Room 1'}</b></div>
             <div className={s.kv}>Designation<b>{t.designation || 'Therapist'}</b></div>
             <div className={s.kv}>Qualification<b>{t.qualification || '—'}</b></div>
-            <div className={s.kv}>Experience<b>{t.experienceYrs ? `${t.experienceYrs} yrs` : '—'}</b></div>
+            <div className={s.kv}>Experience<b>{(t.experienceYears ?? t.experienceYrs) ? `${t.experienceYears ?? t.experienceYrs} yrs` : '—'}</b></div>
             <div className={s.kv}>Joining Date<b>{t.joiningDate ? formatDate(t.joiningDate) : '—'}</b></div>
           </div>
 

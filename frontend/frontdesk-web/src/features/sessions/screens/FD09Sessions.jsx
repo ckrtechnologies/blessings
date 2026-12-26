@@ -118,7 +118,7 @@ export default function FD09Sessions() {
       for (const d of timetables[c.id] || []) {
         for (const x of d.sessions || []) {
           if (thFilter !== 'all' && x.therapist !== thFilter) continue;
-          if (spFilter !== 'all' && x.therapy !== spFilter) continue;
+          if (spFilter !== 'all' && x.therapyTypeId !== spFilter && x.therapy !== therapyName(spFilter)) continue;
           if (rmFilter !== 'all' && (x.room || '') !== rmFilter) continue;
           out.push({ ...x, day: d.day, c });
         }
@@ -155,15 +155,17 @@ export default function FD09Sessions() {
 
   const [saveError, setSaveError] = useState('');
   const [editError, setEditError] = useState('');
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   const clash = useMemo(() => {
     if (!f.child || !f.date) return '';
     const st = toMin(from24h(f.start24));
     const en = toMin(from24h(f.end24));
     if (en <= st) return 'End time must be after start time.';
+    if (st < 9 * 60 || en > 18 * 60) return 'Centre working hours are 9:00 AM – 6:00 PM.';
     const dow = parseIso(f.date).getDay();
-    const targetDay = dow === 0 ? null : WEEKDAYS[dow - 1];
-    if (!targetDay) return '';
+    if (dow === 0) return 'Centre is closed on Sunday. Pick Mon–Sat.';
+    const targetDay = WEEKDAYS[dow - 1];
     for (const c of students.filter((k) => k.status === 'Active')) {
       for (const d of timetables[c.id] || []) {
         if (d.day !== targetDay) continue;
@@ -307,6 +309,7 @@ export default function FD09Sessions() {
     setEdit(x);
     setEditMode(false);
     setEditError('');
+    setConfirmCancel(false);
     setEditForm({
       date: x.clickedDate || x.date || x.validFrom || TODAY_ISO,
       start24: to24h(x.start),
@@ -638,10 +641,12 @@ export default function FD09Sessions() {
         )}
       </Modal>
 
-      <Modal open={!!edit} onClose={() => { setEdit(null); setEditMode(false); setEditError(''); }} title={edit ? `${edit.c.name} · ${edit.day} ${edit.start}` : ''} width="md"
+      <Modal open={!!edit} onClose={() => { setEdit(null); setEditMode(false); setEditError(''); setConfirmCancel(false); }} title={edit ? `${edit.c.name} · ${edit.day} ${edit.start}` : ''} width="md"
         footer={edit ? (editMode
           ? <>{editError && <span className={s.warn} style={{ marginRight: 'auto', padding: '6px 10px' }}><IconAlertTriangle size={15} /> {editError}</span>}<Button size="sm" block={false} variant="outline" onClick={() => setEditMode(false)}>Back</Button><Button size="sm" block={false} onClick={saveEdit}>Save change</Button></>
-          : <>{editError && <span className={s.warn} style={{ marginRight: 'auto', padding: '6px 10px' }}><IconAlertTriangle size={15} /> {editError}</span>}<Button size="sm" block={false} variant="danger" onClick={cancelEdit}>Cancel session</Button><Button size="sm" block={false} variant="outline" onClick={() => { const src = edit; setEdit(null); setEditMode(false); setDupSource(src); setDupOpen(true); }}><IconCopy size={16} />Duplicate</Button><Button size="sm" block={false} onClick={() => setEditMode(true)}>Edit / Reschedule</Button></>) : null}>
+          : confirmCancel
+            ? <><span style={{ marginRight: 'auto', fontSize: 13, fontWeight: 600, color: '#b91c1c' }}>Cancel this session?</span><Button size="sm" block={false} variant="outline" onClick={() => setConfirmCancel(false)}>Keep</Button><Button size="sm" block={false} variant="danger" onClick={cancelEdit}>Yes, cancel session</Button></>
+            : <>{editError && <span className={s.warn} style={{ marginRight: 'auto', padding: '6px 10px' }}><IconAlertTriangle size={15} /> {editError}</span>}<Button size="sm" block={false} variant="danger" onClick={() => setConfirmCancel(true)}>Cancel session</Button><Button size="sm" block={false} variant="outline" onClick={() => { const src = edit; setEdit(null); setEditMode(false); setDupSource(src); setDupOpen(true); }}><IconCopy size={16} />Duplicate</Button><Button size="sm" block={false} onClick={() => setEditMode(true)}>Edit / Reschedule</Button></>) : null}>
         {edit && (editMode ? (
           <Section title="Update session">
             <Input label="Date" type="date" value={editForm.date} onChange={(e) => setEditForm((x) => ({ ...x, date: e.target.value }))} />

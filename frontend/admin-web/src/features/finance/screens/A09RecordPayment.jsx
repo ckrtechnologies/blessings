@@ -15,7 +15,7 @@ import s from '@shared/web/page.module.css';
 
 export const meta = { id: 'A-09', title: 'Record Payment', path: 'record-payment', section: 'Fees', states: ['default', 'success'] };
 
-const toRs = (paise) => Math.round(Number(paise || 0) / 100);
+const toRs = (paise) => Number((Number(paise || 0) / 100).toFixed(2));
 const toIso = (val) => {
   if (!val) return '';
   if (val instanceof Date) return val.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
@@ -50,12 +50,13 @@ export default function A09RecordPayment() {
     const list = ledgerQ.data?.fees || [];
     return list
       .map((f) => {
+        const balancePaise = Math.max(0, Number(f.amountPaise || 0) - Number(f.paidPaise || 0));
         const net = toRs(f.amountPaise);
         const paid = toRs(f.paidPaise);
-        const balance = Math.max(0, net - paid);
-        return { ...f, monthYm: toIso(f.month).slice(0, 7), net, paid, balance };
+        const balance = toRs(balancePaise);
+        return { ...f, monthYm: toIso(f.month).slice(0, 7), net, paid, balance, balancePaise };
       })
-      .filter((f) => f.balance > 0);
+      .filter((f) => f.balancePaise > 0);
   }, [ledgerQ.data]);
 
   const selectedFee = useMemo(() => unpaidFees.find((f) => f.id === feeId) || null, [unpaidFees, feeId]);
@@ -94,7 +95,7 @@ export default function A09RecordPayment() {
       return;
     }
 
-    if (selectedFee && Number(amountRs) > selectedFee.balance) {
+    if (selectedFee && payload.amountPaise > selectedFee.balancePaise) {
       setFieldErrs({ amountPaise: `Cannot exceed remaining balance (${formatINR(selectedFee.balance)})` });
       toast.error(`Amount exceeds remaining balance (${formatINR(selectedFee.balance)})`);
       return;
@@ -197,8 +198,8 @@ export default function A09RecordPayment() {
           <Input
             label="Amount (₹)"
             type="number"
-            min="1"
-            step="1"
+            min="0.01"
+            step="0.01"
             value={amountRs}
             onChange={(e) => { setAmountRs(e.target.value); setFieldErrs({}); }}
             error={fieldErrs.amountPaise || ''}

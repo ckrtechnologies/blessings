@@ -70,6 +70,7 @@ export function createFeesRepository(db = null) {
       const { rows } = await query(
         db,
         `SELECT f.id, f.student_id, s.admission_no, s.name AS student_name,
+                s.avatar_url, s.status AS student_status,
                 f.month, f.amount_paise, f.paid_paise, f.due_on,
                 CASE
                   WHEN f.status = 'due'::fee_status AND f.due_on < (NOW() AT TIME ZONE 'Asia/Kolkata')::date

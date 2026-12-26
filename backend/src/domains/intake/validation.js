@@ -6,6 +6,10 @@ export const enquiryIdParams = z.object({
   id: z.string().uuid('Invalid enquiry ID'),
 });
 
+export const reportTargetParams = z.object({
+  id: z.string().trim().min(1).max(64),
+});
+
 export const tokenParams = z.object({
   token: z.string().min(10, 'Invalid intake token'),
 });

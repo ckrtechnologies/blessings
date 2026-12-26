@@ -9,6 +9,7 @@ export const TimetableSlotEntity = z.object({
   start_at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   end_at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   room: z.string().max(80).nullable(),
+  note: z.string().max(500).nullable().optional(),
   valid_from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   valid_to: z
     .string()

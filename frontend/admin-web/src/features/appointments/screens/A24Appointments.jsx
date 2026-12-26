@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { IconChevronLeft, IconChevronRight, IconClockCog } from '@tabler/icons-react';
 import { Badge, Button, Chip, Modal, Segmented, StateView } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
 import { formatDate } from '@shared/utils/format';
 import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import TimeGrid from '@shared/web/TimeGrid/TimeGrid';
+import DataTable from '@shared/web/DataTable';
 import { useGetAppointmentsQuery, useGetOwnerAvailabilityQuery, usePatchAppointmentMutation } from '../../../store/adminApi';
+import useGo from '../../../hooks/useGo';
 import s from '@shared/web/page.module.css';
 
 export const meta = { id: 'A-24', title: 'OPD & PTM Calendar', path: 'appointments', section: 'Calendars', states: ['default', 'loading', 'error'] };
@@ -38,9 +40,11 @@ const mondayOf = (iso) => {
 };
 
 export default function A24Appointments() {
+  const go = useGo();
   const toast = useToast();
   const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const [view, setView] = useState('week');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [anchor, setAnchor] = useState(todayIst);
   const [kindFilter, setKindFilter] = useState('all');
   const [selected, setSelected] = useState(null);
@@ -67,6 +71,44 @@ export default function A24Appointments() {
   }, [anchor]);
 
   const list = Array.isArray(apptQ.data) ? apptQ.data : apptQ.data?.items || [];
+
+  const toIstTime = (v) => {
+    if (!v) return '—';
+    const dt = new Date(v);
+    if (Number.isNaN(dt.getTime())) return '—';
+    return dt.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+  };
+
+  const filteredList = useMemo(() => {
+    const base = statusFilter === 'all' ? list : list.filter((a) => a.status === statusFilter);
+    return [...base].sort((a, b) => String(b.startsAt || '').localeCompare(String(a.startsAt || '')));
+  }, [list, statusFilter]);
+
+  const listCols = [
+    { key: 'code', label: 'Code', render: (r) => <b>{r.code || '—'}</b> },
+    { key: 'kind', label: 'Type', render: (r) => <Badge tone={r.kind === 'ptm' ? 'warn' : 'brand'}>{String(r.kind || 'opd').toUpperCase()}</Badge> },
+    { key: 'date', label: 'Date & Time', render: (r) => `${formatDate(toIstIso(r.startsAt))} · ${toIstTime(r.startsAt)}` },
+    { key: 'child', label: 'Child / Student', render: (r) => <b>{r.childName || r.studentName || '—'}</b> },
+    { key: 'parent', label: 'Parent', render: (r) => `${r.parentName || '—'}${r.mobile ? ` · ${r.mobile}` : ''}` },
+    {
+      key: 'status',
+      label: 'Status',
+      render: (r) => (
+        <Badge tone={r.status === 'attended' ? 'success' : r.status === 'cancelled' || r.status === 'no_show' ? 'danger' : 'warn'}>
+          {String(r.status || 'booked').replace(/_/g, ' ')}
+        </Badge>
+      ),
+    },
+    {
+      key: 'actions',
+      label: 'Actions',
+      render: (r) => (
+        <Button size="xs" block={false} variant="outline" onClick={(e) => { e.stopPropagation(); setSelected(r); }}>
+          Update
+        </Button>
+      ),
+    },
+  ];
 
   const columns = useMemo(() => {
     const dates = view === 'day' ? [anchor] : weekDates;
@@ -113,15 +155,38 @@ export default function A24Appointments() {
           <span className={s.calTitle}>{view === 'day' ? formatDate(anchor) : `${formatDate(weekDates[0])} – ${formatDate(weekDates[5])}`}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Button size="sm" block={false} variant="outline" onClick={() => go('booking-settings')}>
+            <IconClockCog size={15} />Availability
+          </Button>
           {[['all', 'All'], ['opd', 'OPD'], ['ptm', 'PTM']].map(([val, lbl]) => (
             <Chip key={val} active={kindFilter === val} onClick={() => setKindFilter(val)}>{lbl}</Chip>
           ))}
-          <Segmented value={view} onChange={setView} options={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }]} />
+          <Segmented value={view} onChange={setView} options={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'list', label: 'List' }]} />
         </div>
       </div>
 
+      {view === 'list' && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {[['all', 'All'], ['booked', 'Booked'], ['attended', 'Visited'], ['no_show', 'No Show'], ['cancelled', 'Cancelled']].map(([val, lbl]) => (
+            <Chip key={val} active={statusFilter === val} onClick={() => setStatusFilter(val)}>{lbl}</Chip>
+          ))}
+        </div>
+      )}
+
       <StateView q={apptQ} rows={5}>
-        {() => <TimeGrid columns={columns} slotMinutes={30} minColWidth={220} isSlotOpen={isSlotOpen} onSlotClick={() => {}} onEventClick={(ev) => setSelected(ev)} />}
+        {() =>
+          view === 'list' ? (
+            <DataTable
+              q={apptQ}
+              columns={listCols}
+              rows={filteredList}
+              onRow={(r) => setSelected(r)}
+              empty="No OPD or PTM appointments found"
+            />
+          ) : (
+            <TimeGrid columns={columns} slotMinutes={30} minColWidth={220} isSlotOpen={isSlotOpen} onSlotClick={() => {}} onEventClick={(ev) => setSelected(ev)} />
+          )
+        }
       </StateView>
 
       <Modal open={!!selected} onClose={() => setSelected(null)} title={selected ? `${String(selected.kind || 'opd').toUpperCase()} Appointment` : 'Appointment'} size="sm">

@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import bcrypt from 'bcrypt';
 import { storageConfig } from '../../config/secrets.js';
-import { BadRequest, NotFound, Unprocessable } from '../../shared/errors/index.js';
+import { BadRequest, Conflict, NotFound, Unprocessable } from '../../shared/errors/index.js';
 import { usersRepository } from './repository.js';
 import { CreateUserADO, UpdateUserADO } from './validation.js';
 
@@ -60,6 +60,7 @@ export function createUsersService(repo = usersRepository) {
         updates.avatarUrl !== undefined ? await persistAvatarIfDataUrl(updates.avatarUrl, id) : undefined;
       const ado = UpdateUserADO.parse({
         name: updates.name ?? null,
+        mobile: updates.mobile ?? null,
         email: updates.email ?? null,
         admin_access: updates.adminAccess ?? null,
         status: updates.status ?? null,
@@ -69,11 +70,18 @@ export function createUsersService(repo = usersRepository) {
         avatar_url: savedAvatarUrl !== undefined ? savedAvatarUrl : null,
         employment_meta: updates.employmentMeta ?? null,
       });
-      const updated = await repo.updateUser(id, ado);
-      if (!updated) {
-        throw new NotFound('NOT_FOUND', 'User not found');
+      try {
+        const updated = await repo.updateUser(id, ado);
+        if (!updated) {
+          throw new NotFound('NOT_FOUND', 'User not found');
+        }
+        return updated;
+      } catch (err) {
+        if (err?.code === '23505') {
+          throw new Conflict('DUPLICATE_MOBILE', 'A user with this mobile number already exists');
+        }
+        throw err;
       }
-      return updated;
     },
 
     async resetPassword(id, newPassword) {

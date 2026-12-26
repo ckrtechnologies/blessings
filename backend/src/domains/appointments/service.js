@@ -36,7 +36,7 @@ export function createAppointmentsService(repo = appointmentsRepository) {
       return { date, kind, slots };
     },
 
-    async bookAppointmentInTx(tx, { kind, enquiryId = null, studentId = null, startsAt, note, bookedBy }) {
+    async bookAppointmentInTx(tx, { kind, enquiryId = null, studentId = null, startsAt, minutes = 30, note, bookedBy }) {
       const conflict = await repo.findSlotConflict(startsAt, tx);
       if (conflict) {
         throw new Conflict('SLOT_TAKEN', 'This slot was just taken');
@@ -47,7 +47,7 @@ export function createAppointmentsService(repo = appointmentsRepository) {
         enquiry_id: enquiryId,
         student_id: studentId,
         starts_at: new Date(startsAt).toISOString(),
-        minutes: 30,
+        minutes: Number(minutes) || 30,
         status: 'booked',
         note: note ?? null,
         booked_by: bookedBy ?? null,
@@ -63,21 +63,23 @@ export function createAppointmentsService(repo = appointmentsRepository) {
       }
     },
 
-    async bookEnquiryAppointment({ enquiryId, startsAt, note, user }) {
+    async bookEnquiryAppointment({ enquiryId, startsAt, minutes, note, user }) {
       return this.bookAppointmentInTx(null, {
         kind: 'opd',
         enquiryId,
         startsAt,
+        minutes,
         note,
         bookedBy: user.role === 'guest' ? null : user.id,
       });
     },
 
-    async bookPtmAppointment({ studentId, startsAt, note, user }) {
+    async bookPtmAppointment({ studentId, startsAt, minutes, note, user }) {
       return this.bookAppointmentInTx(null, {
         kind: 'ptm',
         studentId,
         startsAt,
+        minutes,
         note,
         bookedBy: user.id,
       });

@@ -48,6 +48,17 @@ export function createEnquiriesService(
 
       const run = async (tx) => {
         const created = await repo.insertEnquiry(tx, ado);
+        if (input.notes && input.notes.trim()) {
+          await repo.insertInteraction(
+            {
+              enquiryId: created.id,
+              channel: ado.source || 'Walk-in',
+              note: input.notes.trim(),
+              loggedBy: user.role === 'guest' ? null : user.id,
+            },
+            tx
+          );
+        }
         let appointment = null;
         if (input.appointment && bookAppointmentInTx) {
           appointment = await bookAppointmentInTx(tx, {

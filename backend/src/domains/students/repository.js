@@ -331,7 +331,7 @@ export function createStudentsRepository(db = null) {
                place = CASE WHEN $6::text IS NOT NULL THEN $6 ELSE place END,
                weight_kg = $7,
                height_cm = $8,
-               diagnosis = CASE WHEN $9::text IS NOT NULL THEN $9 ELSE diagnosis END,
+               diagnosis = CASE WHEN $9::text IS NOT NULL THEN NULLIF($9::text, '') ELSE diagnosis END,
                child_aadhaar_last4 = $10,
                issues = COALESCE($11, issues),
                food_allergy_details = $12,
@@ -425,8 +425,8 @@ export function createStudentsRepository(db = null) {
       const joinDay = d || 1;
       const billDays = Math.max(1, daysInMonth - joinDay + 1);
       const isProrata = joinDay > 1;
-      const prorataSlab = isProrata ? Math.round((slabPaise * billDays) / daysInMonth) : slabPaise;
-      const prorataDisc = isProrata ? Math.round((Number(discountPaise || 0) * billDays) / daysInMonth) : Number(discountPaise || 0);
+      const prorataSlab = isProrata ? Math.round((slabPaise * billDays) / daysInMonth / 100) * 100 : slabPaise;
+      const prorataDisc = isProrata ? Math.round((Number(discountPaise || 0) * billDays) / daysInMonth / 100) * 100 : Number(discountPaise || 0);
       const amountPaise = Math.max(0, prorataSlab - prorataDisc);
       const dueOn = iso;
       const prorataNote = isProrata ? `Pro-rata (${billDays}/${daysInMonth} days)` : null;
@@ -459,7 +459,7 @@ export function createStudentsRepository(db = null) {
            VALUES
              ($1, $2::date, $3, $4, $5, $6, $7::date, NULL, 'due', 0)
            ON CONFLICT (student_id, month) DO NOTHING`,
-          [studentId, `${ym}-01`, hoursPerDay, slabPaise, Number(discountPaise || 0), fullNetPaise, `${ym}-05`]
+          [studentId, `${ym}-01`, hoursPerDay, slabPaise, Number(discountPaise || 0), fullNetPaise, `${ym}-01`]
         );
         nm += 1;
         if (nm > 12) { nm = 1; ny += 1; }
@@ -476,8 +476,8 @@ export function createStudentsRepository(db = null) {
       const joinDay = d || 1;
       const billDays = Math.max(1, daysInMonth - joinDay + 1);
       const isProrata = joinDay > 1;
-      const prorataSlab = isProrata ? Math.round((slabPaise * billDays) / daysInMonth) : slabPaise;
-      const prorataDisc = isProrata ? Math.round((Number(discountPaise || 0) * billDays) / daysInMonth) : Number(discountPaise || 0);
+      const prorataSlab = isProrata ? Math.round((slabPaise * billDays) / daysInMonth / 100) * 100 : slabPaise;
+      const prorataDisc = isProrata ? Math.round((Number(discountPaise || 0) * billDays) / daysInMonth / 100) * 100 : Number(discountPaise || 0);
       const amountPaise = Math.max(0, prorataSlab - prorataDisc);
       const dueOn = iso;
       const prorataNote = isProrata ? `Pro-rata (${billDays}/${daysInMonth} days)` : null;
@@ -499,6 +499,30 @@ export function createStudentsRepository(db = null) {
          WHERE fees.paid_paise = 0`,
         [studentId, monthDate, hoursPerDay, prorataSlab, prorataDisc, amountPaise, dueOn, prorataNote]
       );
+
+      // Ensure every month from the month after joining up to the current IST month exists
+      const curYm = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 7);
+      const [cy, cm] = curYm.split('-').map(Number);
+      let ny = y;
+      let nm = m + 1;
+      if (nm > 12) { nm = 1; ny += 1; }
+      const fullNetPaise = Math.max(0, slabPaise - Number(discountPaise || 0));
+      let guard = 0;
+      while ((ny < cy || (ny === cy && nm <= cm)) && guard < 36) {
+        guard += 1;
+        const ym = `${String(ny).padStart(4, '0')}-${String(nm).padStart(2, '0')}`;
+        await query(
+          tx || db,
+          `INSERT INTO fees
+             (student_id, month, slab_hours, slab_paise, discount_paise, amount_paise, due_on, prorata_note, status, paid_paise)
+           VALUES
+             ($1, $2::date, $3, $4, $5, $6, $7::date, NULL, 'due', 0)
+           ON CONFLICT (student_id, month) DO NOTHING`,
+          [studentId, `${ym}-01`, hoursPerDay, slabPaise, Number(discountPaise || 0), fullNetPaise, `${ym}-01`]
+        );
+        nm += 1;
+        if (nm > 12) { nm = 1; ny += 1; }
+      }
     },
 
     async syncUpcomingFeeInvoices(tx, { studentId, hoursPerDay, discountPaise = 0 }) {
@@ -573,7 +597,7 @@ export function createStudentsRepository(db = null) {
           });
         } else {
           const monthDate = `${ym}-01`;
-          const dueOn = `${ym}-05`;
+          const dueOn = `${ym}-01`;
           const amountPaise = Math.max(0, slabPaise - discountPaise);
           await query(
             tx || db,

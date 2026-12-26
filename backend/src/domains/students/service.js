@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import bcrypt from 'bcrypt';
@@ -104,7 +105,8 @@ export function createStudentsService(
 
       const joinedOn = input.plan.joinedOn || todayIST();
       const year = Number(joinedOn.slice(0, 4));
-      const tempPasswordHash = await bcrypt.hash('Blessings@123', 10);
+      const tempPassword = `Bls@${crypto.randomBytes(4).toString('hex').toUpperCase().slice(0, 6)}`;
+      const tempPasswordHash = await bcrypt.hash(tempPassword, 10);
 
       return runInTx(async (tx) => {
         const existingParent = await repo.findParentByMobile(tx, input.login.mobile);
@@ -180,6 +182,7 @@ export function createStudentsService(
           admissionNo: student.admissionNo,
           parentUserId: parentUser.id,
           tempPasswordSent: true,
+          tempPassword,
         };
       });
     },

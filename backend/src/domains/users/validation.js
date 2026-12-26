@@ -27,6 +27,7 @@ export const createUserBody = z.object({
 
 export const updateUserBody = z.object({
   name: z.string().trim().min(2).max(120).optional(),
+  mobile: z.string().trim().regex(mobileRegex, 'Enter a valid 10-digit Indian mobile number').optional(),
   email: z.string().trim().email().optional().nullable(),
   adminAccess: AdminAccessEnum.optional().nullable(),
   status: UserStatusEnum.optional(),
@@ -47,6 +48,7 @@ export const CreateUserADO = UserEntity.omit({ id: true, status: true, must_chan
 });
 export const UpdateUserADO = z.object({
   name: z.string().min(2).max(120).nullable(),
+  mobile: z.string().regex(mobileRegex).nullable().optional(),
   email: z.string().email().nullable(),
   admin_access: AdminAccessEnum.nullable(),
   status: UserStatusEnum.nullable(),

@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { IconArrowLeft, IconCalendarPlus, IconClipboardText, IconPlus, IconUserPlus } from '@tabler/icons-react';
 import { Badge, Button, Chip, Input, Modal } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
-import { formatDate } from '@shared/utils/format';
+import { formatDate, formatIntakeStatus } from '@shared/utils/format';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import PageHeader from '@shared/web/PageHeader';
@@ -138,7 +138,7 @@ export default function FD14EnquiryDetail() {
           <div className={p.kv}>Concern<b>{e.concern}</b></div>
           <div className={p.kv}>Parent<b>{e.parent} · {e.phone}</b></div>
           <div className={p.kv}>Source<b>{e.source} · logged {formatDate(e.date)}</b></div>
-          <div className={p.kv}>Questionnaire<b><Badge>{intakeStatus[e.id] || 'Not started'}</Badge></b></div>
+          <div className={p.kv}>Questionnaire<b><Badge>{formatIntakeStatus(intakeStatus[e.id])}</Badge></b></div>
         </div>
 
         <div className={d.panelCard}>

@@ -59,7 +59,7 @@ export function createPaymentsService(repo = paymentsRepository, { feesService =
           ? input.registerRef || `CASH-${input.receivedOn.replace(/-/g, '')}-${randomUuid().slice(0, 6).toUpperCase()}`
           : input.reference;
       try {
-        return await feesService.settleFee({
+        const result = await feesService.settleFee({
           feeId: input.feeId,
           source: input.source,
           ref,
@@ -68,6 +68,13 @@ export function createPaymentsService(repo = paymentsRepository, { feesService =
           enteredBy: user.id,
           collectedBy: input.collectedBy ?? user.id,
         });
+        if (result?.idempotentReplay) {
+          throw new Conflict(
+            'DUPLICATE_REF',
+            `This reference / UTR is already used on receipt ${result.receiptNo || ''}`.trim()
+          );
+        }
+        return result;
       } catch (err) {
         if (err?.code === '23505') {
           throw new Conflict('DUPLICATE_REF', 'This payment reference has already been used');

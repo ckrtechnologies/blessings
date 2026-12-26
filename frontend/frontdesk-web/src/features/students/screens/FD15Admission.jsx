@@ -3,8 +3,9 @@ import { useLocation, useParams } from 'react-router-dom';
 import { IconArrowLeft, IconFileTypePdf, IconPlus, IconTrash } from '@tabler/icons-react';
 import { Button, Chip, Input, Modal } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
-import { formatINR } from '@shared/utils/format';
+import { formatINR, formatIntakeStatus } from '@shared/utils/format';
 import { computeProrataFee, useProtoStore } from '@shared/mocks/ProtoStoreContext';
+import { useGetEnquiryIntakeQuery } from '../../../store/deskApi';
 import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import PageHeader from '@shared/web/PageHeader';
 import { Section, Full } from '@shared/web/FormGrid';
@@ -26,8 +27,10 @@ export default function FD15Admission() {
   const isEdit = pathname.includes('/student-edit');
   const existing = useMemo(() => (isEdit && id ? students.find((x) => x.id === id) : null), [isEdit, id, students]);
   const enq = useMemo(() => (!isEdit && id ? enquiries.find((x) => x.id === id) : null), [isEdit, enquiries, id]);
-  const savedIntake = enq ? (intakes[enq.id] || {}) : {};
+  const { data: liveIntake } = useGetEnquiryIntakeQuery(id, { skip: isEdit || !id });
+  const savedIntake = liveIntake || (enq ? (intakes[enq.id] || {}) : {});
   const activeTherapies = useMemo(() => specialities.filter((t) => t.active !== false), [specialities]);
+  const activeTherapists = useMemo(() => therapists.filter((t) => t.status !== 'Inactive'), [therapists]);
 
   const [child, setChild] = useState(() => ({
     avatar: existing?.avatar || 'c01',
@@ -70,15 +73,64 @@ export default function FD15Admission() {
   const [reportUrl, setReportUrl] = useState(existing?.reportUrl || (typeof savedIntake.file === 'string' ? savedIntake.file : '') || '');
   const [uploadingReport, setUploadingReport] = useState(false);
   const [consent, setConsent] = useState(true);
-  const [rows, setRows] = useState(() => (existing?.therapies?.length ? existing.therapies.map((x) => ({ ...x })) : [{ t: activeTherapies[0]?.id || 'speech', th: therapists[0]?.id || '' }]));
+  const [rows, setRows] = useState(() => (existing?.therapies?.length ? existing.therapies.map((x) => ({ ...x })) : [{ t: activeTherapies[0]?.id || 'speech', th: activeTherapists[0]?.id || therapists[0]?.id || '' }]));
   const [slab, setSlab] = useState(existing?.hours || 1);
   const [disc, setDisc] = useState(existing?.discount || 0);
   const [startDate, setStartDate] = useState(() => existing?.since || new Date().toISOString().slice(0, 10));
   const [savedAdm, setSavedAdm] = useState(null);
+  const [savedTempPwd, setSavedTempPwd] = useState('');
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (isEdit || (!enq && !liveIntake)) return;
+    const cap = (v, fb) => (v ? String(v).charAt(0).toUpperCase() + String(v).slice(1).toLowerCase() : fb);
+    const ind = liveIntake || {};
+    const c = ind.child || {};
+    const f = ind.father || {};
+    const m = ind.mother || {};
+    setChild((prev) => ({
+      ...prev,
+      name: c.name || enq?.child || prev.name,
+      age: String(c.age ?? enq?.age ?? prev.age ?? 4),
+      gender: cap(c.gender, prev.gender),
+      place: c.place || prev.place,
+      weight: c.weightKg != null ? String(c.weightKg) : prev.weight,
+      height: c.heightCm != null ? String(c.heightCm) : prev.height,
+      diagnosis: c.diagnosis || enq?.concern || prev.diagnosis,
+      aadhaar: c.aadhaarLast4 || prev.aadhaar,
+      address: c.place || prev.address,
+    }));
+    if (Array.isArray(ind.issues)) setYes(ind.issues);
+    if (ind.foodAllergyDetails) setAllergyNote(ind.foodAllergyDetails);
+    if (ind.medicines) setMedicines(ind.medicines);
+    if (ind.reportUrl) setReportUrl(ind.reportUrl);
+    setFather((prev) => ({
+      ...prev,
+      name: f.name || prev.name,
+      age: f.age != null ? String(f.age) : prev.age,
+      occ: f.occupation || prev.occ,
+      place: f.place || prev.place,
+      phone: f.mobile || prev.phone,
+      aadhaar: f.aadhaarLast4 || prev.aadhaar,
+    }));
+    const mPhone = m.mobile || (enq?.phone ? enq.phone.replace('+91 ', '') : '');
+    setMother((prev) => ({
+      ...prev,
+      name: m.name || enq?.parent || prev.name,
+      age: m.age != null ? String(m.age) : prev.age,
+      occ: m.occupation || prev.occ,
+      place: m.place || prev.place,
+      phone: mPhone || prev.phone,
+      aadhaar: m.aadhaarLast4 || prev.aadhaar,
+    }));
+    setLogin((prev) => ({
+      ...prev,
+      phone: prev.phone || mPhone,
+    }));
+  }, [isEdit, enq, liveIntake]);
 
   useEffect(() => {
     if (!existing) return;
@@ -233,7 +285,9 @@ export default function FD15Admission() {
         go(`student/${existing.id}`);
         return;
       }
-      const admCode = await admitStudent(payload);
+      const res = await admitStudent({ ...payload, withMeta: true });
+      const admCode = typeof res === 'object' ? res.admissionNo : res;
+      setSavedTempPwd(typeof res === 'object' ? (res.tempPassword || '') : '');
       setSavedAdm(admCode);
       toast(`Admission saved as ${admCode}`);
     } catch (err) {
@@ -270,7 +324,7 @@ export default function FD15Admission() {
 
       {enq && (
         <div className={s.banner}>
-          Pre-filled from enquiry <b>{enq.code || enq.child}</b> ({enq.child}) · Questionnaire status: <b>{intakeStatus[enq.id] || 'Not started'}</b>. Review and complete the plan below.
+          Pre-filled from enquiry <b>{enq.code || enq.child}</b> ({enq.child}) · Questionnaire status: <b>{formatIntakeStatus(intakeStatus[enq.id])}</b>. Review and complete the plan below.
         </div>
       )}
 
@@ -390,7 +444,7 @@ export default function FD15Admission() {
         <SearchSelect label="Login for *" value={login.relation} onChange={(v) => setLogin((x) => ({ ...x, relation: v }))} options={['Mother', 'Father', 'Guardian'].map((r) => ({ value: r, label: r }))} />
         <Input label="Login mobile *" prefix="+91" value={login.phone} onChange={(e) => setLogin((x) => ({ ...x, phone: e.target.value }))} error={errors.loginPhone} />
         <Input label="Email (optional)" value={login.email} onChange={(e) => setLogin((x) => ({ ...x, email: e.target.value }))} error={errors.email} />
-        {existing && <SearchSelect label="Student status" value={status} onChange={setStatus} options={['Active', 'Paused', 'Inactive'].map((st) => ({ value: st, label: st }))} />}
+        {existing && <SearchSelect label="Student status" value={status} onChange={setStatus} options={['Active', 'Paused', 'Discharged'].map((st) => ({ value: st, label: st }))} />}
       </Section>
 
       <Section title="6. Declaration & consent">
@@ -416,13 +470,13 @@ export default function FD15Admission() {
                 label="Teacher / Therapist"
                 value={r.th}
                 onChange={(val) => setRows(rows.map((x, j) => (j === i ? { ...x, th: val } : x)))}
-                options={therapists.map((t) => ({ value: t.id, label: t.name, sub: t.speciality }))}
+                options={activeTherapists.map((t) => ({ value: t.id, label: t.name, sub: t.speciality }))}
               />
               <button type="button" className={s.iconBtn} onClick={() => setRows(rows.filter((_, j) => j !== i))} disabled={rows.length === 1} aria-label="Remove therapy"><IconTrash size={18} /></button>
             </div>
           ))}
         </Full>
-        <Full><Button size="sm" block={false} variant="secondary" onClick={() => setRows([...rows, { t: activeTherapies[1]?.id || activeTherapies[0].id, th: therapists[1]?.id || therapists[0].id }])}><IconPlus size={16} />Add therapy</Button></Full>
+        <Full><Button size="sm" block={false} variant="secondary" onClick={() => setRows([...rows, { t: activeTherapies[1]?.id || activeTherapies[0].id, th: activeTherapists[1]?.id || activeTherapists[0]?.id || '' }])}><IconPlus size={16} />Add therapy</Button></Full>
         {errors.therapies && <Full><span style={{ color: '#dc2626', fontSize: 13, fontWeight: 600 }}>{errors.therapies}</span></Full>}
       </Section>
 
@@ -478,7 +532,7 @@ export default function FD15Admission() {
         }
       >
         <p style={{ margin: 0, fontSize: 14, color: 'var(--color-text-secondary)' }}>
-          This will permanently remove <b>{existing?.name}</b> ({existing?.adm}), their intake record, enrolments, and scheduled sessions. Students with recorded payments cannot be deleted (set status to Inactive instead).
+          This will permanently remove <b>{existing?.name}</b> ({existing?.adm}), their intake record, enrolments, and scheduled sessions. Students with recorded payments cannot be deleted (set status to Discharged instead).
         </p>
       </Modal>
 
@@ -488,7 +542,7 @@ export default function FD15Admission() {
         {firstMonthFee.isProrata && <div className={s.kv}>First month ({firstMonthFee.billDays}/{firstMonthFee.daysInMonth} days)<b>{formatINR(firstMonthFee.net)}</b></div>}
         <div className={s.kv}>Monthly fee (due 1st)<b>{formatINR(netFee)}</b></div>
         <div className={s.kv}>Parent login<b>+91 {login.phone || mother.phone}</b></div>
-        <div className={s.kv}>Temporary password<b>Blessings@26</b></div>
+        <div className={s.kv}>Temporary password<b>{savedTempPwd || 'Generated & sent'}</b></div>
       </Modal>
     </>
   );

@@ -22,6 +22,8 @@ export function createTimetableRepository(db = null) {
       if (studentId) {
         params.push(studentId);
         conds.push(`t.student_id = $${params.length}`);
+      } else {
+        conds.push(`s.status = 'active'`);
       }
       if (therapistId) {
         params.push(therapistId);
@@ -31,9 +33,9 @@ export function createTimetableRepository(db = null) {
       const { rows } = await query(
         db,
         `SELECT t.id, t.student_id, s.name AS student_name, s.admission_no,
-                t.enrolment_id, tt.name AS therapy_name, tt.short AS therapy_short,
+                t.enrolment_id, e.therapy_type_id, tt.name AS therapy_name, tt.short AS therapy_short,
                 t.therapist_id, th.name AS therapist_name,
-                t.weekday, t.start_at, t.end_at, t.room, t.valid_from, t.valid_to
+                t.weekday, t.start_at, t.end_at, t.room, t.note, t.valid_from, t.valid_to
          FROM timetable_slots t
          JOIN students s ON s.id = t.student_id
          JOIN enrolments e ON e.id = t.enrolment_id
@@ -62,7 +64,7 @@ export function createTimetableRepository(db = null) {
       const { rows } = await query(
         tx,
         `SELECT id, student_id, enrolment_id, therapist_id, weekday, start_at, end_at,
-                room, valid_from, valid_to, created_by
+                room, note, valid_from, valid_to, created_by
          FROM timetable_slots
          WHERE id = $1
          LIMIT 1`,
@@ -101,10 +103,10 @@ export function createTimetableRepository(db = null) {
       const { rows } = await query(
         tx || db,
         `INSERT INTO timetable_slots
-           (student_id, enrolment_id, therapist_id, weekday, start_at, end_at, room, valid_from, valid_to, created_by)
+           (student_id, enrolment_id, therapist_id, weekday, start_at, end_at, room, note, valid_from, valid_to, created_by)
          VALUES
-           ($1, $2, $3, $4, $5::time, $6::time, $7, $8::date, $9::date, $10)
-         RETURNING id, student_id, enrolment_id, therapist_id, weekday, start_at, end_at, room, valid_from, valid_to`,
+           ($1, $2, $3, $4, $5::time, $6::time, $7, $8, $9::date, $10::date, $11)
+         RETURNING id, student_id, enrolment_id, therapist_id, weekday, start_at, end_at, room, note, valid_from, valid_to`,
         [
           ado.student_id,
           ado.enrolment_id,
@@ -113,6 +115,7 @@ export function createTimetableRepository(db = null) {
           ado.start_at,
           ado.end_at,
           ado.room,
+          ado.note ?? null,
           ado.valid_from,
           ado.valid_to,
           ado.created_by,

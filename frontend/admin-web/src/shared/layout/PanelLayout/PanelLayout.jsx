@@ -14,7 +14,15 @@ export const TopbarActionsContext = createContext(null);
 export default function PanelLayout({ domainId, label, title, groups, active, user, alerts, searchHint, onSearch, onGo, onLogout, dateControl, bare, footer, extra, children }) {
   const [soon, setSoon] = useState(null);
   const [menu, setMenu] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('blessings_sidebar_collapsed') === '1');
   const [actionsEl, setActionsEl] = useState(null);
+  const toggleCollapse = () => {
+    setCollapsed((c) => {
+      const next = !c;
+      localStorage.setItem('blessings_sidebar_collapsed', next ? '1' : '0');
+      return next;
+    });
+  };
   return (
     <div className={s.root} data-domain={domainId}>
       <ComingSoonContext.Provider value={setSoon}>
@@ -22,8 +30,8 @@ export default function PanelLayout({ domainId, label, title, groups, active, us
           <ToastHost>
             {bare ? children : (
               <div className={s.panel}>
-                <div className={[s.side, menu ? s.sideOpen : ''].join(' ')}>
-                  <PanelSidebar label={label} groups={groups} active={active} onLocked={setSoon} onGo={(p) => { setMenu(false); onGo(p); }} footer={footer} />
+                <div className={[s.side, collapsed ? s.sideCollapsed : '', menu ? s.sideOpen : ''].join(' ')}>
+                  <PanelSidebar label={label} groups={groups} active={active} collapsed={collapsed} onToggleCollapse={toggleCollapse} onLocked={setSoon} onGo={(p) => { setMenu(false); onGo(p); }} footer={footer} />
                 </div>
                 {menu && <div className={s.scrim} onClick={() => setMenu(false)} />}
                 <div className={s.main}>

@@ -3,7 +3,7 @@ import { authenticate } from '../../shared/middleware/authenticate.js';
 import { authorize } from '../../shared/middleware/authorize.js';
 import { validate } from '../../shared/middleware/validate.js';
 import { intakeController } from './controller.js';
-import { enquiryIdParams, submitIntakeBody, tokenParams, uploadReportBody } from './validation.js';
+import { enquiryIdParams, reportTargetParams, submitIntakeBody, tokenParams, uploadReportBody } from './validation.js';
 
 export function createIntakeRouter(controller = intakeController) {
   const router = Router();
@@ -45,7 +45,7 @@ export function createIntakeRouter(controller = intakeController) {
     '/enquiries/:id/intake-report',
     authenticate,
     authorize('front_desk', 'super_admin'),
-    validate({ params: enquiryIdParams, body: uploadReportBody }),
+    validate({ params: reportTargetParams, body: uploadReportBody }),
     controller.uploadReport
   );
 

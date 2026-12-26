@@ -63,6 +63,7 @@ export function createUsersRepository(db = null) {
         db,
         `UPDATE users
          SET name = COALESCE($2, name),
+             mobile = COALESCE($11, mobile),
              email = CASE WHEN $3::text IS NOT NULL THEN $3 ELSE email END,
              admin_access = CASE WHEN $4::text IS NOT NULL THEN $4::admin_access ELSE admin_access END,
              status = COALESCE($5::user_status, status),
@@ -85,6 +86,7 @@ export function createUsersRepository(db = null) {
           ado.emp_code ?? null,
           ado.avatar_url ?? null,
           ado.employment_meta ? JSON.stringify(ado.employment_meta) : null,
+          ado.mobile ?? null,
         ]
       );
       return mapRow(rows[0] || null);

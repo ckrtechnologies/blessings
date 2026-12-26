@@ -3,7 +3,7 @@ import { IconPlus, IconCheck, IconCalendarRepeat, IconX, IconUserOff, IconChevro
 import { Badge, Button, Chip, Input, Modal, Segmented, StateView } from '@shared/ui';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
-import { formatDate } from '@shared/utils/format';
+import { formatDate, formatIntakeStatus } from '@shared/utils/format';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import { useGetOwnerAvailabilityQuery } from '../../../store/deskApi';
@@ -62,7 +62,7 @@ const fmtRange = (start, mins = 30) => {
 export default function FD07Appointments() {
   const go = useGo();
   const toast = useToast();
-  const { appointments: list, enquiries, students, intakeStatus, updateAppointment, deleteAppointment, addEnquiry, bookEnquiryAppointment, bookPtmAppointment } = useProtoStore();
+  const { appointments: list, enquiries, students, intakeStatus, updateAppointment, deleteAppointment, addEnquiry, deleteEnquiry, bookEnquiryAppointment, bookPtmAppointment } = useProtoStore();
   const [view, setView] = useState('week');
   const [anchor, setAnchor] = useState(TODAY_ISO);
   const [open, setOpen] = useState(null);
@@ -187,6 +187,10 @@ export default function FD07Appointments() {
 
   const confirmQuickBook = async () => {
     if (!canConfirmQuick) return;
+    if (quickBook.date < TODAY_ISO) {
+      toast.error('Cannot book an appointment in the past');
+      return;
+    }
     if (!isDateTimeOpenForKind(quickBook.date, quickBook.start24, quickBook.kind)) {
       toast.error(`${quickBook.kind} slot ${from24h(quickBook.start24)} on ${formatDate(quickBook.date)} is outside Manpreet Ma'am's ${quickBook.kind} availability.`);
       return;
@@ -200,7 +204,12 @@ export default function FD07Appointments() {
         toast(`Booked PTM for ${st?.name || 'student'} with Manpreet Ma'am · ${formatDate(quickBook.date)} ${time}`);
       } else if (quickBook.opdMode === 'new') {
         const newId = await addEnquiry({ ...walkin, notes: quickBook.note });
-        await bookEnquiryAppointment(newId, { date: quickBook.date, time, endTime, note: quickBook.note });
+        try {
+          await bookEnquiryAppointment(newId, { date: quickBook.date, time, endTime, note: quickBook.note });
+        } catch (bookErr) {
+          await deleteEnquiry(newId).catch(() => {});
+          throw bookErr;
+        }
         toast(`Created enquiry ${newId} & booked OPD for ${walkin.child} · ${formatDate(quickBook.date)} ${time}`);
       } else {
         await bookEnquiryAppointment(quickTarget, { date: quickBook.date, time, endTime, note: quickBook.note });
@@ -345,7 +354,7 @@ export default function FD07Appointments() {
           <div className={p.kv}>Parent<b>{open.e.parent} · {open.e.phone}</b></div>
           {open.kind !== 'PTM' && <>
             <div className={p.kv}>Enquiry<b>{open.e.code || open.e.child}{open.e.source ? ` · ${open.e.source}` : ''} {open.enquiryId && <Button size="sm" block={false} variant="ghost" onClick={() => go(`enquiry/${open.enquiryId}`)}>Open 360</Button>}</b></div>
-            <div className={p.kv}>Questionnaire<b><Badge>{intakeStatus[open.e.id] || 'Not started'}</Badge> <Button size="sm" block={false} variant="ghost" onClick={() => go(`intake/${open.e.id}`)}>Open</Button></b></div>
+            <div className={p.kv}>Questionnaire<b><Badge>{formatIntakeStatus(intakeStatus[open.e.id])}</Badge> <Button size="sm" block={false} variant="ghost" onClick={() => go(`intake/${open.e.id}`)}>Open</Button></b></div>
           </>}
           {open.studentId && (
             <div className={p.kv}>Student Profile<b><Button size="sm" block={false} variant="outline" onClick={() => go(`student/${open.studentId}`)}>Open Student 360</Button></b></div>

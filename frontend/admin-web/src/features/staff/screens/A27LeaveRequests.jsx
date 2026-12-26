@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { IconCheck, IconSearch, IconX } from '@tabler/icons-react';
+import { IconCheck, IconFileDescription, IconSearch, IconX } from '@tabler/icons-react';
 import { Badge, Button, Chip, Input, Modal } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
 import { formatDate } from '@shared/utils/format';
@@ -9,6 +9,7 @@ import DataTable from '@shared/web/DataTable';
 import { LeaveDecisionSchema } from '@validation/schemas';
 import { validateWithZod } from '@validation/validate';
 import { useDecideLeaveRequestMutation, useGetLeaveRequestsQuery } from '../../../store/adminApi';
+import useGo from '../../../hooks/useGo';
 import s from '@shared/web/page.module.css';
 
 export const meta = { id: 'A-27', title: 'Leave Requests', path: 'leave-requests', section: 'Staff', states: ['default', 'loading', 'error'] };
@@ -17,6 +18,7 @@ const TONE = { pending: 'warn', approved: 'success', rejected: 'danger' };
 const toIso = (v) => (v ? String(v).slice(0, 10) : '');
 
 export default function A27LeaveRequests() {
+  const go = useGo();
   const toast = useToast();
   const [statusFilter, setStatusFilter] = useState('pending');
   const [term, setTerm] = useState('');
@@ -89,6 +91,9 @@ export default function A27LeaveRequests() {
             ].map(([val, lbl]) => (
               <Chip key={val} active={statusFilter === val} onClick={() => setStatusFilter(val)}>{lbl}</Chip>
             ))}
+            <Button size="xs" block={false} variant="outline" onClick={() => go('leave-policy')}>
+              <IconFileDescription size={14} />Leave Policy
+            </Button>
           </>
         }
         empty="No leave requests"

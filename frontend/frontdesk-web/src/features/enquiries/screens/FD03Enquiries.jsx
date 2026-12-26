@@ -3,7 +3,7 @@ import { IconPlus, IconSearch, IconCalendarPlus, IconClipboardText, IconHistory,
 import { Avatar, Badge, Button, Chip, Input, Modal } from '@shared/ui';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
-import { formatDate } from '@shared/utils/format';
+import { formatDate, formatIntakeStatus } from '@shared/utils/format';
 import { exportExcel, exportPdf } from '@shared/utils/exportData';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import { getApiErrorMessage } from '@shared/utils/errorMessage';
@@ -79,10 +79,15 @@ export default function FD03Enquiries() {
       toast('Enter a valid 10-digit Indian mobile number');
       return;
     }
+    const dup = list.find((x) => x.phone === digits);
     try {
       const newId = await addEnquiry({ ...form, phone: digits }, null);
       setNewOpen(false);
-      toast(`Enquiry ${newId} logged · you can book Manpreet Ma'am's OPD or log interactions`);
+      if (dup) {
+        toast(`Enquiry ${newId} logged · Note: ${digits} already exists for ${dup.child}`);
+      } else {
+        toast(`Enquiry ${newId} logged · you can book Manpreet Ma'am's OPD or log interactions`);
+      }
     } catch (err) {
       toast(err?.data?.error?.message || 'Unable to save enquiry');
     }
@@ -134,7 +139,7 @@ export default function FD03Enquiries() {
   };
 
   const exportHeaders = ['ID', 'Child', 'Age', 'Concern', 'Parent', 'Phone', 'Source', 'Date', 'Stage', 'Last Interaction', 'Questionnaire'];
-  const exportRows = rows.map((e) => [e.id, e.child, e.age, e.concern, e.parent, e.phone, e.source, e.date || '', stageOf(e), e.interactions?.[0]?.note || '', intakeStatus[e.id] || 'Not started']);
+  const exportRows = rows.map((e) => [e.id, e.child, e.age, e.concern, e.parent, e.phone, e.source, e.date || '', stageOf(e), e.interactions?.[0]?.note || '', formatIntakeStatus(intakeStatus[e.id])]);
   const onExcel = () => { exportExcel('blessings-enquiries.csv', exportHeaders, exportRows); toast(`Exported ${rows.length} enquiries to Excel (CSV)`); };
   const onPdf = () => { if (!exportPdf('Enquiries', exportHeaders, exportRows)) toast('Allow popups to export PDF'); };
 
@@ -159,7 +164,7 @@ export default function FD03Enquiries() {
         searchPlaceholder="Stage…"
       />
     ) },
-    { key: 'intake', label: 'Intake', sort: false, render: (e) => <button className={p.linkBtn} onClick={(ev) => { ev.stopPropagation(); go(`intake/${e.id}`); }}><IconClipboardText size={15} /><Badge>{intakeStatus[e.id] || 'Not started'}</Badge></button> },
+    { key: 'intake', label: 'Intake', sort: false, render: (e) => <button className={p.linkBtn} onClick={(ev) => { ev.stopPropagation(); go(`intake/${e.id}`); }}><IconClipboardText size={15} /><Badge>{formatIntakeStatus(intakeStatus[e.id])}</Badge></button> },
     { key: 'act', label: 'Actions', num: true, sort: false, render: (e) => <span className={p.tblGrid3} style={{ gridTemplateColumns: 'auto auto auto auto' }} onClick={(ev) => ev.stopPropagation()}>
       <button type="button" className={p.tblBtn} title="View interaction timeline" onClick={() => setLogId(e.id)}><IconHistory size={14} />{e.interactionCount ?? (e.interactions || []).length}</button>
       {stageOf(e) === 'Working' && e.status !== 'Appointment booked'

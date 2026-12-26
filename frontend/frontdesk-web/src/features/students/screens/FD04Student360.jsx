@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 import { IconArrowLeft, IconCalendarPlus, IconCash, IconCopy, IconEdit, IconFileTypePdf, IconKey, IconSearch, IconTrash } from '@tabler/icons-react';
 import { Avatar, Badge, Button, Chip, Input, Modal } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
-import { formatDate, formatINR, monthLabel } from '@shared/utils/format';
+import { formatDate, formatINR, formatIntakeStatus, monthLabel } from '@shared/utils/format';
 import { exportExcel, exportPdf } from '@shared/utils/exportData';
 import PageHeader from '@shared/web/PageHeader';
 import DataTable from '@shared/web/DataTable';
@@ -265,7 +265,7 @@ export default function FD04Student360() {
           reportUrl: rawIn.reportUrl || '',
         }
           : (x.enquiryId && intakes?.[x.enquiryId]) || {};
-        const iStatus = (x.enquiryId && intakeStatus?.[x.enquiryId]) || (rawIn.id ? rawIn.method || 'Recorded' : hasIntakeData ? 'Recorded' : 'Not filled');
+        const iStatus = (x.enquiryId && formatIntakeStatus(intakeStatus?.[x.enquiryId])) || (rawIn.id ? (rawIn.method === 'paper' ? 'Filled on paper' : 'Submitted online') : hasIntakeData ? 'Recorded' : 'Not filled');
         const father = x.father || {};
         const mother = x.mother || {};
         const reportLink = x.reportUrl || intake.reportUrl || '';

@@ -247,14 +247,7 @@ export function ProtoStoreProvider({ children }) {
   );
 
   const { data: enquiriesRaw } = useGetEnquiriesQuery({ limit: 100 }, { skip });
-  const { data: appointmentsRaw } = useGetAppointmentsQuery(
-    {
-      limit: 100,
-      ...(dateBounds.from ? { from: dateBounds.from } : {}),
-      ...(dateBounds.to ? { to: dateBounds.to } : {}),
-    },
-    { skip }
-  );
+  const { data: appointmentsRaw } = useGetAppointmentsQuery({}, { skip });
   const { data: studentsRaw } = useGetStudentsQuery({ limit: 100 }, { skip });
   const { data: therapistsRaw } = useGetUsersQuery({ role: 'therapist' }, { skip });
   const { data: guestsRaw } = useGetGuestUsersQuery(undefined, { skip });
@@ -341,13 +334,27 @@ export function ProtoStoreProvider({ children }) {
             })
             .toLowerCase()
         : a.time || '';
+      const mins = Number(a.minutes || 30);
+      const endDt = dt ? new Date(dt.getTime() + mins * 60000) : null;
+      const endTimeStr = endDt
+        ? endDt
+            .toLocaleTimeString('en-IN', {
+              timeZone: 'Asia/Kolkata',
+              hour: 'numeric',
+              minute: '2-digit',
+              hour12: true,
+            })
+            .toLowerCase()
+        : a.endTime || '';
       const enq = enquiries.find((x) => x.id === a.enquiryId) || {};
       return {
         id: a.id,
         code: a.code,
-        kind: a.kind || 'OPD',
+        kind: String(a.kind || 'opd').toUpperCase(),
         date: dateStr,
         time: timeStr,
+        endTime: endTimeStr,
+        minutes: mins,
         status: a.status === 'booked' ? 'Booked' : a.status === 'cancelled' ? 'Cancelled' : a.status,
         note: a.note || '',
         enquiryId: a.enquiryId || null,
@@ -374,9 +381,17 @@ export function ProtoStoreProvider({ children }) {
       return url;
     };
     const cap = (v, fallback) => (v ? String(v).charAt(0).toUpperCase() + String(v).slice(1).toLowerCase() : fallback);
+    const calcAge = (dobStr) => {
+      if (!dobStr || !/^\d{4}-\d{2}-\d{2}$/.test(dobStr)) return null;
+      const [by, bm, bd] = dobStr.split('-').map(Number);
+      const now = new Date();
+      let yrs = now.getFullYear() - by;
+      if (now.getMonth() + 1 < bm || (now.getMonth() + 1 === bm && now.getDate() < bd)) yrs -= 1;
+      return Math.max(0, yrs);
+    };
     return items.map((s) => {
       const dobIso = toIsoDate(s.dob);
-      const age = dobIso ? Math.max(1, new Date().getFullYear() - Number(dobIso.slice(0, 4))) : s.age ?? '';
+      const age = calcAge(dobIso) ?? s.age ?? '';
       const enrols = Array.isArray(s.enrolments) ? s.enrolments : [];
       const ind = s.intake || {};
       const issues = Array.isArray(ind.issues) ? ind.issues : [];
@@ -459,7 +474,7 @@ export function ProtoStoreProvider({ children }) {
         shift: u.shift || '9:00 AM – 5:00 PM',
         empCode: u.empCode || '',
         room: meta.room || u.room || '',
-        status: u.status === 'active' ? 'Active' : 'Inactive',
+        status: u.status === 'inactive' ? 'Inactive' : (meta.displayStatus || 'Active'),
       };
     });
   }, [therapistsRaw]);
@@ -478,7 +493,7 @@ export function ProtoStoreProvider({ children }) {
         type: r.roomType || r.type || 'General Therapy',
         roomType: r.roomType || r.type || 'General Therapy',
         capacity: r.capacity ?? 2,
-        status: r.active === false ? 'Inactive' : 'Active',
+        status: r.active === false ? 'Maintenance' : 'Active',
         active: r.active !== false,
       })),
     [roomsRaw]
@@ -698,17 +713,21 @@ export function ProtoStoreProvider({ children }) {
       uploadIntakeReport: async (id, { fileName, dataUrl }) => {
         return uploadIntakeReportMut({ id, fileName, dataUrl }).unwrap();
       },
-      bookEnquiryAppointment: async (enquiryId, { date, time, startsAt, note }) => {
+      bookEnquiryAppointment: async (enquiryId, { date, time, endTime, minutes, startsAt, note }) => {
+        const calcMins = minutes || (time && endTime ? Math.max(15, Math.min(180, Math.round((new Date(toIstStartsAt(date, endTime)) - new Date(toIstStartsAt(date, time))) / 60000))) : 30);
         await bookEnquiryAppt({
           enquiryId,
           startsAt: startsAt || toIstStartsAt(date, time),
+          minutes: calcMins,
           note,
         }).unwrap();
       },
-      bookPtmAppointment: async ({ studentId, date, time, startsAt, note }) => {
+      bookPtmAppointment: async ({ studentId, date, time, endTime, minutes, startsAt, note }) => {
+        const calcMins = minutes || (time && endTime ? Math.max(15, Math.min(180, Math.round((new Date(toIstStartsAt(date, endTime)) - new Date(toIstStartsAt(date, time))) / 60000))) : 30);
         await bookPtmAppt({
           studentId,
           startsAt: startsAt || toIstStartsAt(date, time),
+          minutes: calcMins,
           note,
         }).unwrap();
       },
@@ -749,7 +768,9 @@ export function ProtoStoreProvider({ children }) {
               discountPaise: payload.plan.discountPaise ?? Math.max(0, Math.round(Number(payload?.discount || 0) * 100)),
             },
           }).unwrap();
-          return created?.admissionNo || created?.id;
+          return payload?.withMeta
+            ? { admissionNo: created?.admissionNo || created?.id, tempPassword: created?.tempPassword || '' }
+            : (created?.admissionNo || created?.id);
         }
         const ageYrs = Math.min(25, Math.max(1, Number(payload?.age || 4) || 4));
         const yob = new Date().getFullYear() - ageYrs;
@@ -759,9 +780,78 @@ export function ProtoStoreProvider({ children }) {
         const relRaw = String(payload?.relation || 'mother').toLowerCase();
         const relation = ['mother', 'father', 'guardian'].includes(relRaw) ? relRaw : 'mother';
         const mobile = String(payload?.phone || payload?.mobile || '').replace(/\D/g, '').slice(-10);
-        const therapyTypeId = payload?.therapy || specialities[0]?.id;
-        const therapistId = payload?.therapistId || therapists[0]?.id;
-        const enrolments = therapyTypeId && therapistId ? [{ therapyTypeId, therapistId }] : [];
+
+        let enrolments = [];
+        if (Array.isArray(payload?.therapies) && payload.therapies.length > 0) {
+          const seen = new Set();
+          for (const r of payload.therapies) {
+            if (r?.t && r?.th && !seen.has(`${r.t}|${r.th}`)) {
+              seen.add(`${r.t}|${r.th}`);
+              enrolments.push({ therapyTypeId: r.t, therapistId: r.th });
+            }
+          }
+        } else {
+          const therapyTypeId = payload?.therapy || specialities[0]?.id;
+          const therapistId = payload?.therapistId || therapists[0]?.id;
+          if (therapyTypeId && therapistId) enrolments = [{ therapyTypeId, therapistId }];
+        }
+
+        const posNum = (v) => {
+          const n = Number(v);
+          return Number.isFinite(n) && n > 0 ? n : null;
+        };
+        const clean4 = (v) => (/^\d{4}$/.test(String(v || '').trim()) ? String(v).trim() : null);
+        const normParent = (p) => {
+          if (!p) return null;
+          const ageNum = Number(p.age);
+          const mobileRaw = String(p.mobile || p.phone || '').replace(/\D/g, '').slice(-10);
+          const obj = {
+            name: String(p.name || '').trim() || undefined,
+            age: Number.isFinite(ageNum) && ageNum > 0 ? Math.round(ageNum) : null,
+            occupation: String(p.occupation || p.occ || '').trim() || null,
+            place: String(p.place || '').trim() || null,
+            mobile: mobileRaw.length === 10 ? mobileRaw : null,
+            aadhaarLast4: clean4(p.aadhaarLast4 || p.aadhaar),
+          };
+          return Object.values(obj).some((v) => v != null && v !== '') ? obj : null;
+        };
+
+        const hasIntakeFields = Boolean(
+          payload?.weight || payload?.height || payload?.aadhaar || payload?.concern ||
+          (Array.isArray(payload?.conditions) && payload.conditions.length > 0) ||
+          payload?.allergyNote || payload?.medicines || payload?.reportUrl ||
+          normParent(payload?.father) || normParent(payload?.mother)
+        );
+        const intakePayload = hasIntakeFields
+          ? {
+              child: {
+                name: String(payload?.name || '').trim(),
+                age: ageYrs,
+                gender,
+                place: payload?.area?.trim() || payload?.address?.trim() || null,
+                weightKg: posNum(payload?.weight),
+                heightCm: posNum(payload?.height),
+                diagnosis: payload?.concern?.trim() || null,
+                aadhaarLast4: clean4(payload?.aadhaar),
+              },
+              issues: Array.isArray(payload?.conditions) ? payload.conditions : [],
+              foodAllergyDetails: payload?.allergyNote?.trim() || null,
+              medicines: payload?.medicines?.trim() || null,
+              father: normParent(payload?.father),
+              mother: normParent(payload?.mother),
+              ...(payload?.reportUrl ? { reportUrl: payload.reportUrl } : {}),
+              declaration: {
+                accepted: true,
+                parentName: String(payload?.parent || '').trim() || 'Parent',
+              },
+            }
+          : null;
+
+        const joinedRaw = payload?.startDate || payload?.since || payload?.joined;
+        const joinedOn = joinedRaw && /^\d{4}-\d{2}-\d{2}$/.test(joinedRaw)
+          ? joinedRaw
+          : new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
         const created = await admitStudentMut({
           fromEnquiryId: payload?.enquiryId || payload?.fromEnquiryId || null,
           child: {
@@ -770,6 +860,7 @@ export function ProtoStoreProvider({ children }) {
             gender,
             address: payload?.area || payload?.address || null,
           },
+          ...(intakePayload ? { intake: intakePayload } : {}),
           login: {
             name: String(payload?.parent || '').trim() || undefined,
             relation,
@@ -780,10 +871,12 @@ export function ProtoStoreProvider({ children }) {
           plan: {
             hoursPerDay: Math.min(6, Math.max(1, Number(payload?.hours || 1) || 1)),
             discountPaise: Math.max(0, Math.round(Number(payload?.discount || 0) * 100)),
-            joinedOn: payload?.joined || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
+            joinedOn,
           },
         }).unwrap();
-        return created?.admissionNo || created?.id;
+        return payload?.withMeta
+          ? { admissionNo: created?.admissionNo || created?.id, tempPassword: created?.tempPassword || '' }
+          : (created?.admissionNo || created?.id);
       },
       updateStudent: async (id, payload) => {
         const body = {};
@@ -801,7 +894,8 @@ export function ProtoStoreProvider({ children }) {
         if (payload?.startDate && /^\d{4}-\d{2}-\d{2}$/.test(payload.startDate)) body.joinedOn = payload.startDate;
         if (payload?.status) {
           const st = String(payload.status).toLowerCase();
-          if (['active', 'paused', 'inactive'].includes(st)) body.status = st;
+          if (['active', 'paused', 'discharged'].includes(st)) body.status = st;
+          else if (st === 'inactive') body.status = 'discharged';
         }
         if (payload?.avatar !== undefined) body.avatarUrl = payload.avatar || null;
         if (payload?.relation) {
@@ -843,7 +937,7 @@ export function ProtoStoreProvider({ children }) {
             place: payload?.area?.trim() || null,
             weightKg: posNum(payload?.weight),
             heightCm: posNum(payload?.height),
-            diagnosis: payload?.concern?.trim() || null,
+            diagnosis: String(payload?.concern ?? '').trim(),
             aadhaarLast4: clean4(payload?.aadhaar),
           },
           issues: Array.isArray(payload?.conditions) ? payload.conditions : [],
@@ -942,6 +1036,7 @@ export function ProtoStoreProvider({ children }) {
           startAt: start24,
           hours,
           room: payload?.room || null,
+          note: payload?.assignment?.trim() || payload?.note?.trim() || null,
           validFrom: dateStr,
           validTo: payload?.validTo !== undefined ? payload.validTo : dateStr,
         }).unwrap();
@@ -984,6 +1079,9 @@ export function ProtoStoreProvider({ children }) {
         }
         if (patch.therapistId) body.therapistId = patch.therapistId;
         if (patch.room !== undefined) body.room = patch.room;
+        if (patch.assignment !== undefined || patch.note !== undefined) {
+          body.note = (patch.assignment ?? patch.note)?.trim() || null;
+        }
         if (patch.cancel !== undefined) body.cancel = Boolean(patch.cancel);
         await patchSlot({ id: slotId, ...body }).unwrap();
       },
@@ -1037,13 +1135,15 @@ export function ProtoStoreProvider({ children }) {
           shift: shiftStr,
           empCode: form?.empCode || null,
           avatarUrl: form?.avatar || null,
-          employmentMeta,
+          employmentMeta: { ...employmentMeta, displayStatus: form?.status || 'Active' },
           password: form?.password || 'Blessings@2026',
         }).unwrap();
       },
       updateTeacher: async (id, patch) => {
         const body = {};
         if (patch?.name) body.name = patch.name.trim();
+        const rawMob = String(patch?.phone || patch?.mobile || '').replace(/\D/g, '').slice(-10);
+        if (rawMob.length === 10) body.mobile = rawMob;
         if (patch?.email !== undefined) body.email = patch.email?.trim() || null;
         if (patch?.status) body.status = String(patch.status).toLowerCase() === 'inactive' ? 'inactive' : 'active';
         if (Array.isArray(patch?.specialities)) body.speciality = patch.specialities.join(', ');
@@ -1065,6 +1165,7 @@ export function ProtoStoreProvider({ children }) {
           password: _pw,
           ...employmentMeta
         } = patch || {};
+        if (patch?.status) employmentMeta.displayStatus = patch.status;
         if (Object.keys(employmentMeta).length > 0) {
           body.employmentMeta = employmentMeta;
         }

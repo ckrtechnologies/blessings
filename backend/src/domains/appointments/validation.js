@@ -16,12 +16,14 @@ export const ownerSlotsQuery = z.object({
 
 export const bookEnquiryApptBody = z.object({
   startsAt: z.string().datetime({ offset: true }),
+  minutes: z.number().int().min(15).max(180).optional().default(30),
   note: z.string().trim().max(500).optional().nullable(),
 });
 
 export const bookPtmBody = z.object({
   studentId: z.string().uuid('Invalid student ID'),
   startsAt: z.string().datetime({ offset: true }),
+  minutes: z.number().int().min(15).max(180).optional().default(30),
   note: z.string().trim().max(500).optional().nullable(),
 });
 

@@ -3,7 +3,7 @@ import { appConfig } from '../../config/secrets.js';
 
 export const globalLimiter = rateLimit({
   windowMs: 60 * 1000,
-  limit: appConfig.nodeEnv === 'test' ? 10000 : 120,
+  limit: appConfig.nodeEnv === 'production' ? 300 : 2000,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: {

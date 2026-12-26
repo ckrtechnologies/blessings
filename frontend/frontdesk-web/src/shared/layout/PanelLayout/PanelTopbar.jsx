@@ -14,6 +14,7 @@ export default function PanelTopbar({ menuButton, title, user, alerts = [], sear
   const [open, setOpen] = useState(null);
   const [q, setQ] = useState('');
   const searchRef = useRef(null);
+  const rightRef = useRef(null);
 
   const results = onSearch && q.trim() ? onSearch(q.trim()) : [];
 
@@ -21,6 +22,9 @@ export default function PanelTopbar({ menuButton, title, user, alerts = [], sear
     const onDoc = (e) => {
       if (searchRef.current && !searchRef.current.contains(e.target)) {
         setOpen((o) => (o === 's' ? null : o));
+      }
+      if (rightRef.current && !rightRef.current.contains(e.target)) {
+        setOpen((o) => (o && o !== 's' ? null : o));
       }
     };
     document.addEventListener('mousedown', onDoc);
@@ -68,7 +72,7 @@ export default function PanelTopbar({ menuButton, title, user, alerts = [], sear
           )}
         </div>
       )}
-      <span className={s.tbRight}>
+      <span className={s.tbRight} ref={rightRef}>
         {actionsRef && <span ref={actionsRef} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} />}
         {extra}
         {dateControl && (
@@ -137,8 +141,8 @@ export default function PanelTopbar({ menuButton, title, user, alerts = [], sear
           <button className={s.bell} onClick={() => setOpen(open === 'n' ? null : 'n')} aria-label="Notifications"><IconBell size={20} stroke={1.75} />{alerts.length > 0 && <i />}</button>
           {open === 'n' && <div className={s.menu}>{alerts.length ? alerts.map(([t, d, w]) => <div key={t} className={s.alert}><b>{t}</b><span>{d}</span><small>{w}</small></div>) : <div className={s.alert}><span>No new alerts</span></div>}</div>}
         </span>
-        <span className={s.pop} onMouseEnter={() => setOpen('p')} onMouseLeave={() => setOpen(null)}>
-          <button className={s.me} onClick={() => setOpen(open === 'p' ? null : 'p')}><Avatar id={user.avatar} size="sm" /><span><b>{user.name}</b><small>{user.title}</small></span><IconChevronDown size={16} /></button>
+        <span className={s.pop}>
+          <button type="button" className={s.me} onClick={() => setOpen(open === 'p' ? null : 'p')}><Avatar id={user.avatar} size="sm" /><span><b>{user.name}</b><small>{user.title}</small></span><IconChevronDown size={16} /></button>
           {open === 'p' && (
             <div className={s.menu}>
               <div className={s.profileCard}>

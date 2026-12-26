@@ -326,6 +326,7 @@ export default function DuplicateSessionModal({
           dayAddedHrs += durH;
           const clashMsg = checkSlotClash(wdNum, en.therapistId, cursor, slotEnd, validFrom, validTo || null);
           const occ = validTo ? countWeekdayOccurrences(wdNum, validFrom, validTo) : 1;
+          if (validTo && occ === 0) continue;
           const totalHrs = Math.round((existingHrs + dayAddedHrs) * 10) / 10;
           items.push({
             key: `${wdNum}-${en.id}-${cursor}`,
@@ -356,6 +357,7 @@ export default function DuplicateSessionModal({
         const clashMsg = checkSlotClash(wdNum, therapistId, start24, end24, validFrom, validTo || null);
         const totalHrs = Math.round((bookedHoursOnRange(wdNum, validFrom, validTo || null) + durH) * 10) / 10;
         const occ = validTo ? countWeekdayOccurrences(wdNum, validFrom, validTo) : 1;
+        if (validTo && occ === 0) continue;
         items.push({
           key: `${wdNum}-${start24}`,
           weekday: wdNum,
@@ -383,7 +385,7 @@ export default function DuplicateSessionModal({
 
   const readySlots = useMemo(() => plannedSlots.filter((x) => !x.clash && x.weekday >= 1), [plannedSlots]);
   const totalBookCount = useMemo(
-    () => readySlots.reduce((sum, x) => sum + (x.occurrences || 1), 0),
+    () => readySlots.reduce((sum, x) => sum + (x.occurrences ?? 1), 0),
     [readySlots]
   );
   const clashCount = plannedSlots.length - readySlots.length;

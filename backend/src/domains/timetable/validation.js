@@ -27,6 +27,7 @@ export const createSlotsBody = z.object({
     .min(0.25, 'Minimum session duration is 15 minutes')
     .max(6, 'Maximum session duration is 6 hours'),
   room: z.string().trim().max(80).optional().nullable(),
+  note: z.string().trim().max(500).optional().nullable(),
   validFrom: z.string().regex(dateRegex, 'Use YYYY-MM-DD'),
   validTo: z.string().regex(dateRegex, 'Use YYYY-MM-DD').optional().nullable(),
 });
@@ -42,6 +43,7 @@ export const patchSlotBody = z.object({
     .optional(),
   therapistId: z.string().uuid().optional(),
   room: z.string().trim().max(80).optional().nullable(),
+  note: z.string().trim().max(500).optional().nullable(),
   cancel: z.boolean().optional(),
 });
 
