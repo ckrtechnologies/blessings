@@ -26,38 +26,47 @@ export async function registerTherapistFcm(saveTokenFn) {
 }
 
 export function attachFcmListeners({ onForegroundMessage, saveTokenFn } = {}) {
-  const unsubToken = messaging().onTokenRefresh((fcmToken) => {
-    if (fcmToken && saveTokenFn) {
-      saveTokenFn({
-        fcmToken,
-        platform: Platform.OS === 'ios' ? 'ios' : 'android',
-        app: 'therapist',
-      }).catch(() => {});
+  try {
+    const msg = messaging();
+    if (!msg || typeof msg.onTokenRefresh !== 'function') {
+      return () => {};
     }
-  });
 
-  const unsubForeground = messaging().onMessage((remoteMessage) => {
-    onForegroundMessage?.(remoteMessage);
-  });
+    const unsubToken = msg.onTokenRefresh((fcmToken) => {
+      if (fcmToken && saveTokenFn) {
+        saveTokenFn({
+          fcmToken,
+          platform: Platform.OS === 'ios' ? 'ios' : 'android',
+          app: 'therapist',
+        }).catch(() => {});
+      }
+    });
 
-  const unsubOpened = messaging().onNotificationOpenedApp((remoteMessage) => {
-    if (remoteMessage?.data?.kind === 'chat') {
-      navigate(ROUTES.T18_MESSAGES, { peerId: remoteMessage.data.senderId });
-    }
-  });
+    const unsubForeground = msg.onMessage((remoteMessage) => {
+      onForegroundMessage?.(remoteMessage);
+    });
 
-  messaging()
-    .getInitialNotification()
-    .then((remoteMessage) => {
+    const unsubOpened = msg.onNotificationOpenedApp((remoteMessage) => {
       if (remoteMessage?.data?.kind === 'chat') {
         navigate(ROUTES.T18_MESSAGES, { peerId: remoteMessage.data.senderId });
       }
-    })
-    .catch(() => {});
+    });
 
-  return () => {
-    unsubToken();
-    unsubForeground();
-    unsubOpened();
-  };
+    msg
+      .getInitialNotification()
+      .then((remoteMessage) => {
+        if (remoteMessage?.data?.kind === 'chat') {
+          navigate(ROUTES.T18_MESSAGES, { peerId: remoteMessage.data.senderId });
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      unsubToken?.();
+      unsubForeground?.();
+      unsubOpened?.();
+    };
+  } catch {
+    return () => {};
+  }
 }

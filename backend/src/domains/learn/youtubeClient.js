@@ -66,7 +66,7 @@ export async function fetchYouTubeChannelVideos(channelInput) {
     }
     items.push(...(plJson.items || []));
     pageToken = plJson.nextPageToken || '';
-  } while (pageToken && items.length < 250);
+  } while (pageToken && items.length < 500);
 
   const ids = items.map((x) => x.contentDetails?.videoId).filter(Boolean);
   const durations = {};
@@ -122,4 +122,73 @@ export async function fetchYouTubeChannelVideos(channelInput) {
     channelTitle: ch.snippet?.title || channelId,
     videos,
   };
+}
+
+let playlistCache = { at: 0, items: [] };
+const playlistItemsCache = new Map();
+
+export async function fetchYouTubePlaylists(channelInput) {
+  if (playlistCache.items.length > 0 && Date.now() - playlistCache.at < 10 * 60 * 1000) {
+    return playlistCache.items;
+  }
+  const apiKey = integrationConfig.youtubeApiKey;
+  if (!apiKey) return [];
+
+  const channelId = await resolveChannelId(channelInput);
+  const res = await fetch(
+    `https://www.googleapis.com/youtube/v3/playlists?part=snippet,contentDetails&channelId=${encodeURIComponent(channelId)}&maxResults=50&key=${encodeURIComponent(apiKey)}`
+  );
+  if (!res.ok) return [];
+  const json = await res.json();
+  const playlists = (json.items || []).map((p) => {
+    const title = p.snippet?.title || '';
+    const description = p.snippet?.description || '';
+    return {
+      id: p.id,
+      title,
+      description,
+      itemCount: p.contentDetails?.itemCount || 0,
+      publishedAt: p.snippet?.publishedAt || '',
+      thumbnailUrl: p.snippet?.thumbnails?.high?.url || p.snippet?.thumbnails?.medium?.url || '',
+      isCourse: /course|series|module|lesson|bootcamp|training|class/i.test(`${title} ${description}`),
+    };
+  });
+  playlistCache = { at: Date.now(), items: playlists };
+  return playlists;
+}
+
+export async function fetchYouTubePlaylistVideos(playlistId) {
+  const cached = playlistItemsCache.get(playlistId);
+  if (cached && Date.now() - cached.at < 10 * 60 * 1000) {
+    return cached.items;
+  }
+  const apiKey = integrationConfig.youtubeApiKey;
+  if (!apiKey) return [];
+
+  const res = await fetch(
+    `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=50&playlistId=${encodeURIComponent(playlistId)}&key=${encodeURIComponent(apiKey)}`
+  );
+  if (!res.ok) return [];
+  const json = await res.json();
+  const videos = (json.items || [])
+    .map((x) => {
+      const youtubeId = x.contentDetails?.videoId;
+      if (!youtubeId) return null;
+      return {
+        id: youtubeId,
+        youtubeId,
+        title: x.snippet?.title || 'Untitled',
+        description: x.snippet?.description || '',
+        thumbnailUrl:
+          x.snippet?.thumbnails?.high?.url ||
+          x.snippet?.thumbnails?.medium?.url ||
+          `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`,
+        durationSec: 0,
+        isShort: false,
+        publishedAt: x.snippet?.publishedAt || '',
+      };
+    })
+    .filter(Boolean);
+  playlistItemsCache.set(playlistId, { at: Date.now(), items: videos });
+  return videos;
 }

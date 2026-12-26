@@ -53,7 +53,7 @@ function layoutEvents(events) {
   return out;
 }
 
-export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175, onSlotClick, onEventClick, onResizeEnd, onEventDrop }) {
+export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175, isSlotOpen, onSlotClick, onEventClick, onResizeEnd, onEventDrop }) {
   const [drag, setDrag] = useState(null);
   const [movingEv, setMovingEv] = useState(null);
   const [dropSlot, setDropSlot] = useState(null);
@@ -65,7 +65,7 @@ export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175,
     const onMove = (e) => {
       const cur = dragRef.current;
       if (!cur) return;
-      const deltaMin = Math.round((e.clientY - cur.startY) / PX_PER_MIN / 5) * 5;
+      const deltaMin = Math.round((e.clientY - cur.startY) / PX_PER_MIN);
       const nextEnd = Math.max(cur.startMin + 15, Math.min(END_MIN, cur.origEndMin + deltaMin));
       setDrag((d) => (d ? { ...d, curEndMin: nextEnd } : null));
     };
@@ -121,17 +121,18 @@ export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175,
           return (
             <div key={col.key} className={s.dayCol} style={{ height: totalHeight }}>
               {slots.map((m) => {
-                const isHover = dropSlot && dropSlot.colKey === col.key && dropSlot.min === m;
+                const open = isSlotOpen ? isSlotOpen(col, m) : true;
+                const isHover = open && dropSlot && dropSlot.colKey === col.key && dropSlot.min === m;
                 return (
                   <div
                     key={m}
-                    className={s.slotRow}
+                    className={[s.slotRow, !open ? s.slotClosed : ''].join(' ')}
                     style={{
                       height: slotHeight,
                       ...(isHover ? { background: 'rgba(20, 127, 125, 0.14)', outline: '1.5px dashed #147F7D', outlineOffset: -2 } : {}),
                     }}
                     onDragOver={(e) => {
-                      if (!movingEv || !onEventDrop) return;
+                      if (!open || !movingEv || !onEventDrop) return;
                       e.preventDefault();
                       e.dataTransfer.dropEffect = 'move';
                       if (!dropSlot || dropSlot.colKey !== col.key || dropSlot.min !== m) {
@@ -145,16 +146,20 @@ export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175,
                     }}
                     onDrop={(e) => {
                       e.preventDefault();
-                      if (movingEv && onEventDrop) {
+                      if (open && movingEv && onEventDrop) {
                         onEventDrop(movingEv.meta, col.date || col.key, minToTimeStr(m), col);
                       }
                       setMovingEv(null);
                       setDropSlot(null);
                     }}
                   >
-                    <button type="button" className={s.freeBtn} onClick={() => onSlotClick(col, minToTimeStr(m))}>
-                      <IconPlus size={12} /> Free
-                    </button>
+                    {open ? (
+                      <button type="button" className={s.freeBtn} onClick={() => onSlotClick(col, minToTimeStr(m))}>
+                        <IconPlus size={12} /> Free
+                      </button>
+                    ) : (
+                      <span className={s.closedLbl}>Not available</span>
+                    )}
                   </div>
                 );
               })}
@@ -201,6 +206,25 @@ export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175,
                           </span>
                         )}
                         <b className={s.evTitle}>{ev.title}</b>
+                        {ev.badge && (
+                          <span
+                            title={ev.badgeTitle || ''}
+                            style={{
+                              marginLeft: 'auto',
+                              flex: 'none',
+                              fontSize: 10,
+                              fontWeight: 700,
+                              lineHeight: 1,
+                              padding: '2px 5px',
+                              borderRadius: 4,
+                              background: ev.badgeTone === 'red' ? '#FEE2E2' : ev.badgeTone === 'amber' ? '#FEF3C7' : '#DCFCE7',
+                              color: ev.badgeTone === 'red' ? '#991B1B' : ev.badgeTone === 'amber' ? '#92400E' : '#166534',
+                              border: '1px solid currentColor',
+                            }}
+                          >
+                            {ev.badge}
+                          </span>
+                        )}
                       </div>
                       {height >= 36 && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>

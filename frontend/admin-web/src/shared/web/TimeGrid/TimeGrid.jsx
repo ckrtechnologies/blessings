@@ -75,7 +75,7 @@ export default function TimeGrid({ columns, slotMinutes = 30, minColWidth = 175,
     const onMove = (e) => {
       const cur = dragRef.current;
       if (!cur) return;
-      const deltaMin = Math.round((e.clientY - cur.startY) / PX_PER_MIN / 5) * 5;
+      const deltaMin = Math.round((e.clientY - cur.startY) / PX_PER_MIN);
       const nextEnd = Math.max(cur.startMin + 15, Math.min(END_MIN, cur.origEndMin + deltaMin));
       setDrag((d) => (d ? { ...d, curEndMin: nextEnd } : null));
     };

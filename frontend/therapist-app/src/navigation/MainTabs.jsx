@@ -10,12 +10,9 @@ import T06MarkAttendance from '@features/attendance/screens/T06MarkAttendance';
 import T04MyStudents from '@features/students/screens/T04MyStudents';
 import T05StudentDetail from '@features/students/screens/T05StudentDetail';
 import T07MonthLog from '@features/attendance/screens/T07MonthLog';
-import T15MyAttendance from '@features/staff/screens/T15MyAttendance';
-import T08Leave from '@features/staff/screens/T08Leave';
-import T09Profile from '@features/account/screens/T09Profile';
-import T10ChangePassword from '@features/account/screens/T10ChangePassword';
 import T16Learn from '@features/learn/screens/T16Learn';
 import T17VideoPlayer from '@features/learn/screens/T17VideoPlayer';
+import T18Messages from '@features/messages/screens/T18Messages';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -56,13 +53,10 @@ function LearnStack() {
   );
 }
 
-function ProfileStack() {
+function ConnectStack() {
   return (
     <Stack.Navigator screenOptions={stackScreenOptions}>
-      <Stack.Screen name={ROUTES.T09_PROFILE} component={T09Profile} />
-      <Stack.Screen name={ROUTES.T15_MY_ATTENDANCE} component={T15MyAttendance} />
-      <Stack.Screen name={ROUTES.T08_LEAVE} component={T08Leave} />
-      <Stack.Screen name={ROUTES.T10_CHANGE_PASSWORD} component={T10ChangePassword} />
+      <Stack.Screen name={ROUTES.T18_MESSAGES} component={T18Messages} initialParams={{ isTab: true }} />
     </Stack.Navigator>
   );
 }
@@ -72,7 +66,7 @@ const ROOT_ROUTES = new Set([
   ROUTES.T04_MY_STUDENTS,
   ROUTES.T07_MONTH_LOG,
   ROUTES.T16_LEARN,
-  ROUTES.T09_PROFILE,
+  ROUTES.T18_MESSAGES,
 ]);
 
 function hideTabBarOnDetail(route) {
@@ -97,7 +91,7 @@ export default function MainTabs() {
       <Tab.Screen name={TABS.STUDENTS} component={StudentsStack} options={({ route }) => hideTabBarOnDetail(route)} />
       <Tab.Screen name={TABS.LOG} component={LogStack} options={({ route }) => hideTabBarOnDetail(route)} />
       <Tab.Screen name={TABS.LEARN} component={LearnStack} options={({ route }) => hideTabBarOnDetail(route)} />
-      <Tab.Screen name={TABS.PROFILE} component={ProfileStack} options={({ route }) => hideTabBarOnDetail(route)} />
+      <Tab.Screen name={TABS.CONNECT} component={ConnectStack} options={({ route }) => hideTabBarOnDetail(route)} />
     </Tab.Navigator>
   );
 }

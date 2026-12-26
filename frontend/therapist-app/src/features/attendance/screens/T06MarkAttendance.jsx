@@ -20,6 +20,11 @@ export default function T06MarkAttendance({ route, navigation }) {
   const dispatch = useDispatch();
   const { slotId, sessionDate, session = {} } = route.params || {};
   const existingId = session.attendanceId || null;
+  const studentName = session.child?.name || session.studentName || 'Student';
+  const studentAvatar = session.child?.avatarUrl || session.studentAvatarUrl;
+  const therapy = session.therapy || session.therapyName || 'Therapy';
+  const startTime = session.start || session.startAt;
+  const endTime = session.end || session.endAt;
 
   const [mark, setMark] = useState(session.mark || 'attended');
   const [hours, setHours] = useState(Number(session.hours || 1));
@@ -40,7 +45,7 @@ export default function T06MarkAttendance({ route, navigation }) {
       }
       dispatch(
         pushToast({
-          message: `${session.studentName || 'Session'}: ${mark}${mark === 'attended' ? ` · ${hours} hrs` : ''}`,
+          message: `${studentName}: ${mark}${mark === 'attended' ? ` · ${hours} hrs` : ''}`,
         })
       );
       navigation.goBack();
@@ -53,17 +58,17 @@ export default function T06MarkAttendance({ route, navigation }) {
     <Screen
       variant="form"
       edges={['bottom']}
-      header={<AppBar title="Mark attendance" subtitle="Session" onBack={() => navigation.goBack()} />}
+      header={<AppBar title="Mark attendance" subtitle="Today" onBack={() => navigation.goBack()} />}
       footer={<Button title="Save attendance" loading={saving} onPress={save} />}
     >
       <View style={styles.stack}>
         <Card style={styles.headCard}>
           <View style={styles.headRow}>
-            <Avatar uri={session.studentAvatarUrl} name={session.studentName || 'Student'} size="md" />
+            <Avatar id={session.child?.id || session.studentId} uri={studentAvatar} name={studentName} size="md" />
             <View style={styles.headBody}>
-              <Text style={styles.name}>{session.studentName || 'Student'}</Text>
+              <Text style={styles.name}>{studentName}</Text>
               <Text style={styles.meta}>
-                {session.therapyName || 'Therapy'} · {formatTime(session.startAt)} – {formatTime(session.endAt)}
+                {therapy} · {formatTime(startTime)} – {formatTime(endTime)}
               </Text>
             </View>
           </View>

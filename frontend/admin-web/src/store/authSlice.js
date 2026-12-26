@@ -2,10 +2,32 @@ import { createSlice } from '@reduxjs/toolkit';
 
 const REFRESH_KEY = 'blessings_admin_refresh_token';
 const USER_KEY = 'blessings_admin_user';
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+
+function readCookie(name) {
+  try {
+    const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+    return m ? decodeURIComponent(m[1]) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCookie(name, value) {
+  try {
+    if (value) {
+      document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax`;
+    } else {
+      document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax`;
+    }
+  } catch {
+    // ignore cookie errors
+  }
+}
 
 function readStoredUser() {
   try {
-    const raw = localStorage.getItem(USER_KEY);
+    const raw = readCookie(USER_KEY) || localStorage.getItem(USER_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -14,7 +36,7 @@ function readStoredUser() {
 
 function readStoredRefresh() {
   try {
-    return localStorage.getItem(REFRESH_KEY) || null;
+    return readCookie(REFRESH_KEY) || localStorage.getItem(REFRESH_KEY) || null;
   } catch {
     return null;
   }
@@ -35,6 +57,7 @@ const authSlice = createSlice({
       if (accessToken !== undefined) state.accessToken = accessToken;
       if (refreshToken !== undefined) {
         state.refreshToken = refreshToken;
+        writeCookie(REFRESH_KEY, refreshToken);
         try {
           if (refreshToken) localStorage.setItem(REFRESH_KEY, refreshToken);
           else localStorage.removeItem(REFRESH_KEY);
@@ -44,8 +67,10 @@ const authSlice = createSlice({
       }
       if (user !== undefined) {
         state.user = user;
+        const json = user ? JSON.stringify(user) : null;
+        writeCookie(USER_KEY, json);
         try {
-          if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
+          if (json) localStorage.setItem(USER_KEY, json);
           else localStorage.removeItem(USER_KEY);
         } catch {
           // ignore storage errors
@@ -57,8 +82,10 @@ const authSlice = createSlice({
     },
     setUser(state, action) {
       state.user = action.payload || null;
+      const json = state.user ? JSON.stringify(state.user) : null;
+      writeCookie(USER_KEY, json);
       try {
-        if (state.user) localStorage.setItem(USER_KEY, JSON.stringify(state.user));
+        if (json) localStorage.setItem(USER_KEY, json);
         else localStorage.removeItem(USER_KEY);
       } catch {
         // ignore storage errors
@@ -68,6 +95,8 @@ const authSlice = createSlice({
       state.accessToken = null;
       state.refreshToken = null;
       state.user = null;
+      writeCookie(REFRESH_KEY, null);
+      writeCookie(USER_KEY, null);
       try {
         localStorage.removeItem(REFRESH_KEY);
         localStorage.removeItem(USER_KEY);

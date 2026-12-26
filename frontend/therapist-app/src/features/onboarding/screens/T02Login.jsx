@@ -1,14 +1,15 @@
 // T-02 Login — mobile + password
 import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { z } from 'zod';
-import { IconAlertCircle, IconDeviceMobile, IconLock, IconStethoscope } from '@tabler/icons-react-native';
+import { IconAlertCircle, IconDeviceMobile, IconLock } from '@tabler/icons-react-native';
 import Screen from '@shared/layout/Screen';
 import { Button, Input, Sheet } from '@shared/ui';
 import { setCredentials } from '@store/authSlice';
 import { pushToast } from '@store/toastSlice';
 import { colors, radius, spacing, standards, typography } from '@theme';
+import logoMark from '@shared/assets/logo-mark.png';
 import { useLoginMutation } from '../api';
 
 const LoginSchema = z.object({
@@ -59,17 +60,24 @@ export default function T02Login() {
       );
       dispatch(pushToast({ message: `Welcome, ${data?.user?.name || 'Teacher'}` }));
     } catch (err) {
-      const msg = err?.data?.error?.message || 'Mobile number or password is incorrect.';
+      const msg =
+        err?.data?.error?.message ||
+        (err?.status === 'FETCH_ERROR' ? 'Cannot reach server. Check API_BASE_URL / adb reverse.' : null) ||
+        'Mobile number or password is incorrect.';
       setServerErr(msg);
     }
   };
 
   return (
-    <Screen variant="form" edges={['top', 'bottom']}>
+    <Screen
+      variant="form"
+      edges={['top', 'bottom']}
+      footer={<Button title="Log in" onPress={submit} loading={isLoading} disabled={isLoading} />}
+    >
       <View style={styles.wrap}>
         <View style={styles.head}>
           <View style={styles.logoTile}>
-            <IconStethoscope size={34} color={colors.textInverse} strokeWidth={1.75} />
+            <Image source={logoMark} style={styles.logoImg} resizeMode="contain" />
           </View>
           <Text style={styles.title}>Therapist login</Text>
           <Text style={styles.sub}>Use the mobile number the centre registered for you.</Text>
@@ -113,8 +121,6 @@ export default function T02Login() {
         <Pressable onPress={() => setHelp(true)} hitSlop={8} style={styles.forgot}>
           <Text style={styles.forgotTxt}>Forgot password?</Text>
         </Pressable>
-
-        <Button title="Log in" onPress={submit} loading={isLoading} disabled={isLoading} />
       </View>
 
       <Sheet open={help} onClose={() => setHelp(false)} title="Forgot password?" snapPoints={['32%']}>
@@ -141,9 +147,16 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radius.lg,
-    backgroundColor: colors.actionPrimary,
+    backgroundColor: colors.bgSurface,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+    padding: spacing[2],
+  },
+  logoImg: {
+    width: 46,
+    height: 46,
   },
   title: {
     fontSize: typography.size.xl2,

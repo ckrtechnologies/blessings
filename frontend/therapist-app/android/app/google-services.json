@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "615562813487",
+    "project_id": "blessings-54c98",
+    "storage_bucket": "blessings-54c98.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:615562813487:android:31ff7f22162fba186666da",
+        "android_client_info": {
+          "package_name": "com.therapistapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDT2GfN7TE51Nb0b3CG7JiowWEHzSW0Nls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

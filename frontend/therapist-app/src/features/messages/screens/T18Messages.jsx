@@ -38,6 +38,15 @@ export default function T18Messages({ route, navigation }) {
   const contacts = useMemo(() => (Array.isArray(contactsQ.data) ? contactsQ.data : contactsQ.data?.items || []), [contactsQ.data]);
   const messages = useMemo(() => (Array.isArray(threadQ.data) ? threadQ.data : threadQ.data?.items || []), [threadQ.data]);
 
+  const isTabRoot = Boolean(route?.params?.isTab);
+
+  useEffect(() => {
+    const parent = navigation.getParent();
+    if (isTabRoot && parent) {
+      parent.setOptions({ tabBarStyle: peer ? { display: 'none' } : undefined });
+    }
+  }, [isTabRoot, navigation, peer]);
+
   // Support deep-link peerId from FCM notification tap
   useEffect(() => {
     const targetId = route?.params?.peerId;
@@ -181,15 +190,16 @@ export default function T18Messages({ route, navigation }) {
   return (
     <Screen
       variant="scroll"
-      edges={['bottom']}
+      edges={isTabRoot ? [] : ['bottom']}
       refreshing={chatsQ.isFetching}
       onRefresh={chatsQ.refetch}
       backgroundColor={colors.bgSunken}
       header={
         <AppBar
-          title="Messages"
-          subtitle="Direct chats"
-          onBack={() => navigation.goBack()}
+          variant={isTabRoot ? 'root' : 'stack'}
+          title={isTabRoot ? 'Blessings' : 'Messages'}
+          subtitle={isTabRoot ? undefined : 'Direct chats'}
+          onBack={isTabRoot ? undefined : () => navigation.goBack()}
           right={
             <Pressable onPress={() => setNewChatOpen(true)} hitSlop={10} accessibilityLabel="New chat">
               <IconMessagePlus size={standards.sizeIconBar} color={colors.textInverse} strokeWidth={1.75} />
@@ -211,7 +221,7 @@ export default function T18Messages({ route, navigation }) {
             <Card key={c.id} onPress={() => setPeer(c)} style={styles.chatCard}>
               <View style={styles.chatRow}>
                 <View style={styles.avatarWrap}>
-                  <Avatar uri={c.avatarUrl} name={c.name} size="md" />
+                  <Avatar id={c.id} uri={c.avatarUrl} name={c.name} role={c.role} size="md" />
                   {c.hasUnread && (
                     <View style={styles.unreadBadge}>
                       <Text style={styles.unreadTxt}>{c.unreadCount || 1}</Text>
@@ -252,7 +262,7 @@ export default function T18Messages({ route, navigation }) {
               }}
               style={styles.contactRow}
             >
-              <Avatar uri={item.avatarUrl} name={item.name} size="sm" />
+              <Avatar id={item.id} uri={item.avatarUrl} name={item.name} role={item.role} size="sm" />
               <View style={styles.chatBody}>
                 <Text style={styles.chatName}>{item.name}</Text>
                 <Text style={styles.chatPreview}>{String(item.role || '').replace(/_/g, ' ')}</Text>

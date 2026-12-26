@@ -66,7 +66,9 @@ async function baseQueryWithReauth(args, api, extraOptions) {
             );
             return true;
           }
-          api.dispatch(logout());
+          if (refreshRes.error?.status === 401) {
+            api.dispatch(logout());
+          }
           return false;
         } finally {
           refreshPromise = null;

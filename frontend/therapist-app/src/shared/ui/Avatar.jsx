@@ -1,35 +1,74 @@
-import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { colors, standards, typography } from '@theme';
+import React, { useMemo } from 'react';
+import { Image, StyleSheet, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+import { env } from '@config/env';
+import { colors, standards } from '@theme';
+import avatars from '../assets/avatars';
 
-export default function Avatar({ uri, name = '', size = 'md' }) {
+const API_ORIGIN = String(env.apiBaseUrl || 'http://10.0.2.2:4000/api/v1').replace(/\/api\/v1\/?$/, '');
+
+const STUDENT_KEYS = ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12'];
+const TEACHER_KEYS = ['th1', 'th2', 'th3', 'th4', 'th5', 'th6'];
+
+export function pickAvatarKey(id = '', name = '', role = '') {
+  if (id && avatars[id]) return id;
+  const seed = `${id || ''}${name || ''}`;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = Math.abs(hash * 31 + seed.charCodeAt(i)) % 1000000007;
+  }
+  const isTeacher = role === 'teacher' || role === 'therapist' || /^th\d+/i.test(String(id));
+  const pool = isTeacher ? TEACHER_KEYS : STUDENT_KEYS;
+  return pool[hash % pool.length];
+}
+
+function decodeSvgDataUri(dataUri) {
+  if (!dataUri || typeof dataUri !== 'string') return null;
+  const prefix = 'data:image/svg+xml;utf8,';
+  if (!dataUri.startsWith(prefix)) return null;
+  try {
+    return decodeURIComponent(dataUri.slice(prefix.length));
+  } catch {
+    return null;
+  }
+}
+
+export default function Avatar({ id, uri, name = '', role = '', size = 'md', ring = false }) {
   const dim = size === 'sm' ? standards.sizeAvatarSm : size === 'lg' ? standards.sizeAvatarLg : standards.sizeAvatarMd;
-  const initials = String(name || '?')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() || '')
-    .join('');
+  const ringStyle = ring ? { borderWidth: 2, borderColor: colors.accent } : null;
 
-  if (uri && /^https?:\/\//i.test(uri)) {
-    return <Image source={{ uri }} style={{ width: dim, height: dim, borderRadius: dim / 2, backgroundColor: colors.bgBand }} />;
+  const xml = useMemo(() => {
+    const key = pickAvatarKey(id, name, role);
+    return decodeSvgDataUri(avatars[key] || avatars.parent);
+  }, [id, name, role]);
+
+  const resolvedUri = uri && uri.startsWith('/cdn/') ? `${API_ORIGIN}${uri}` : uri;
+
+  if (resolvedUri && /^https?:\/\//i.test(resolvedUri)) {
+    return (
+      <Image
+        source={{ uri: resolvedUri }}
+        style={[
+          styles.circle,
+          { width: dim, height: dim, borderRadius: dim / 2 },
+          ringStyle,
+        ]}
+      />
+    );
   }
 
   return (
-    <View style={[styles.circle, { width: dim, height: dim, borderRadius: dim / 2 }]}>
-      <Text style={[styles.txt, { fontSize: Math.round(dim * 0.36) }]}>{initials || '?'}</Text>
+    <View style={[styles.circle, { width: dim, height: dim, borderRadius: dim / 2 }, ringStyle]}>
+      {xml ? <SvgXml xml={xml} width={dim} height={dim} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   circle: {
-    backgroundColor: colors.bgBrandSoft,
+    backgroundColor: colors.bgBand,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  txt: {
-    color: colors.textBrand,
-    fontWeight: typography.weight.bold,
   },
 });

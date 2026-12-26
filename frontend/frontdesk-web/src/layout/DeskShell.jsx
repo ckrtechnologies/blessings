@@ -1,18 +1,55 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import PanelLayout from '@shared/layout/PanelLayout';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import useGo from '../hooks/useGo';
 import { socket } from '../lib/socket';
-import { useGetMyChatsQuery } from '../store/deskApi';
+import { setCredentials, logout } from '../store/authSlice';
+import { useGetMyChatsQuery, useRefreshSessionMutation } from '../store/deskApi';
 import { navGroups, receptionist, alerts } from '../data/nav';
 import { resolveAvatarUrl } from '../features/access/screens/FD25Profile';
 
+let deskBootstrapPromise = null;
+
 export default function DeskShell({ meta, children }) {
   const go = useGo();
+  const dispatch = useDispatch();
   const { accessToken, refreshToken, user: authUser } = useSelector((s) => s.auth);
+  const [refreshSession] = useRefreshSessionMutation();
+  const [bootstrapping, setBootstrapping] = useState(() => !accessToken && !!refreshToken);
   const chatsQ = useGetMyChatsQuery(undefined, { skip: !accessToken || meta.bare, pollingInterval: 15000 });
+
+  useEffect(() => {
+    if (meta.bare || accessToken || !refreshToken) {
+      setBootstrapping(false);
+      return;
+    }
+    let active = true;
+    if (!deskBootstrapPromise) {
+      deskBootstrapPromise = refreshSession({ refreshToken })
+        .unwrap()
+        .then((payload) => {
+          dispatch(
+            setCredentials({
+              accessToken: payload.accessToken,
+              refreshToken: payload.refreshToken ?? refreshToken,
+              user: payload.user,
+            })
+          );
+        })
+        .catch((err) => {
+          if (err?.status === 401) dispatch(logout());
+        })
+        .finally(() => {
+          deskBootstrapPromise = null;
+        });
+    }
+    deskBootstrapPromise.finally(() => {
+      if (active) setBootstrapping(false);
+    });
+    return () => { active = false; };
+  }, [meta.bare, accessToken, refreshToken, refreshSession, dispatch]);
 
   useEffect(() => {
     const uid = authUser?.id;
@@ -58,6 +95,9 @@ export default function DeskShell({ meta, children }) {
 
   if (!meta.bare && !accessToken && !refreshToken) {
     return <Navigate to="/login" replace />;
+  }
+  if (!meta.bare && bootstrapping) {
+    return null;
   }
 
   const displayUser = authUser

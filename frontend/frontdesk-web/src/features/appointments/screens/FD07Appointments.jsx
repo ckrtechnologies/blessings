@@ -6,6 +6,7 @@ import useToast from '@shared/hooks/useToast';
 import { formatDate } from '@shared/utils/format';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
 import { getApiErrorMessage } from '@shared/utils/errorMessage';
+import { useGetOwnerAvailabilityQuery } from '../../../store/deskApi';
 import PageHeader from '@shared/web/PageHeader';
 import SearchSelect from '@shared/web/SearchSelect/SearchSelect';
 import TimeGrid from '@shared/web/TimeGrid/TimeGrid';
@@ -71,6 +72,28 @@ export default function FD07Appointments() {
   const [quickTarget, setQuickTarget] = useState('');
   const [walkin, setWalkin] = useState({ child: '', age: '4', parent: '', phone: '', concern: 'Speech delay', source: 'Walk-in' });
 
+  const availQ = useGetOwnerAvailabilityQuery();
+  const avail = availQ.data || {};
+  const isSlotOpen = (col, min) => {
+    const dateIso = col?.key || col;
+    if (!dateIso || (!avail.opd && !avail.ptm)) return true;
+    const dt = new Date(`${dateIso}T12:00:00Z`);
+    const dow = dt.getUTCDay();
+    const wd = dow === 0 ? 7 : dow;
+    const hhmm = `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+    const checkKind = (bucket) => (bucket?.weekdays || []).includes(wd) && (bucket?.slots || []).includes(hhmm);
+    return checkKind(avail.opd) || checkKind(avail.ptm);
+  };
+
+  const isDateTimeOpenForKind = (dateIso, hhmm24, kind) => {
+    const bucket = kind === 'PTM' ? avail.ptm : avail.opd;
+    if (!bucket || (!bucket.weekdays?.length && !bucket.slots?.length)) return true;
+    const dt = new Date(`${dateIso}T12:00:00Z`);
+    const dow = dt.getUTCDay();
+    const wd = dow === 0 ? 7 : dow;
+    return (bucket.weekdays || []).includes(wd) && (bucket.slots || []).includes(String(hhmm24).slice(0, 5));
+  };
+
   const q = useMockQuery(() => list, [list]);
 
   const weekDates = useMemo(() => {
@@ -134,10 +157,15 @@ export default function FD07Appointments() {
   };
 
   const startQuickBook = (date, time) => {
+    const start24 = to24h(time);
+    const min = toMin(time);
+    if (!isSlotOpen(date, min)) {
+      toast.error(`Closed slot: Manpreet Ma'am is not available at ${time} on ${formatDate(date)}.`);
+      return;
+    }
     const defaultKind = openEnquiries.length || !students.length ? 'OPD' : 'PTM';
     const opdMode = openEnquiries.length ? 'existing' : 'new';
-    const start24 = to24h(time);
-    const endMins = toMin(time) + 30;
+    const endMins = min + 30;
     const end24 = `${String(Math.floor(endMins / 60)).padStart(2, '0')}:${String(endMins % 60).padStart(2, '0')}`;
     setQuickTarget(defaultKind === 'OPD' ? (openEnquiries[0]?.id || '') : (students[0]?.id || ''));
     setWalkin({ child: '', age: '4', parent: '', phone: '', concern: 'Speech delay', source: 'Walk-in' });
@@ -159,6 +187,10 @@ export default function FD07Appointments() {
 
   const confirmQuickBook = async () => {
     if (!canConfirmQuick) return;
+    if (!isDateTimeOpenForKind(quickBook.date, quickBook.start24, quickBook.kind)) {
+      toast.error(`${quickBook.kind} slot ${from24h(quickBook.start24)} on ${formatDate(quickBook.date)} is outside Manpreet Ma'am's ${quickBook.kind} availability.`);
+      return;
+    }
     const time = from24h(quickBook.start24);
     const endTime = quickBook.end24 ? from24h(quickBook.end24) : '';
     try {
@@ -245,10 +277,15 @@ export default function FD07Appointments() {
             <TimeGrid
               columns={cols}
               slotMinutes={30}
+              isSlotOpen={isSlotOpen}
               onSlotClick={(col, timeStr) => startQuickBook(col.key, timeStr)}
               onEventClick={(a) => { setOpen(a); setMove(false); setResched({ date: a.date, time: a.time }); }}
               onEventDrop={async (a, newDate, newTime) => {
                 if (a.date === newDate && a.time === newTime) return;
+                if (!isDateTimeOpenForKind(newDate, to24h(newTime), a.kind || 'OPD')) {
+                  toast.error(`${a.kind || 'OPD'} slot ${newTime} on ${formatDate(newDate)} is closed in Owner Availability.`);
+                  return;
+                }
                 try {
                   await updateAppointment(a.id, { date: newDate, time: newTime });
                   toast(`Rescheduled ${a.e.child} to ${formatDate(newDate)} · ${newTime}`);

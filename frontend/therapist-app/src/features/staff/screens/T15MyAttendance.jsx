@@ -1,12 +1,12 @@
 // T-15 My Attendance — monthly check-in/out log
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react-native';
+import React, { useEffect, useState } from 'react';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { IconCalendarCheck, IconChevronLeft, IconChevronRight } from '@tabler/icons-react-native';
 import Screen from '@shared/layout/Screen';
-import { AppBar, Badge, Card, StateView } from '@shared/ui';
-import { useGetMyStaffAttendanceLogQuery } from '../api';
-import { formatDate, formatTime, todayIST } from '@utils/format';
+import { AppBar, Badge, Card, ListRow, StateView } from '@shared/ui';
+import { formatDate, todayIST } from '@utils/format';
 import { colors, spacing, standards, typography } from '@theme';
+import { useGetMyStaffAttendanceLogQuery } from '../api';
 
 function shiftMonth(ym, delta) {
   const [y, m] = ym.split('-').map(Number);
@@ -14,10 +14,29 @@ function shiftMonth(ym, delta) {
   return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
+function formatIsoTimeIST(iso) {
+  if (!iso) return '—';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '—';
+  return dt.toLocaleTimeString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
 export default function T15MyAttendance({ navigation }) {
   const [month, setMonth] = useState(() => todayIST().slice(0, 7));
   const q = useGetMyStaffAttendanceLogQuery(month);
-  const rows = Array.isArray(q.data) ? q.data : q.data?.items || q.data?.logs || [];
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') q.refetch();
+    });
+    return () => sub.remove();
+  }, [q]);
+  const rows = Array.isArray(q.data) ? q.data : q.data?.entries || q.data?.items || [];
 
   return (
     <Screen
@@ -49,18 +68,14 @@ export default function T15MyAttendance({ navigation }) {
         >
           <View style={styles.list}>
             {rows.map((r) => (
-              <Card key={r.id || r.date} style={styles.rowCard}>
-                <View style={styles.row}>
-                  <View style={styles.flex1}>
-                    <Text style={styles.title}>{formatDate(r.date || r.workDate)}</Text>
-                    <Text style={styles.sub}>
-                      In: {r.checkInAt ? formatTime(new Date(r.checkInAt).toTimeString().slice(0, 5)) : '—'} · Out:{' '}
-                      {r.checkOutAt ? formatTime(new Date(r.checkOutAt).toTimeString().slice(0, 5)) : '—'}
-                    </Text>
-                  </View>
-                  <Badge label={r.status || 'present'} tone={r.status === 'late' ? 'warn' : 'success'} />
-                </View>
-              </Card>
+              <ListRow
+                key={r.id || r.day}
+                icon={IconCalendarCheck}
+                tone={r.late ? 'accent' : 'success'}
+                title={formatDate(r.day || r.date)}
+                subtitle={`In: ${formatIsoTimeIST(r.checkInAt)} · Out: ${formatIsoTimeIST(r.checkOutAt)}`}
+                meta={<Badge label={r.late ? 'Late' : 'Present'} tone={r.late ? 'warn' : 'success'} />}
+              />
             ))}
           </View>
         </StateView>
@@ -71,12 +86,7 @@ export default function T15MyAttendance({ navigation }) {
 
 const styles = StyleSheet.create({
   stack: { gap: spacing[3] },
-  flex1: { flex: 1 },
   monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: spacing[3] },
   monthTxt: { fontSize: typography.size.md, fontWeight: typography.weight.bold, color: colors.textPrimary },
   list: { gap: spacing[2] },
-  rowCard: { padding: spacing[3] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  title: { fontSize: typography.size.md, fontWeight: typography.weight.bold, color: colors.textPrimary },
-  sub: { fontSize: typography.size.xs, color: colors.textSecondary, marginTop: 2 },
 });

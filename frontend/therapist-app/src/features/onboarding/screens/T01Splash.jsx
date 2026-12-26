@@ -1,12 +1,12 @@
 // T-01 Splash — session check & bootstrap
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDispatch } from 'react-redux';
-import { IconStethoscope } from '@tabler/icons-react-native';
 import Screen from '@shared/layout/Screen';
 import { clearTokens, loadTokens } from '@utils/keychain';
 import { setBootstrapped, setCredentials } from '@store/authSlice';
-import { colors, elevation, radius, spacing, typography } from '@theme';
+import { colors, elevation, palette, radius, spacing, typography } from '@theme';
+import logoMark from '@shared/assets/logo-mark.png';
 import { useLazyGetMeQuery } from '../api';
 
 export default function T01Splash() {
@@ -40,10 +40,16 @@ export default function T01Splash() {
   }, []);
 
   return (
-    <Screen variant="static" backgroundColor={colors.actionPrimary} barStyle="light-content" edges={['top', 'bottom']}>
+    <Screen
+      variant="static"
+      backgroundColor={palette.primary900}
+      statusBarColor={palette.primary900}
+      barStyle="light-content"
+      edges={['top', 'bottom']}
+    >
       <Pressable onPress={bootstrap} style={styles.splash}>
         <View style={styles.logoTile}>
-          <IconStethoscope size={46} color={colors.actionPrimary} strokeWidth={1.75} />
+          <Image source={logoMark} style={styles.logoImg} resizeMode="contain" />
         </View>
         <View style={styles.brandBlock}>
           <Text style={styles.splashName}>Blessings</Text>
@@ -66,13 +72,18 @@ const styles = StyleSheet.create({
     gap: spacing[4],
   },
   logoTile: {
-    width: 88,
-    height: 88,
+    width: 92,
+    height: 92,
     borderRadius: radius.xl,
     backgroundColor: colors.bgSurface,
     alignItems: 'center',
     justifyContent: 'center',
+    padding: spacing[3],
     ...elevation[2],
+  },
+  logoImg: {
+    width: 68,
+    height: 68,
   },
   brandBlock: {
     alignItems: 'center',

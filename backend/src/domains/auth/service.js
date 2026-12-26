@@ -97,7 +97,7 @@ export function createAuthService(repo = authRepository) {
       return { accessToken, refreshToken, user: sanitizeUser(guestUser) };
     },
 
-    async refresh({ refreshToken, deviceInfo }) {
+    async refresh({ refreshToken, deviceInfo: _deviceInfo }) {
       let decoded;
       try {
         decoded = jwt.verify(refreshToken, authConfig.jwtRefreshSecret);
@@ -119,20 +119,10 @@ export function createAuthService(repo = authRepository) {
         throw new Unauthorized('ACCOUNT_INACTIVE', 'Account unavailable');
       }
 
-      await repo.revokeSession(session.id);
       const tokens = issueTokens(user);
-      const sessionADO = InsertSessionADO.parse({
-        user_id: user.id,
-        token_hash: sha256(tokens.refreshToken),
-        family_id: session.family_id,
-        expires_at: new Date(Date.now() + REFRESH_TTL_MS),
-        user_agent: deviceInfo || null,
-      });
-      await repo.createSession(sessionADO);
-
       return {
         accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
+        refreshToken,
         user: sanitizeUser(user),
       };
     },

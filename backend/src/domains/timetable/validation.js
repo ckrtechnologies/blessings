@@ -24,9 +24,8 @@ export const createSlotsBody = z.object({
   startAt: z.string().regex(timeRegex, 'Use HH:MM (24h)'),
   hours: z
     .number()
-    .min(0.5)
-    .max(6)
-    .refine((v) => (v * 2) % 1 === 0, 'Hours must be in 0.5 increments'),
+    .min(0.25, 'Minimum session duration is 15 minutes')
+    .max(6, 'Maximum session duration is 6 hours'),
   room: z.string().trim().max(80).optional().nullable(),
   validFrom: z.string().regex(dateRegex, 'Use YYYY-MM-DD'),
   validTo: z.string().regex(dateRegex, 'Use YYYY-MM-DD').optional().nullable(),
@@ -38,9 +37,8 @@ export const patchSlotBody = z.object({
   startAt: z.string().regex(timeRegex, 'Use HH:MM (24h)').optional(),
   hours: z
     .number()
-    .min(0.5)
-    .max(6)
-    .refine((v) => (v * 2) % 1 === 0, 'Hours must be in 0.5 increments')
+    .min(0.25, 'Minimum session duration is 15 minutes')
+    .max(6, 'Maximum session duration is 6 hours')
     .optional(),
   therapistId: z.string().uuid().optional(),
   room: z.string().trim().max(80).optional().nullable(),

@@ -1,6 +1,6 @@
 // T-08 Leave & Balance — balances, apply form, request status
-import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import Screen from '@shared/layout/Screen';
 import { AppBar, Badge, Button, Card, Input, StateView } from '@shared/ui';
@@ -12,6 +12,13 @@ import { useApplyLeaveMutation, useGetMyLeaveQuery } from '../api';
 export default function T08Leave({ navigation }) {
   const dispatch = useDispatch();
   const q = useGetMyLeaveQuery();
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') q.refetch();
+    });
+    return () => sub.remove();
+  }, [q]);
   const [applyLeave, { isLoading: applying }] = useApplyLeaveMutation();
 
   const today = todayIST();

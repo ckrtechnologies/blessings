@@ -5,6 +5,22 @@ import { timetableRepository } from './repository.js';
 import { studentsRepository } from '../students/repository.js';
 import { CreateTimetableSlotADO } from './validation.js';
 
+const WEEKDAY_NAMES = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+function to12h(hhmm = '') {
+  const [h, m] = String(hhmm).slice(0, 5).split(':').map(Number);
+  if (Number.isNaN(h)) return hhmm;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  return `${h12}:${String(m || 0).padStart(2, '0')} ${suffix}`;
+}
+
+function formatClashMessage(c) {
+  if (!c) return 'This slot overlaps with an existing session. Please choose a different time or teacher.';
+  const day = WEEKDAY_NAMES[c.weekday] || 'that day';
+  return `Cannot schedule: ${c.therapist} already has ${c.child} from ${to12h(c.start)} to ${to12h(c.end)} on ${day}. Please pick a different time or teacher.`;
+}
+
 function addHoursToHHMM(startAt, hours) {
   const [hh, mm] = startAt.split(':').map(Number);
   const totalMins = hh * 60 + mm + Math.round(hours * 60);
@@ -85,7 +101,7 @@ export function createTimetableService(repo = timetableRepository, { runInTx = w
         }
 
         if (clashes.length > 0) {
-          throw new Conflict('SLOT_CLASH', 'Timetable slot clashes with an existing session', {
+          throw new Conflict('SLOT_CLASH', formatClashMessage(clashes[0]), {
             clashes,
           });
         }
@@ -108,7 +124,10 @@ export function createTimetableService(repo = timetableRepository, { runInTx = w
             created.push(await repo.insertSlot(tx, ado));
           } catch (err) {
             if (err?.code === '23P01') {
-              throw new Conflict('SLOT_CLASH', 'Timetable slot clashes with an existing session');
+              throw new Conflict(
+                'SLOT_CLASH',
+                'Cannot schedule: This teacher or student already has an overlapping session at that time. Please pick a different time.'
+              );
             }
             throw err;
           }
@@ -179,9 +198,18 @@ export function createTimetableService(repo = timetableRepository, { runInTx = w
           excludeId: id,
         });
         if (clashes.length > 0) {
-          throw new Conflict('SLOT_CLASH', 'Timetable slot clashes with an existing session', {
-            clashes,
-          });
+          const first = clashes[0];
+          throw new Conflict(
+            'SLOT_CLASH',
+            formatClashMessage({
+              weekday: first.weekday,
+              therapist: first.therapistName,
+              child: first.studentName,
+              start: String(first.startAt).slice(0, 5),
+              end: String(first.endAt).slice(0, 5),
+            }),
+            { clashes }
+          );
         }
 
         const ado = CreateTimetableSlotADO.parse({
@@ -201,7 +229,10 @@ export function createTimetableService(repo = timetableRepository, { runInTx = w
           return await repo.insertSlot(tx, ado);
         } catch (err) {
           if (err?.code === '23P01') {
-            throw new Conflict('SLOT_CLASH', 'Timetable slot clashes with an existing session');
+            throw new Conflict(
+              'SLOT_CLASH',
+              'Cannot schedule: This teacher or student already has an overlapping session at that time. Please pick a different time.'
+            );
           }
           throw err;
         }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '@theme';
+import { colors, components } from '@theme';
 import ScreenBody from './ScreenBody';
 import ScreenFooter from './ScreenFooter';
 import { useScreenEdges } from './useScreenEdges';
@@ -11,7 +11,8 @@ export default function Screen({
   header = null,
   footer = null,
   footerHeight: footerHeightProp = null,
-  barStyle = 'auto',
+  barStyle = 'light-content',
+  statusBarColor = null,
   edges,
   backgroundColor = colors.bgApp,
   children,
@@ -26,16 +27,16 @@ export default function Screen({
   });
 
   const effectiveFooterHeight = footer ? footerHeightProp || measuredFooterHeight || 72 : 0;
-  const resolvedBarStyle = barStyle === 'auto' ? (header ? 'light-content' : 'dark-content') : barStyle;
-  const headerBg = header?.props?.backgroundColor || colors.actionPrimary;
+  const headerBg = header?.props?.backgroundColor || components.header.bg;
+  const topBarBg = statusBarColor || (header ? headerBg : components.header.bg);
 
   return (
     <View style={[styles.root, { backgroundColor }]}>
-      <StatusBar barStyle={resolvedBarStyle} backgroundColor="transparent" translucent />
+      <StatusBar barStyle={barStyle} backgroundColor="transparent" translucent />
       {header ? (
         <View style={{ paddingTop: insets.top, backgroundColor: headerBg }}>{header}</View>
       ) : (
-        top && <View style={{ height: insets.top }} />
+        top && <View style={{ height: insets.top, backgroundColor: topBarBg }} />
       )}
       <ScreenBody
         variant={variant}

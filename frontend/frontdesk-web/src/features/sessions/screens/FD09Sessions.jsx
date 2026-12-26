@@ -6,6 +6,7 @@ import useMockQuery from '@shared/hooks/useMockQuery';
 import useToast from '@shared/hooks/useToast';
 import { formatDate } from '@shared/utils/format';
 import { useProtoStore } from '@shared/mocks/ProtoStoreContext';
+import { useGetAttendanceListQuery } from '../../../store/deskApi';
 import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import PageHeader from '@shared/web/PageHeader';
 import { Section, Full } from '@shared/web/FormGrid';
@@ -84,6 +85,27 @@ export default function FD09Sessions() {
     return Array.from({ length: 6 }, (_, i) => addDays(mon, i));
   }, [anchor]);
 
+  const attQ = useGetAttendanceListQuery({ from: weekDates[0], to: weekDates[5] });
+  const attMap = useMemo(() => {
+    const map = {};
+    const list = Array.isArray(attQ.data) ? attQ.data : attQ.data?.items || [];
+    for (const row of list) {
+      if (!row.slotId || !row.sessionDate) continue;
+      const dayKey = String(row.sessionDate).slice(0, 10);
+      map[`${row.slotId}_${dayKey}`] = row;
+    }
+    return map;
+  }, [attQ.data]);
+
+  const badgeForSlot = (slotId, dateIso) => {
+    const row = slotId ? attMap[`${slotId}_${dateIso}`] : null;
+    if (!row) return {};
+    if (row.mark === 'attended') return { badge: 'P', badgeTone: 'green', badgeTitle: 'Attendance marked: Present (locked)', attMark: row.mark };
+    if (row.mark === 'absent') return { badge: 'A', badgeTone: 'red', badgeTitle: 'Attendance marked: Absent (locked)', attMark: row.mark };
+    if (row.mark === 'cancelled') return { badge: 'C', badgeTone: 'amber', badgeTitle: 'Attendance marked: Cancelled (locked)', attMark: row.mark };
+    return {};
+  };
+
   const activeDayName = useMemo(() => {
     const dow = parseIso(anchor).getDay();
     return dow === 0 ? 'Mon' : WEEKDAYS[dow - 1];
@@ -131,15 +153,32 @@ export default function FD09Sessions() {
 
   const q = useMockQuery(() => allSlots, [allSlots]);
 
+  const [saveError, setSaveError] = useState('');
+  const [editError, setEditError] = useState('');
+
   const clash = useMemo(() => {
     if (!f.child || !f.date) return '';
     const st = toMin(from24h(f.start24));
     const en = toMin(from24h(f.end24));
     if (en <= st) return 'End time must be after start time.';
-    for (const c of students.filter((k) => k.status === 'Active' && k.id !== f.child)) {
+    const dow = parseIso(f.date).getDay();
+    const targetDay = dow === 0 ? null : WEEKDAYS[dow - 1];
+    if (!targetDay) return '';
+    for (const c of students.filter((k) => k.status === 'Active')) {
       for (const d of timetables[c.id] || []) {
-        const hit = (d.sessions || []).find((x) => x.therapist === f.th && (!x.date || x.date === f.date) && toMin(x.start) < en && toMin(x.end) > st);
-        if (hit) return `${therapistById(f.th).name} already has ${c.name} ${hit.start} – ${hit.end} on ${formatDate(f.date)}.`;
+        if (d.day !== targetDay) continue;
+        for (const x of d.sessions || []) {
+          if (x.date && x.date !== f.date) continue;
+          if (x.validFrom && f.date < x.validFrom) continue;
+          if (x.validTo && f.date > x.validTo) continue;
+          if (toMin(x.start) >= en || toMin(x.end) <= st) continue;
+          if (c.id === f.child) {
+            return `${c.name} already has ${therapyName(x.therapy) || x.therapyName || 'a session'} with ${therapistById(x.therapist).name} (${x.start} – ${x.end}) on ${formatDate(f.date)}.`;
+          }
+          if (x.therapist === f.th) {
+            return `${therapistById(f.th).name} already has ${c.name} ${x.start} – ${x.end} on ${formatDate(f.date)}.`;
+          }
+        }
       }
     }
     return '';
@@ -166,6 +205,7 @@ export default function FD09Sessions() {
       room: thObj?.room || '',
       assignment: '',
     });
+    setSaveError('');
     setOpen(true);
   };
 
@@ -242,6 +282,7 @@ export default function FD09Sessions() {
   };
 
   const saveNew = async () => {
+    setSaveError('');
     try {
       await scheduleSessions({
         childId: f.child,
@@ -256,13 +297,16 @@ export default function FD09Sessions() {
       setOpen(false);
       toast(`Session booked for ${formatDate(f.date)} · Student 360 & Teacher Calendar updated`);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Unable to book session'));
+      const msg = getApiErrorMessage(err, 'Unable to book session');
+      setSaveError(msg);
+      toast.error(msg);
     }
   };
 
   const openDetail = (x) => {
     setEdit(x);
     setEditMode(false);
+    setEditError('');
     setEditForm({
       date: x.clickedDate || x.date || x.validFrom || TODAY_ISO,
       start24: to24h(x.start),
@@ -275,6 +319,7 @@ export default function FD09Sessions() {
 
   const saveEdit = async () => {
     try {
+      setEditError('');
       await updateSessionSlot({
         id: edit.id,
         childId: edit.c.id,
@@ -292,17 +337,22 @@ export default function FD09Sessions() {
       setEditMode(false);
       toast('Session updated · Student 360 & Teacher notified');
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Unable to update session'));
+      const msg = getApiErrorMessage(err, 'Unable to update session');
+      setEditError(msg);
+      toast.error(msg);
     }
   };
 
   const cancelEdit = async () => {
     try {
+      setEditError('');
       await cancelSessionSlot({ id: edit.id, childId: edit.c.id, day: edit.day, date: edit.clickedDate || edit.date || edit.validFrom, start: edit.start });
       setEdit(null);
       toast('Session cancelled');
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Unable to cancel session'));
+      const msg = getApiErrorMessage(err, 'Unable to cancel session');
+      setEditError(msg);
+      toast.error(msg);
     }
   };
 
@@ -393,6 +443,7 @@ export default function FD09Sessions() {
             .filter((x) => (x.date ? x.date === d : x.day === dayName && (!x.validFrom || x.validFrom <= d) && (!x.validTo || x.validTo >= d)))
             .map((x, idx) => {
               const th = therapistById(x.therapist);
+              const att = badgeForSlot(x.id, d);
               return {
                 id: x.id || `${x.c.id}-${x.day}-${x.start}-${x.therapy}-${idx}`,
                 startMin: toMin(x.start),
@@ -404,7 +455,8 @@ export default function FD09Sessions() {
                 secondaryAvatarId: th.avatar || th.id,
                 secondaryAvatarName: th.name,
                 tone: 'green',
-                meta: { ...x, clickedDate: d },
+                ...att,
+                meta: { ...x, clickedDate: d, attMark: att.attMark || null },
               };
             }),
         });
@@ -422,19 +474,23 @@ export default function FD09Sessions() {
                 isToday: anchor === TODAY_ISO,
                 events: allSlots
                   .filter((x) => x.therapist === th.id && (x.date ? x.date === anchor : x.day === activeDayName && (!x.validFrom || x.validFrom <= anchor) && (!x.validTo || x.validTo >= anchor)))
-                  .map((x, idx) => ({
-                    id: x.id || `${x.c.id}-${x.day}-${x.start}-${x.therapy}-${idx}`,
-                    startMin: toMin(x.start),
-                    endMin: Math.max(toMin(x.start) + 15, toMin(x.end)),
-                    title: x.c.name,
-                    sub: `${therapyName(x.therapy)} · ${x.room}`,
-                    avatarId: x.c.avatar || x.c.id,
-                    avatarName: x.c.name,
-                    secondaryAvatarId: th.avatar || th.id,
-                    secondaryAvatarName: th.name,
-                    tone: 'green',
-                    meta: { ...x, clickedDate: anchor },
-                  })),
+                  .map((x, idx) => {
+                    const att = badgeForSlot(x.id, anchor);
+                    return {
+                      id: x.id || `${x.c.id}-${x.day}-${x.start}-${x.therapy}-${idx}`,
+                      startMin: toMin(x.start),
+                      endMin: Math.max(toMin(x.start) + 15, toMin(x.end)),
+                      title: x.c.name,
+                      sub: `${therapyName(x.therapy)} · ${x.room}`,
+                      avatarId: x.c.avatar || x.c.id,
+                      avatarName: x.c.name,
+                      secondaryAvatarId: th.avatar || th.id,
+                      secondaryAvatarName: th.name,
+                      tone: 'green',
+                      ...att,
+                      meta: { ...x, clickedDate: anchor, attMark: att.attMark || null },
+                    };
+                  }),
               }))
             : null;
           const cols = dayTeacherCols || (view === 'day'
@@ -529,7 +585,7 @@ export default function FD09Sessions() {
         );
       }}</StateView>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Book session" width="lg" footer={<><Button size="sm" block={false} variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button size="sm" block={false} disabled={!!clash || !f.date || !f.child || !f.therapy || !f.th || !f.room} onClick={saveNew}>Save session</Button></>}>
+      <Modal open={open} onClose={() => setOpen(false)} title="Book session" width="lg" footer={<>{(clash || saveError) && <span className={s.warn} style={{ marginRight: 'auto', padding: '6px 10px' }}><IconAlertTriangle size={15} /> {clash || saveError}</span>}<Button size="sm" block={false} variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button size="sm" block={false} disabled={!!clash || !f.date || !f.child || !f.therapy || !f.th || !f.room} onClick={saveNew}>Save session</Button></>}>
         <Section title="1. Select student">
           <SearchSelect
             label="Student *"
@@ -577,15 +633,15 @@ export default function FD09Sessions() {
             <Input label="Start time *" type="time" value={f.start24} onChange={(e) => setF((prev) => ({ ...prev, start24: e.target.value }))} />
             <Input label="End time *" type="time" value={f.end24} onChange={(e) => setF((prev) => ({ ...prev, end24: e.target.value }))} />
             <Full><Input as="textarea" label="Class / Assignment note" value={f.assignment} onChange={(e) => setF((prev) => ({ ...prev, assignment: e.target.value }))} placeholder="e.g. Picture-card articulation + oral motor worksheet" /></Full>
-            {clash ? <div className={s.warn}><IconAlertTriangle size={16} /> {clash}</div> : <div className={s.okNote}><IconCircleCheck size={16} /> Slot is free on {f.date ? formatDate(f.date) : '—'}.</div>}
+            {(clash || saveError) ? <div className={s.warn}><IconAlertTriangle size={16} /> {clash || saveError}</div> : <div className={s.okNote}><IconCircleCheck size={16} /> Slot is free on {f.date ? formatDate(f.date) : '—'}.</div>}
           </Section>
         )}
       </Modal>
 
-      <Modal open={!!edit} onClose={() => { setEdit(null); setEditMode(false); }} title={edit ? `${edit.c.name} · ${edit.day} ${edit.start}` : ''} width="md"
+      <Modal open={!!edit} onClose={() => { setEdit(null); setEditMode(false); setEditError(''); }} title={edit ? `${edit.c.name} · ${edit.day} ${edit.start}` : ''} width="md"
         footer={edit ? (editMode
-          ? <><Button size="sm" block={false} variant="outline" onClick={() => setEditMode(false)}>Back</Button><Button size="sm" block={false} onClick={saveEdit}>Save change</Button></>
-          : <><Button size="sm" block={false} variant="danger" onClick={cancelEdit}>Cancel session</Button><Button size="sm" block={false} variant="outline" onClick={() => { const src = edit; setEdit(null); setEditMode(false); setDupSource(src); setDupOpen(true); }}><IconCopy size={16} />Duplicate</Button><Button size="sm" block={false} onClick={() => setEditMode(true)}>Edit / Reschedule</Button></>) : null}>
+          ? <>{editError && <span className={s.warn} style={{ marginRight: 'auto', padding: '6px 10px' }}><IconAlertTriangle size={15} /> {editError}</span>}<Button size="sm" block={false} variant="outline" onClick={() => setEditMode(false)}>Back</Button><Button size="sm" block={false} onClick={saveEdit}>Save change</Button></>
+          : <>{editError && <span className={s.warn} style={{ marginRight: 'auto', padding: '6px 10px' }}><IconAlertTriangle size={15} /> {editError}</span>}<Button size="sm" block={false} variant="danger" onClick={cancelEdit}>Cancel session</Button><Button size="sm" block={false} variant="outline" onClick={() => { const src = edit; setEdit(null); setEditMode(false); setDupSource(src); setDupOpen(true); }}><IconCopy size={16} />Duplicate</Button><Button size="sm" block={false} onClick={() => setEditMode(true)}>Edit / Reschedule</Button></>) : null}>
         {edit && (editMode ? (
           <Section title="Update session">
             <Input label="Date" type="date" value={editForm.date} onChange={(e) => setEditForm((x) => ({ ...x, date: e.target.value }))} />

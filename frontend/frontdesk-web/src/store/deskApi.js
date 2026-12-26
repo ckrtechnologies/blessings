@@ -122,6 +122,10 @@ export const deskApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: ['OwnerSlots'],
     }),
+    getOwnerAvailability: builder.query({
+      query: () => '/owner/availability',
+      transformResponse: unwrap,
+    }),
     getAppointments: builder.query({
       query: (params = {}) => ({ url: '/appointments', params }),
       transformResponse: unwrap,
@@ -404,6 +408,7 @@ export const {
   useGetPublicIntakeQuery,
   useSubmitPublicIntakeMutation,
   useGetOwnerSlotsQuery,
+  useGetOwnerAvailabilityQuery,
   useGetAppointmentsQuery,
   useBookEnquiryAppointmentMutation,
   useBookPtmAppointmentMutation,

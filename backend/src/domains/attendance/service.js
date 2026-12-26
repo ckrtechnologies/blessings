@@ -32,7 +32,12 @@ export function createAttendanceService(repo = attendanceRepository) {
           slotId: s.slotId,
           start: String(s.startAt).slice(0, 5),
           end: String(s.endAt).slice(0, 5),
-          child: { id: s.studentId, name: s.studentName, admissionNo: s.admissionNo },
+          child: {
+            id: s.studentId,
+            name: s.studentName,
+            admissionNo: s.admissionNo,
+            avatarUrl: s.avatarUrl || null,
+          },
           therapy: s.therapyName,
           room: s.room,
           alerts: extractAlerts(s.issues),

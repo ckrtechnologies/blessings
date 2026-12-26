@@ -11,6 +11,14 @@ export function createLearnController(service = learnService) {
       return respond.ok(res, items, meta);
     },
 
+    async listPlaylists(req, res) {
+      return respond.ok(res, await service.listPlaylists());
+    },
+
+    async listPlaylistVideos(req, res) {
+      return respond.ok(res, await service.listPlaylistVideos(req.validated.params.playlistId));
+    },
+
     async patch(req, res) {
       return respond.ok(res, await service.updateVideo(req.validated.params.id, req.validated.body));
     },

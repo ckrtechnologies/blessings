@@ -2,7 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
-import { IconCircle, IconCircleCheck, IconLock } from '@tabler/icons-react';
+import { IconCircle, IconCircleCheck, IconLock } from '@tabler/icons-react-native';
 import Screen from '@shared/layout/Screen';
 import { AppBar, Button, Input } from '@shared/ui';
 import { logout, setCredentials } from '@store/authSlice';

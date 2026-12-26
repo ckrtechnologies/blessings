@@ -1,26 +1,32 @@
-// T-09 Profile — therapist info, quick links & logout
+// T-09 Profile — prototype T09Profile parity (full-bleed head + ListRow sections)
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   IconBeach,
   IconCalendarCheck,
-  IconChevronRight,
   IconLock,
   IconLogout,
   IconMessageCircle,
+  IconPhone,
+  IconStethoscope,
+  IconUsers,
 } from '@tabler/icons-react-native';
 import Screen from '@shared/layout/Screen';
-import { AppBar, Avatar, Button, Card } from '@shared/ui';
-import { useLogoutAccountMutation } from '../api';
+import { AppBar, Avatar, Badge, Button, ListRow } from '@shared/ui';
 import { logout } from '@store/authSlice';
 import { ROUTES } from '@navigation/routes';
 import { colors, spacing, standards, typography } from '@theme';
+import { useLogoutAccountMutation } from '../api';
+import { useGetTherapistStudentsQuery } from '../../students/api';
 
 export default function T09Profile({ navigation }) {
   const dispatch = useDispatch();
   const { user, refreshToken } = useSelector((st) => st.auth);
+  const stQ = useGetTherapistStudentsQuery();
   const [logoutApi, { isLoading: loggingOut }] = useLogoutAccountMutation();
+
+  const studentsCount = Array.isArray(stQ.data) ? stQ.data.length : stQ.data?.items?.length || 0;
 
   const handleLogout = async () => {
     try {
@@ -31,51 +37,73 @@ export default function T09Profile({ navigation }) {
     dispatch(logout());
   };
 
-  const links = [
-    { label: 'My Attendance', Icon: IconCalendarCheck, onPress: () => navigation.navigate(ROUTES.T15_MY_ATTENDANCE) },
-    { label: 'Leave & Balance', Icon: IconBeach, onPress: () => navigation.navigate(ROUTES.T08_LEAVE) },
-    { label: 'Messages', Icon: IconMessageCircle, onPress: () => navigation.getParent()?.getParent()?.navigate(ROUTES.T18_MESSAGES) },
-    { label: 'Change Password', Icon: IconLock, onPress: () => navigation.navigate(ROUTES.T10_CHANGE_PASSWORD) },
-  ];
-
   return (
     <Screen
       variant="scroll"
-      edges={[]}
+      edges={['bottom']}
       backgroundColor={colors.bgSunken}
-      header={<AppBar title="Profile" subtitle={user?.empCode || 'Blessings Staff'} />}
+      contentContainerStyle={styles.screenPad}
+      header={
+        <AppBar
+          title="Profile"
+          subtitle={user?.empCode || 'Blessings Staff'}
+          onBack={() => navigation.goBack()}
+        />
+      }
     >
-      <View style={styles.stack}>
-        <Card style={styles.profileCard}>
-          <View style={styles.row}>
-            <Avatar uri={user?.avatarUrl} name={user?.name || 'Teacher'} size="lg" />
-            <View style={styles.flex1}>
-              <Text style={styles.name}>{user?.name || 'Teacher'}</Text>
-              <Text style={styles.sub}>{user?.speciality || 'Therapist'} · {user?.mobile || ''}</Text>
-              {!!user?.shift && <Text style={styles.meta}>Shift: {user.shift}</Text>}
-            </View>
-          </View>
-        </Card>
+      <View style={styles.head}>
+        <Avatar id={user?.id} uri={user?.avatarUrl} name={user?.name || 'Teacher'} role="teacher" size="lg" ring />
+        <View style={styles.headBody}>
+          <Text style={styles.name}>{user?.name || 'Teacher'}</Text>
+          <Text style={styles.sub}>
+            {user?.speciality || 'Therapist'}{user?.empCode ? ` · ${user.empCode}` : ''}
+          </Text>
+          <Badge label={user?.status || 'active'} tone="brand" />
+        </View>
+      </View>
 
-        <Card style={styles.linksCard}>
-          {links.map((item, idx) => {
-            const Icon = item.Icon;
-            return (
-              <View key={item.label} style={[styles.linkWrap, idx > 0 && styles.linkBorder]}>
-                <Button
-                  title={item.label}
-                  variant="outline"
-                  size="sm"
-                  onPress={item.onPress}
-                  icon={<Icon size={standards.sizeIconInline} color={colors.actionPrimary} strokeWidth={1.75} />}
-                  style={styles.linkBtn}
-                />
-                <IconChevronRight size={standards.sizeIconInline} color={colors.textMuted} style={styles.chev} />
-              </View>
-            );
-          })}
-        </Card>
+      <Text style={styles.secTitle}>Attendance &amp; leave</Text>
+      <View>
+        <ListRow
+          icon={IconCalendarCheck}
+          tone="success"
+          title="My attendance"
+          subtitle="Check-in times and days present this month"
+          onPress={() => navigation.navigate(ROUTES.T15_MY_ATTENDANCE)}
+        />
+        <ListRow
+          icon={IconBeach}
+          tone="accent"
+          title="Leave"
+          subtitle="Apply and track leave requests"
+          onPress={() => navigation.navigate(ROUTES.T08_LEAVE)}
+        />
+        <ListRow
+          icon={IconMessageCircle}
+          tone="brand"
+          title="Messages"
+          subtitle="Direct chats with Admin & Front Desk"
+          onPress={() => navigation.getParent()?.getParent()?.navigate(ROUTES.T18_MESSAGES)}
+        />
+      </View>
 
+      <Text style={styles.secTitle}>Details</Text>
+      <View>
+        <ListRow icon={IconPhone} title={user?.mobile || '—'} subtitle="Login mobile number" />
+        <ListRow icon={IconStethoscope} title={user?.speciality || 'Therapist'} subtitle="Speciality" />
+        <ListRow icon={IconUsers} title={`${studentsCount} children`} subtitle="Assigned by the centre" />
+      </View>
+
+      <Text style={styles.secTitle}>Security</Text>
+      <View>
+        <ListRow
+          icon={IconLock}
+          title="Change password"
+          onPress={() => navigation.navigate(ROUTES.T10_CHANGE_PASSWORD)}
+        />
+      </View>
+
+      <View style={styles.logoutWrap}>
         <Button
           title="Log out"
           variant="danger"
@@ -89,16 +117,31 @@ export default function T09Profile({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: spacing[4] },
-  flex1: { flex: 1, gap: 2 },
-  profileCard: { padding: spacing[4] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
-  name: { fontSize: typography.size.xl, fontWeight: typography.weight.heavy, color: colors.textPrimary },
-  sub: { fontSize: typography.size.sm, color: colors.textSecondary },
-  meta: { fontSize: typography.size.xs, color: colors.textMuted },
-  linksCard: { padding: spacing[2], gap: spacing[2] },
-  linkWrap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  linkBorder: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing[2] },
-  linkBtn: { flex: 1, borderWidth: 0, justifyContent: 'flex-start' },
-  chev: { marginRight: spacing[2] },
+  screenPad: { paddingHorizontal: 0, paddingTop: 0 },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[4],
+    paddingHorizontal: spacing.gutter,
+    paddingVertical: spacing[5],
+    backgroundColor: colors.bgSurface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  headBody: { flex: 1, alignItems: 'flex-start', gap: 4 },
+  name: { fontSize: typography.size.xl, fontWeight: typography.weight.bold, color: colors.textPrimary },
+  sub: { fontSize: typography.size.sm, fontWeight: typography.weight.medium, color: colors.textSecondary },
+  secTitle: {
+    fontSize: typography.size.lg,
+    fontWeight: typography.weight.bold,
+    color: colors.textPrimary,
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing[5],
+    paddingBottom: spacing[2],
+  },
+  logoutWrap: {
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing[5],
+    paddingBottom: spacing[4],
+  },
 });

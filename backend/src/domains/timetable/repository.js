@@ -1,3 +1,4 @@
+import { Conflict } from '../../shared/errors/index.js';
 import { query } from '../../shared/db/query.js';
 import { mapRow, mapRows } from '../../shared/db/mapRow.js';
 
@@ -125,6 +126,17 @@ export function createTimetableRepository(db = null) {
     },
 
     async deleteSlot(tx, id) {
+      const { rows } = await query(
+        tx || db,
+        `SELECT 1 FROM session_attendance WHERE slot_id = $1 LIMIT 1`,
+        [id]
+      );
+      if (rows.length > 0) {
+        throw new Conflict(
+          'ATTENDANCE_MARKED',
+          'Cannot cancel or move this session because attendance has already been marked by the therapist.'
+        );
+      }
       await query(tx || db, `DELETE FROM timetable_slots WHERE id = $1`, [id]);
     },
   };

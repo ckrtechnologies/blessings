@@ -10,7 +10,11 @@ export const listVideosQuery = z.object({
   isShort: z.enum(['true', 'false']).optional(),
   all: z.enum(['1', 'true']).optional(),
   page: z.coerce.number().int().min(1).optional().default(1),
-  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+  limit: z.coerce.number().int().min(1).max(500).optional().default(20),
+});
+
+export const playlistIdParams = z.object({
+  playlistId: z.string().trim().min(2).max(120),
 });
 
 export const patchVideoBody = z.object({

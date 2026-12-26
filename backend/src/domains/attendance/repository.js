@@ -19,7 +19,7 @@ export function createAttendanceRepository(db = null) {
       const { rows } = await query(
         db,
         `SELECT t.id AS slot_id, t.start_at, t.end_at, t.room,
-                s.id AS student_id, s.name AS student_name, s.admission_no,
+                s.id AS student_id, s.name AS student_name, s.admission_no, s.avatar_url,
                 tt.name AS therapy_name,
                 sa.id AS attendance_id, sa.mark, sa.hours,
                 i.issues
@@ -42,7 +42,7 @@ export function createAttendanceRepository(db = null) {
     async getTherapistStudents(therapistId) {
       const { rows } = await query(
         db,
-        `SELECT DISTINCT s.id, s.admission_no, s.name, s.dob, s.gender, s.hours_per_day, s.status,
+        `SELECT DISTINCT s.id, s.admission_no, s.name, s.avatar_url, s.dob, s.gender, s.hours_per_day, s.status,
                 tt.name AS therapy_name, i.issues
          FROM enrolments e
          JOIN students s ON s.id = e.student_id
@@ -58,7 +58,7 @@ export function createAttendanceRepository(db = null) {
     async getTherapistStudentDetail(therapistId, studentId) {
       const { rows } = await query(
         db,
-        `SELECT s.id, s.admission_no, s.name, s.dob, s.gender, s.hours_per_day, s.status,
+        `SELECT s.id, s.admission_no, s.name, s.avatar_url, s.dob, s.gender, s.hours_per_day, s.status,
                 tt.name AS therapy_name,
                 i.diagnosis, i.issues, i.food_allergy_details, i.medicines
          FROM enrolments e

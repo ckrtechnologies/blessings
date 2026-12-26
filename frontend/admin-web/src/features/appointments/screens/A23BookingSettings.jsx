@@ -25,33 +25,45 @@ const SLOTS = [
   '15:00', '15:30', '16:00', '16:30', '17:00', '17:30',
 ];
 
-function KindEditor({ kind, title, subtitle, initialRows, onSave, saving }) {
+function KindEditor({ kind, title, subtitle, initialBucket, onSave, saving }) {
   const toast = useToast();
   const [weekdays, setWeekdays] = useState([1, 2, 3, 4, 5, 6]);
   const [slots, setSlots] = useState(['10:00', '10:30', '11:00', '11:30', '16:00', '16:30']);
+  const [errMsg, setErrMsg] = useState('');
 
   useEffect(() => {
-    if (!initialRows || initialRows.length === 0) return;
-    const daysSet = new Set();
-    const slotsSet = new Set();
-    for (const r of initialRows) {
-      if (r.weekday) daysSet.add(Number(r.weekday));
-      if (r.startAt) slotsSet.add(String(r.startAt).slice(0, 5));
+    if (!initialBucket) return;
+    if (Array.isArray(initialBucket.weekdays) && initialBucket.weekdays.length > 0) {
+      setWeekdays([...initialBucket.weekdays].map(Number).sort((a, b) => a - b));
     }
-    if (daysSet.size) setWeekdays(Array.from(daysSet).sort((a, b) => a - b));
-    if (slotsSet.size) setSlots(Array.from(slotsSet).sort());
-  }, [initialRows]);
+    if (Array.isArray(initialBucket.slots) && initialBucket.slots.length > 0) {
+      setSlots([...initialBucket.slots].map((t) => String(t).slice(0, 5)).sort());
+    }
+  }, [initialBucket]);
 
-  const toggleDay = (d) => setWeekdays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d].sort((a, b) => a - b)));
-  const toggleSlot = (t) => setSlots((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t].sort()));
+  const toggleDay = (d) => {
+    setErrMsg('');
+    setWeekdays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d].sort((a, b) => a - b)));
+  };
+  const toggleSlot = (t) => {
+    setErrMsg('');
+    setSlots((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t].sort()));
+  };
 
-  const submit = () => {
+  const submit = async () => {
+    setErrMsg('');
     const v = validateWithZod(OwnerAvailabilitySchema, { kind, weekdays, slots });
     if (!v.ok) {
-      toast.error(v.firstError || 'Select weekdays and slots');
+      const msg = v.firstError || 'Select at least one weekday and one slot';
+      setErrMsg(msg);
+      toast.error(msg);
       return;
     }
-    onSave(v.data);
+    try {
+      await onSave(v.data);
+    } catch (err) {
+      setErrMsg(getApiErrorMessage(err, 'Unable to update availability'));
+    }
   };
 
   return (
@@ -79,7 +91,12 @@ function KindEditor({ kind, title, subtitle, initialRows, onSave, saving }) {
         </div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 12 }}>
+        {errMsg && (
+          <span style={{ color: 'var(--color-error)', fontSize: 13, fontWeight: 600, marginRight: 'auto' }}>
+            {errMsg}
+          </span>
+        )}
         <Button size="sm" block={false} loading={saving} disabled={saving} onClick={submit}>
           <IconCheck size={15} />Save {kind.toUpperCase()} Availability
         </Button>
@@ -93,16 +110,16 @@ export default function A23BookingSettings() {
   const avQ = useGetOwnerAvailabilityQuery();
   const [updateAv, { isLoading: saving }] = useUpdateOwnerAvailabilityMutation();
 
-  const rows = Array.isArray(avQ.data) ? avQ.data : avQ.data?.items || avQ.data?.slots || [];
-  const opdRows = rows.filter((r) => r.kind === 'opd');
-  const ptmRows = rows.filter((r) => r.kind === 'ptm');
+  const avail = avQ.data || {};
 
   const handleSave = async (payload) => {
     try {
       await updateAv(payload).unwrap();
       toast(`Saved ${payload.kind.toUpperCase()} availability`);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Unable to update availability'));
+      const msg = getApiErrorMessage(err, 'Unable to update availability');
+      toast.error(msg);
+      throw err;
     }
   };
 
@@ -114,7 +131,7 @@ export default function A23BookingSettings() {
             kind="opd"
             title="OPD Availability (New Families)"
             subtitle="Front desk & guests see these slots"
-            initialRows={opdRows}
+            initialBucket={avail.opd}
             onSave={handleSave}
             saving={saving}
           />
@@ -122,7 +139,7 @@ export default function A23BookingSettings() {
             kind="ptm"
             title="PTM Availability (Existing Parents)"
             subtitle="Parents & front desk book PTM from these slots"
-            initialRows={ptmRows}
+            initialBucket={avail.ptm}
             onSave={handleSave}
             saving={saving}
           />
