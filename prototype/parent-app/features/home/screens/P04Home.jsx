@@ -1,10 +1,9 @@
 import { IconBrandYoutube, IconCalendarOff, IconCircleCheck, IconForms, IconHelpCircle, IconSparkles } from '@tabler/icons-react';
-import { Avatar, Badge, Button, SectionTitle, StateView, ListRow } from '@shared/ui';
+import { Avatar, Badge, Button, SectionTitle, StateView, ListRow, getAvatarUrl } from '@shared/ui';
 import MobileScreen from '@shared/layout/MobileScreen';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import useComingSoon from '@shared/hooks/useComingSoon';
 import { formatINR, formatDate, monthLabel } from '@shared/utils/format';
-import avatars from '@shared/assets/avatars';
 import { VideoThumb } from '@shared/ui';
 import useYoutubeFeed from '@shared/hooks/useYoutubeFeed';
 import LockedTile from '../../../components/LockedTile';
@@ -84,7 +83,7 @@ export default function P04Home() {
           </button>
           <SectionTitle action="Week" onAction={() => go('sessions')}>Today's sessions</SectionTitle>
           {d.todaySessions.length ? d.todaySessions.map((x) => (
-            <ListRow key={`${x.start}-${x.therapy}`} avatar={avatars[x.therapistObj?.avatar] || avatars[x.therapist]} title={`${x.start} – ${x.end}`} subtitle={`${x.therapyName} · ${x.therapistObj.name}`} onClick={() => go('sessions')} />
+            <ListRow key={`${x.start}-${x.therapy}`} avatar={getAvatarUrl(x.therapistObj?.avatar || x.therapist, x.therapistObj?.name, 'teacher')} title={`${x.start} – ${x.end}`} subtitle={`${x.therapyName} · ${x.therapistObj.name}`} onClick={() => go('sessions')} />
           )) : <ListRow icon={IconCalendarOff} title="No sessions scheduled today" subtitle="Tap Week to view all scheduled sessions" onClick={() => go('sessions')} />}
           <ListRow icon={IconCalendarOff} title="Book PTM with Manpreet Ma'am" subtitle="Check live free slots & schedule a meeting" onClick={() => go('book-ptm')} />
           <SectionTitle>Quick actions</SectionTitle>

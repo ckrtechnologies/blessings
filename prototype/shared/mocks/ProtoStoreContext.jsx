@@ -1,10 +1,25 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { feeSlabs, therapyTypes as seedSpecialities, toMin, WEEKDAYS } from './seed';
+import {
+  enquiries as seedEnquiries,
+  feeSlabs,
+  intakeStatus as seedIntakeStatus,
+  leaveRequests as seedLeaveRequests,
+  ownerAppointments as seedOwnerAppointments,
+  qrPayments as seedQrPayments,
+  receiptsFor,
+  staff as seedStaff,
+  students as seedStudents,
+  therapists as seedTherapists,
+  therapyTypes as seedSpecialities,
+  timetableFor,
+  toMin,
+  WEEKDAYS,
+} from './seed';
 
-const STORAGE_KEY = 'blessings-proto-store-v6';
-// Clear any legacy seeded store keys so fresh testing starts empty
+const STORAGE_KEY = 'blessings-proto-store-v9';
+// Clear any legacy seeded store keys so updated 50-student seed loads cleanly
 try {
-  ['blessings-proto-store-v1', 'blessings-proto-store-v2', 'blessings-proto-store-v3', 'blessings-proto-store-v4', 'blessings-proto-store-v5'].forEach((k) => localStorage.removeItem(k));
+  ['blessings-proto-store-v1', 'blessings-proto-store-v2', 'blessings-proto-store-v3', 'blessings-proto-store-v4', 'blessings-proto-store-v5', 'blessings-proto-store-v6', 'blessings-proto-store-v7', 'blessings-proto-store-v8'].forEach((k) => localStorage.removeItem(k));
 } catch { /* ignore */ }
 const Ctx = createContext(null);
 
@@ -116,36 +131,75 @@ export function computeProrataFee(monthlyFee, discount = 0, startDateIso = '') {
   };
 }
 
-const buildInitialState = () => ({
-  students: [],
-  enquiries: [],
-  appointments: [],
-  intakeStatus: {},
-  intakes: {},
-  timetables: {},
-  fees: [],
-  qrProofs: [],
-  receipts: [],
-  leaveRequests: [],
-  feeSlabs: [...feeSlabs],
-  centreSettings: DEFAULT_CENTRE_SETTINGS,
-  therapists: [],
-  staffMembers: [],
-  rooms: DEFAULT_ROOMS,
-  specialities: DEFAULT_SPECIALITIES,
-  attendanceLogs: [],
-  staffLoginLogs: [],
-  holidays: [],
-  guestUsers: [],
-  ownerAvailability: DEFAULT_OWNER_AVAILABILITY,
-});
+const buildInitialState = () => {
+  const timetables = {};
+  const fees = [];
+  const receipts = [];
+  for (const st of seedStudents) {
+    timetables[st.id] = timetableFor(st);
+    const net = Math.max(0, (st.fee || 0) - (st.discount || 0));
+    const hasDue = (st.dues || 0) > 0;
+    fees.push({
+      id: `fee-${st.id}-2026-12`,
+      studentId: st.id,
+      month: '2026-12',
+      dueDate: '2026-12-01',
+      amount: st.fee || 0,
+      discount: st.discount || 0,
+      paid: hasDue ? 0 : net,
+      status: hasDue ? (st.overdueDays > 0 ? 'Overdue' : 'Due') : 'Paid',
+      method: hasDue ? '' : 'UPI · Razorpay',
+      ref: hasDue ? '' : `pay_${st.id}dec26`,
+      paidOn: hasDue ? '' : '2026-12-03',
+      receiptNo: hasDue ? '' : `BLS/2026-27/${String(100 + Number(st.id.slice(1))).padStart(4, '0')}`,
+    });
+    const prevReceipts = receiptsFor(st.id, net).slice(0, 2);
+    for (const r of prevReceipts) {
+      receipts.push({
+        id: `RCP-${st.id}-${r.month}`,
+        no: r.no,
+        studentId: st.id,
+        feeId: `fee-${st.id}-${r.month}`,
+        amount: r.amount,
+        mode: r.mode,
+        ref: r.txn,
+        date: r.date,
+        note: 'Monthly therapy fee',
+        enteredBy: r.by,
+      });
+    }
+  }
+  return {
+    students: seedStudents.map((s) => ({ ...s })),
+    enquiries: seedEnquiries.map((e) => ({ ...e, stage: deriveStage(e.status), interactions: [] })),
+    appointments: seedOwnerAppointments.map((a) => ({ ...a })),
+    intakeStatus: { ...seedIntakeStatus },
+    intakes: {},
+    timetables,
+    fees,
+    qrProofs: seedQrPayments.map((q) => ({ ...q })),
+    receipts,
+    leaveRequests: seedLeaveRequests.map((l) => ({ ...l })),
+    feeSlabs: [...feeSlabs],
+    centreSettings: DEFAULT_CENTRE_SETTINGS,
+    therapists: seedTherapists.map((t) => ({ ...t })),
+    staffMembers: seedStaff.map((u) => ({ ...u })),
+    rooms: DEFAULT_ROOMS,
+    specialities: DEFAULT_SPECIALITIES,
+    attendanceLogs: [],
+    staffLoginLogs: [],
+    holidays: [],
+    guestUsers: [],
+    ownerAvailability: DEFAULT_OWNER_AVAILABILITY,
+  };
+};
 
 const readSaved = () => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.enquiries) || !Array.isArray(parsed.appointments) || !parsed.timetables || !Array.isArray(parsed.students)) return null;
+    if (!parsed || !Array.isArray(parsed.enquiries) || !Array.isArray(parsed.appointments) || !parsed.timetables || !Array.isArray(parsed.students) || parsed.students.length === 0) return null;
     const rawLogs = Array.isArray(parsed.staffLoginLogs) ? parsed.staffLoginLogs : [];
     const seenDates = new Set();
     const dedupedLogs = rawLogs.filter((l) => {

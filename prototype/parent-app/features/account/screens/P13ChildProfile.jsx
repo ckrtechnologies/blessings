@@ -17,13 +17,12 @@ import {
   IconStethoscope,
   IconUser,
 } from '@tabler/icons-react';
-import { Avatar, Badge, Button, Chip, Input, ListRow, SectionTitle } from '@shared/ui';
+import { Avatar, Badge, Button, Chip, Input, ListRow, SectionTitle, getAvatarUrl } from '@shared/ui';
 import MobileScreen from '@shared/layout/MobileScreen';
 import useToast from '@shared/hooks/useToast';
 import { formatDate, formatINR, monthLabel } from '@shared/utils/format';
 import { exportReceiptPdf } from '@shared/utils/exportData';
 import useChild from '../../../hooks/useChild';
-import avatars from '@shared/assets/avatars';
 import s from '../account.module.css';
 import c from '../../../components/Card/screen.module.css';
 
@@ -109,7 +108,7 @@ export default function P13ChildProfile() {
           {therapies.length ? therapies.map((t) => (
             <ListRow
               key={`${t.id}-${t.therapist.id}`}
-              avatar={avatars[t.therapist.avatar] || avatars[t.therapist.id]}
+              avatar={getAvatarUrl(t.therapist.avatar || t.therapist.id, t.therapist.name, 'teacher')}
               title={t.name}
               subtitle={`${t.therapist.name}${t.therapist.room ? ` · ${t.therapist.room}` : ''}`}
             />
@@ -201,7 +200,7 @@ export default function P13ChildProfile() {
           {flatSessions.length ? flatSessions.map((x, idx) => (
             <ListRow
               key={`${x.day}-${x.start}-${idx}`}
-              avatar={avatars[x.therapistObj?.avatar] || avatars[x.therapist]}
+              avatar={getAvatarUrl(x.therapistObj?.avatar || x.therapist, x.therapistObj?.name, 'teacher')}
               title={`${x.date ? formatDate(x.date) : x.day} · ${x.start} – ${x.end}`}
               subtitle={`${x.therapyName} · ${x.therapistObj?.name || 'Teacher'} · ${x.room}`}
             />

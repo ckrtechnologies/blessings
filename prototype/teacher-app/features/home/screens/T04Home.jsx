@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { IconSearch } from '@tabler/icons-react';
-import { Avatar, Badge, Chip, Input, ListRow, SectionTitle, StateView } from '@shared/ui';
+import { Avatar, Badge, Chip, Input, ListRow, SectionTitle, StateView, getAvatarUrl } from '@shared/ui';
 import MobileScreen from '@shared/layout/MobileScreen';
 import useMockQuery from '@shared/hooks/useMockQuery';
-import avatars from '@shared/assets/avatars';
 import { formatDate } from '@shared/utils/format';
 import useGo from '../../../hooks/useGo';
 import useTherapist from '../../../hooks/useTherapist';
@@ -33,7 +32,7 @@ export default function T04Home() {
         const rows = list.filter((x) => (x.name + x.adm).toLowerCase().includes(term.toLowerCase()) && (f === 'All' || (f === 'Paused' ? x.status === 'Paused' : x.status === 'Active' && (f === 'To mark' ? x.today === 'Pending' : x.today === 'Marked'))));
         if (!rows.length) return <ListRow icon={IconSearch} title="No matching students" subtitle="Try another filter" />;
         return rows.map((x) => (
-          <ListRow key={x.id} avatar={avatars[x.avatar] || avatars[x.id]} title={x.name} subtitle={`${x.mine.map((t) => t.name).join(', ')} · ${x.hours} hrs/day`}
+          <ListRow key={x.id} avatar={getAvatarUrl(x.avatar || x.id, x.name, 'student')} title={x.name} subtitle={`${x.mine.map((t) => t.name).join(', ')} · ${x.hours} hrs/day`}
             meta={<Badge tone={x.status === 'Paused' ? 'warning' : x.today === 'Marked' ? 'success' : 'info'}>{x.status === 'Paused' ? 'Paused' : x.today === 'Marked' ? 'Marked' : 'To mark'}</Badge>}
             onClick={() => go(`student/${x.id}`)} />
         ));

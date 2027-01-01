@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { IconCalendarOff, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
-import { Chip, Input, ListRow, SectionTitle, StateView } from '@shared/ui';
+import { Chip, Input, ListRow, SectionTitle, StateView, getAvatarUrl } from '@shared/ui';
 import MobileScreen from '@shared/layout/MobileScreen';
 import useMockQuery from '@shared/hooks/useMockQuery';
 import { formatDate, monthLabel } from '@shared/utils/format';
-import avatars from '@shared/assets/avatars';
 import useChild from '../../../hooks/useChild';
 import s from '../sessions.module.css';
 import c from '../../../components/Card/screen.module.css';
@@ -103,7 +102,7 @@ export default function P22Sessions() {
                 return daySessions.length ? daySessions.map((x, idx) => (
                   <div key={`${x.start}-${x.therapy}-${idx}`} className={s.slot}>
                     <div className={s.time}><b>{x.start}</b><small>to {x.end}</small></div>
-                    <div className={s.info}><img src={avatars[x.therapistObj?.avatar] || avatars[x.therapist]} alt="" /><div><b>{x.therapyName}</b><span>{x.therapistObj.name} · {x.room}</span></div></div>
+                    <div className={s.info}><img src={getAvatarUrl(x.therapistObj?.avatar || x.therapist, x.therapistObj?.name, 'teacher')} alt="" /><div><b>{x.therapyName}</b><span>{x.therapistObj.name} · {x.room}</span></div></div>
                   </div>
                 )) : <ListRow icon={IconCalendarOff} title={`No sessions on ${formatDate(target.iso)}`} subtitle="Booked sessions for this date appear here." />;
               })()}
@@ -121,7 +120,7 @@ export default function P22Sessions() {
               {filteredList.length ? filteredList.map((x, idx) => (
                 <div key={`${x.start}-${idx}`} className={s.slot}>
                   <div className={s.time}><b>{x.start}</b><small>to {x.end}</small></div>
-                  <div className={s.info}><img src={avatars[x.therapistObj?.avatar] || avatars[x.therapist]} alt="" /><div><b>{x.therapyName}</b><span>{x.date ? formatDate(x.date) : x.day} · {x.therapistObj.name} · {x.room}</span></div></div>
+                  <div className={s.info}><img src={getAvatarUrl(x.therapistObj?.avatar || x.therapist, x.therapistObj?.name, 'teacher')} alt="" /><div><b>{x.therapyName}</b><span>{x.date ? formatDate(x.date) : x.day} · {x.therapistObj.name} · {x.room}</span></div></div>
                 </div>
               )) : <ListRow icon={IconCalendarOff} title={`No sessions in ${monthLabel(selMonth)}`} subtitle="Switch month or check Week view." />}
             </>
@@ -138,7 +137,7 @@ export default function P22Sessions() {
               {filteredList.length ? filteredList.map((x, idx) => (
                 <div key={`${x.start}-${idx}`} className={s.slot}>
                   <div className={s.time}><b>{x.start}</b><small>to {x.end}</small></div>
-                  <div className={s.info}><img src={avatars[x.therapistObj?.avatar] || avatars[x.therapist]} alt="" /><div><b>{x.therapyName}</b><span>{x.date ? formatDate(x.date) : x.day} · {x.therapistObj.name} · {x.room}</span></div></div>
+                  <div className={s.info}><img src={getAvatarUrl(x.therapistObj?.avatar || x.therapist, x.therapistObj?.name, 'teacher')} alt="" /><div><b>{x.therapyName}</b><span>{x.date ? formatDate(x.date) : x.day} · {x.therapistObj.name} · {x.room}</span></div></div>
                 </div>
               )) : <ListRow icon={IconCalendarOff} title={`No sessions in ${selYear}`} subtitle="Booked sessions for this year appear here." />}
             </>
@@ -154,7 +153,7 @@ export default function P22Sessions() {
               {filteredList.length ? filteredList.map((x, idx) => (
                 <div key={`${x.start}-${idx}`} className={s.slot}>
                   <div className={s.time}><b>{x.start}</b><small>to {x.end}</small></div>
-                  <div className={s.info}><img src={avatars[x.therapistObj?.avatar] || avatars[x.therapist]} alt="" /><div><b>{x.therapyName}</b><span>{x.date ? formatDate(x.date) : x.day} · {x.therapistObj.name} · {x.room}</span></div></div>
+                  <div className={s.info}><img src={getAvatarUrl(x.therapistObj?.avatar || x.therapist, x.therapistObj?.name, 'teacher')} alt="" /><div><b>{x.therapyName}</b><span>{x.date ? formatDate(x.date) : x.day} · {x.therapistObj.name} · {x.room}</span></div></div>
                 </div>
               )) : <ListRow icon={IconCalendarOff} title="No sessions in selected dates" subtitle="Adjust From / To dates above." />}
             </>

@@ -2,7 +2,7 @@ export { default as Button } from './Button';
 export { default as Input } from './Input';
 export { default as ListRow } from './ListRow';
 export { default as Badge } from './Badge';
-export { default as Avatar } from './Avatar';
+export { default as Avatar, getAvatarUrl, pickAvatarKey } from './Avatar';
 export { default as Logo, LogoMark, LogoLoader } from './Logo';
 export { default as BottomSheet } from './BottomSheet';
 export { default as Modal } from './Modal';
