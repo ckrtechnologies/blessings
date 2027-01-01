@@ -71,6 +71,12 @@ export function createTimetableService(repo = timetableRepository, { runInTx = w
       if (input.validTo && input.validTo < input.validFrom) {
         throw new BadRequest('INVALID_RANGE', 'End date must be on or after start date');
       }
+      if (input.validTo && input.validTo === input.validFrom) {
+        const invalidDay = input.weekdays.find((wd) => !hasWeekdayInRange(wd, input.validFrom, input.validTo));
+        if (invalidDay) {
+          throw new BadRequest('INVALID_DAY', 'Selected date is a Sunday or does not match the chosen weekday');
+        }
+      }
 
       return runInTx(async (tx) => {
         const enrolment = await repo.findEnrolment(input.enrolmentId, tx);

@@ -26,7 +26,6 @@ import A17SessionExpired from './features/access/screens/A17SessionExpired';
 import A02Dashboard from './features/dashboard/screens/A02Dashboard';
 import A08Dues from './features/finance/screens/A08Dues';
 import A18QrVerify from './features/finance/screens/A18QrVerify';
-import A09RecordPayment from './features/finance/screens/A09RecordPayment';
 import A10Receipts from './features/finance/screens/A10Receipts';
 import A11Collections from './features/finance/screens/A11Collections';
 import A07FeeSlabs from './features/finance/screens/A07FeeSlabs';
@@ -291,7 +290,6 @@ export default function AdminPanel() {
     'dashboard',
     'dues',
     'qr-verify',
-    'record-payment',
     'receipts',
     'collections',
     'fee-slabs',
@@ -355,7 +353,6 @@ export default function AdminPanel() {
         <Route path="dashboard" element={<A02Dashboard />} />
         <Route path="dues" element={<A08Dues />} />
         <Route path="qr-verify" element={<A18QrVerify />} />
-        <Route path="record-payment" element={<A09RecordPayment />} />
         <Route path="receipts" element={<A10Receipts />} />
         <Route path="collections" element={<A11Collections />} />
         <Route path="fee-slabs" element={<A07FeeSlabs />} />

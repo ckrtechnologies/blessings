@@ -288,6 +288,7 @@ export default function A11Collections() {
             },
             { key: 'monthYm', label: 'Fee Month', sortValue: (r) => r.monthYm, render: (r) => monthLabel(r.monthYm) },
             { key: 'modeLabel', label: 'Mode', sortValue: (r) => r.modeLabel, render: (r) => <Badge>{r.modeLabel}</Badge> },
+            { key: 'recordedByName', label: 'Recorded By', sortValue: (r) => r.recordedByName || '', render: (r) => r.recordedByName || '—' },
             { key: 'amountRs', label: 'Amount', num: true, sortValue: (r) => r.amountRs, render: (r) => <b style={{ color: 'var(--color-success)' }}>{formatINR(r.amountRs)}</b> },
             {
               key: 'pdf',

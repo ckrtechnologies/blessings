@@ -58,7 +58,7 @@ export default function A10Receipts() {
   }, [recQ.data]);
 
   const totalRs = rows.reduce((sum, r) => sum + r.amountRs, 0);
-  const hdrs = ['S.No', 'Receipt No', 'Date & Time', 'Admission No', 'Student', 'Fee Month', 'Amount', 'Mode', 'Paid On'];
+  const hdrs = ['S.No', 'Receipt No', 'Date & Time', 'Admission No', 'Student', 'Fee Month', 'Amount', 'Mode', 'Recorded By', 'Paid On'];
   const rws = rows.map((r, i) => [
     i + 1,
     r.no,
@@ -68,6 +68,7 @@ export default function A10Receipts() {
     monthLabel(r.monthYm),
     r.amountRs,
     r.modeLabel,
+    r.recordedByName || '—',
     formatDate(r.receivedIso),
   ]);
 
@@ -85,6 +86,7 @@ export default function A10Receipts() {
         { key: 'monthYm', label: 'Fee Month', sortValue: (r) => r.monthYm, render: (r) => monthLabel(r.monthYm) },
         { key: 'amountRs', label: 'Amount', num: true, sortValue: (r) => r.amountRs, render: (r) => <b style={{ color: 'var(--color-success)' }}>{formatINR(r.amountRs)}</b> },
         { key: 'modeLabel', label: 'Mode', sortValue: (r) => r.modeLabel, render: (r) => <Badge>{r.modeLabel}</Badge> },
+        { key: 'recordedByName', label: 'Recorded By', sortValue: (r) => r.recordedByName || '', render: (r) => r.recordedByName || '—' },
         { key: 'receivedIso', label: 'Paid On', sortValue: (r) => r.receivedIso, render: (r) => formatDate(r.receivedIso) },
         {
           key: 'actions',

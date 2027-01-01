@@ -232,9 +232,7 @@ export default function A25Timetable() {
           <span className={s.calTitle}>{view === 'day' ? formatDate(anchor) : `${formatDate(weekDates[0])} – ${formatDate(weekDates[5])}`}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <Button size="sm" block={false} onClick={() => openBook(anchor, '10:00 am')}>
-            <IconPlus size={15} />Book session
-          </Button>
+          <Badge>View only</Badge>
           <SearchSelect compact allowAll allLabel="All Students" value={stFilter} onChange={setStFilter} options={students.map((st) => ({ value: st.id, label: st.name, sub: st.admissionNo }))} />
           <SearchSelect compact allowAll allLabel="All Therapies" value={spFilter} onChange={setSpFilter} options={therapies.map((sp) => ({ value: sp.id, label: sp.name }))} />
           <SearchSelect compact allowAll allLabel="All Teachers" value={thFilter} onChange={setThFilter} options={teachers.map((t) => ({ value: t.id, label: t.name, sub: t.speciality }))} />
@@ -254,31 +252,10 @@ export default function A25Timetable() {
             columns={columns}
             slotMinutes={30}
             minColWidth={view === 'day' && thFilter === 'all' ? 210 : 250}
-            onSlotClick={(col, timeStr) => openBook(col.date || col.key, timeStr, col.therapistId || '')}
             onEventClick={(ev) => setSelectedSlot(ev)}
           />
         )}
       </StateView>
-
-      <Modal open={bookOpen} onClose={() => setBookOpen(false)} title="Book Session" size="md">
-        <form onSubmit={handleBook} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <SearchSelect label="Student" value={bookForm.studentId} onChange={(val) => setBookForm({ ...bookForm, studentId: val })} options={students.map((st) => ({ value: st.id, label: st.name, sub: st.admissionNo }))} />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <SearchSelect label="Therapy" value={bookForm.therapyTypeId} onChange={(val) => setBookForm({ ...bookForm, therapyTypeId: val })} options={therapies.map((sp) => ({ value: sp.id, label: sp.name }))} />
-            <SearchSelect label="Teacher" value={bookForm.therapistId} onChange={(val) => setBookForm({ ...bookForm, therapistId: val })} options={teachers.map((t) => ({ value: t.id, label: t.name, sub: t.speciality }))} />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
-            <Input label="Date" type="date" value={bookForm.sessionDate} onChange={(e) => setBookForm({ ...bookForm, sessionDate: e.target.value })} required />
-            <Input label="Start" type="time" value={bookForm.startAt} onChange={(e) => setBookForm({ ...bookForm, startAt: e.target.value })} required />
-            <Input label="End" type="time" value={bookForm.endAt} onChange={(e) => setBookForm({ ...bookForm, endAt: e.target.value })} required />
-          </div>
-          <SearchSelect label="Room" value={bookForm.roomId} onChange={(val) => setBookForm({ ...bookForm, roomId: val })} options={rooms.map((r) => ({ value: r.id, label: r.name }))} />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <Button type="button" size="sm" block={false} variant="outline" onClick={() => setBookOpen(false)}>Cancel</Button>
-            <Button type="submit" size="sm" block={false} loading={creating} disabled={creating}>Book Session</Button>
-          </div>
-        </form>
-      </Modal>
 
       <Modal open={!!selectedSlot} onClose={() => setSelectedSlot(null)} title="Session Details" size="sm">
         {selectedSlot && (
@@ -291,7 +268,6 @@ export default function A25Timetable() {
             <div className={s.kv}>Room<Badge>{selectedSlot.roomName || selectedSlot.room || '—'}</Badge></div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <Button size="sm" block={false} variant="outline" onClick={() => setSelectedSlot(null)}>Close</Button>
-              <Button size="sm" block={false} variant="danger" loading={patching} disabled={patching} onClick={handleCancelSlot}>Cancel Session</Button>
             </div>
           </div>
         )}

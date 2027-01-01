@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { IconCash, IconFilter, IconRotate, IconSearch } from '@tabler/icons-react';
+import { IconFilter, IconRotate, IconSearch } from '@tabler/icons-react';
 import { Avatar, Badge, Button, Chip } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
 import { formatDate, formatINR, monthLabel } from '@shared/utils/format';
@@ -196,23 +196,6 @@ export default function A08Dues() {
           { key: 'paidRs', label: 'Paid', num: true, sortValue: (r) => r.paidRs, render: (r) => formatINR(r.paidRs) },
           { key: 'balanceRs', label: 'Balance', num: true, sortValue: (r) => r.balanceRs, render: (r) => <b style={{ color: 'var(--color-error)' }}>{formatINR(r.balanceRs)}</b> },
           { key: 'status', label: 'Status', sortValue: (r) => r.status, render: (r) => <Badge tone={TONE[r.status] || 'brand'}>{String(r.status).replace(/_/g, ' ')}</Badge> },
-          {
-            key: 'actions',
-            label: 'Actions',
-            sort: false,
-            render: (r) => (
-              <Button
-                size="xs"
-                block={false}
-                onClick={(ev) => {
-                  ev.stopPropagation();
-                  go(`record-payment?studentId=${r.studentId}&feeId=${r.id}`);
-                }}
-              >
-                <IconCash size={13} />Record
-              </Button>
-            ),
-          },
         ]}
         toolbar={
           <>
@@ -222,9 +205,6 @@ export default function A08Dues() {
             </label>
             <Button size="xs" block={false} variant="outline" onClick={() => setFiltersOpen((v) => !v)}>
               <IconFilter size={14} />{filtersOpen ? 'Hide Filters' : `Filters${activeFilters ? ` (${activeFilters})` : ''}`}
-            </Button>
-            <Button size="xs" block={false} onClick={() => go('record-payment')}>
-              <IconCash size={14} />Record Payment
             </Button>
           </>
         }

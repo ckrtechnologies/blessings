@@ -26,12 +26,17 @@ ON CONFLICT (name) DO NOTHING;
 -- Reference: Fee Slabs (paise)
 INSERT INTO fee_slabs (hours, monthly_paise, effective_from) VALUES
   (1, 1100000, '2026-04-01'),
+  (1.5, 1650000, '2026-04-01'),
   (2, 2200000, '2026-04-01'),
+  (2.5, 2700000, '2026-04-01'),
   (3, 3200000, '2026-04-01'),
+  (3.5, 3700000, '2026-04-01'),
   (4, 4200000, '2026-04-01'),
-  (5, 5200000, '2026-04-01'),
+  (4.5, 4700000, '2026-04-01'),
+  (5, 5100000, '2026-04-01'),
+  (5.5, 5700000, '2026-04-01'),
   (6, 6200000, '2026-04-01')
-ON CONFLICT (hours, effective_from) DO NOTHING;
+ON CONFLICT (hours, effective_from) DO UPDATE SET monthly_paise = EXCLUDED.monthly_paise;
 
 -- Reference: Rooms
 INSERT INTO rooms (id, name, floor, room_type, capacity, active) VALUES

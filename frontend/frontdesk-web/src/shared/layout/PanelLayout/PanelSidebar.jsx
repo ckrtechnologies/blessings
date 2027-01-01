@@ -7,22 +7,29 @@ import s from './PanelLayout.module.css';
 
 // Grouped collapsible sidebar for web panels. Items with `phase` are locked roadmap items.
 export default function PanelSidebar({ label, groups, active, collapsed = false, onToggleCollapse, onLocked, onGo, footer }) {
-  const activeGroupTitle = groups.find((g) => g.items.some((it) => it.id === active))?.title;
+  const storageKey = `blessings_nav_groups_${String(label || 'panel').toLowerCase().replace(/\s+/g, '_')}`;
   const [openGroups, setOpenGroups] = useState(() => {
-    const init = {};
-    for (const g of groups) {
-      init[g.title] = g.title === 'Overview' || g.title === 'Operations' || g.title === activeGroupTitle || groups.length <= 2;
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      if (saved && typeof saved === 'object') return saved;
+    } catch {
+      // ignore storage errors
     }
+    const init = {};
+    for (const g of groups) init[g.title] = true;
     return init;
   });
 
   useEffect(() => {
-    if (!activeGroupTitle) return;
-    setOpenGroups((prev) => (prev[activeGroupTitle] ? prev : { ...prev, [activeGroupTitle]: true }));
-  }, [activeGroupTitle]);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(openGroups));
+    } catch {
+      // ignore storage errors
+    }
+  }, [openGroups, storageKey]);
 
   const toggleGroup = (title) => {
-    setOpenGroups((prev) => ({ ...prev, [title]: !prev[title] }));
+    setOpenGroups((prev) => ({ ...prev, [title]: prev[title] === false }));
   };
 
   const allOpen = groups.every((g) => openGroups[g.title] !== false);

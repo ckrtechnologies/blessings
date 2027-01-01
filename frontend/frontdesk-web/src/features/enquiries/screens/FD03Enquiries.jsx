@@ -26,7 +26,7 @@ const DEFAULT_FORM = { child: '', age: '', parent: '', phone: '', concern: 'Spee
 export default function FD03Enquiries() {
   const toast = useToast();
   const go = useGo();
-  const { enquiries: list, appointments, intakeStatus, ownerAvailability, specialities: therapyTypes, therapists, addEnquiry, updateEnquiryStage, deleteEnquiry, addEnquiryInteraction, bookEnquiryAppointment, admitStudent } = useProtoStore();
+  const { enquiries: list, appointments, intakeStatus, ownerAvailability, specialities: therapyTypes, therapists, feeSlabs, addEnquiry, updateEnquiryStage, deleteEnquiry, addEnquiryInteraction, bookEnquiryAppointment, admitStudent } = useProtoStore();
   const [stageFilter, setStageFilter] = useState('Working');
   const [term, setTerm] = useState('');
   const [fromDate, setFromDate] = useState('');
@@ -213,7 +213,7 @@ export default function FD03Enquiries() {
           <Section title="Admission details" desc={`${admitTarget.child} (${admitTarget.age} yrs) · ${admitTarget.parent} · ${admitTarget.phone}`}>
             <SearchSelect label="Primary therapy" value={admitForm.therapy} onChange={(v) => setAdmitForm((f) => ({ ...f, therapy: v }))} options={therapyTypes.map((t) => ({ value: t.id, label: t.name }))} />
             <SearchSelect label="Assigned therapist" value={admitForm.therapistId} onChange={(v) => setAdmitForm((f) => ({ ...f, therapistId: v }))} options={therapists.map((t) => ({ value: t.id, label: t.name, sub: t.speciality }))} />
-            <SearchSelect label="Hours per day" value={admitForm.hours} onChange={(v) => setAdmitForm((f) => ({ ...f, hours: v }))} options={['1', '1.5', '2', '2.5', '3', '4', '5', '6'].map((h) => ({ value: h, label: `${h} hrs/day` }))} />
+            <SearchSelect label="Hours per day" value={admitForm.hours} onChange={(v) => setAdmitForm((f) => ({ ...f, hours: v }))} options={(feeSlabs.length ? feeSlabs : [{ hours: 1 }]).map((sl) => ({ value: String(sl.hours), label: `${sl.hours} hrs/day` }))} />
             <SearchSelect label="Parent relation" value={admitForm.relation} onChange={(v) => setAdmitForm((f) => ({ ...f, relation: v }))} options={['Mother', 'Father', 'Guardian'].map((r) => ({ value: r, label: r }))} />
             <Full><Input label="Area" value={admitForm.area} onChange={(e) => setAdmitForm((f) => ({ ...f, area: e.target.value }))} /></Full>
           </Section>
@@ -267,7 +267,7 @@ export default function FD03Enquiries() {
           <Section title="Admission details" desc={`${admitTarget.child} (${admitTarget.age} yrs) · ${admitTarget.parent} · ${admitTarget.phone}`}>
             <SearchSelect label="Primary therapy" value={admitForm.therapy} onChange={(v) => setAdmitForm((f) => ({ ...f, therapy: v }))} options={therapyTypes.map((t) => ({ value: t.id, label: t.name }))} />
             <SearchSelect label="Assigned therapist" value={admitForm.therapistId} onChange={(v) => setAdmitForm((f) => ({ ...f, therapistId: v }))} options={therapists.map((t) => ({ value: t.id, label: t.name, sub: t.speciality }))} />
-            <SearchSelect label="Hours per day" value={admitForm.hours} onChange={(v) => setAdmitForm((f) => ({ ...f, hours: v }))} options={['1', '1.5', '2', '2.5', '3', '4', '5', '6'].map((h) => ({ value: h, label: `${h} hrs/day` }))} />
+            <SearchSelect label="Hours per day" value={admitForm.hours} onChange={(v) => setAdmitForm((f) => ({ ...f, hours: v }))} options={(feeSlabs.length ? feeSlabs : [{ hours: 1 }]).map((sl) => ({ value: String(sl.hours), label: `${sl.hours} hrs/day` }))} />
             <SearchSelect label="Parent relation" value={admitForm.relation} onChange={(v) => setAdmitForm((f) => ({ ...f, relation: v }))} options={['Mother', 'Father', 'Guardian'].map((r) => ({ value: r, label: r }))} />
             <Full><Input label="Area" value={admitForm.area} onChange={(e) => setAdmitForm((f) => ({ ...f, area: e.target.value }))} /></Full>
           </Section>

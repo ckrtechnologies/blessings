@@ -18,7 +18,7 @@ export const putFeeSlabsBody = z.object({
   slabs: z
     .array(
       z.object({
-        hours: z.number().min(1).max(6),
+        hours: z.number().min(0.5).max(8),
         monthlyPaise: z.number().int().positive(),
       })
     )

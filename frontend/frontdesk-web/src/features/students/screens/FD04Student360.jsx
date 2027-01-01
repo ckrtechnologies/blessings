@@ -71,8 +71,11 @@ export default function FD04Student360() {
       const curMonth = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 7);
       return ledgerData.fees.map((f) => {
         const pay = payByFee.get(f.id);
-        const net = Math.round(Number(f.amountPaise || 0) / 100);
-        const paid = Math.round(Number(f.paidPaise || 0) / 100);
+        const netPaise = Number(f.amountPaise || 0);
+        const paidPaise = Number(f.paidPaise || 0);
+        const net = Number((netPaise / 100).toFixed(2));
+        const paid = Number((paidPaise / 100).toFixed(2));
+        const balance = Number((Math.max(0, netPaise - paidPaise) / 100).toFixed(2));
         const monthIso = toIstIso(f.month);
         const ym = monthIso ? monthIso.slice(0, 7) : '';
         const rawStatus = f.displayStatus || (ym > curMonth && f.status === 'due' && paid === 0 ? 'upcoming' : f.status);
@@ -83,7 +86,7 @@ export default function FD04Student360() {
           prorataNote: f.prorataNote || '',
           net,
           paid,
-          balance: Math.max(0, net - paid),
+          balance,
           method: pay?.source ? String(pay.source).toUpperCase() : '—',
           ref: pay?.ref || '—',
           paidOn: pay?.receivedOn ? toIstIso(pay.receivedOn) : '',
@@ -274,7 +277,8 @@ export default function FD04Student360() {
           <div className={s.half}>
             <div className={s.panel}>
               <h3 className={s.pTitle}>
-                Child &amp; Admission Details
+                <span>Child &amp; Admission Details</span>
+                <Button size="xs" block={false} variant="outline" onClick={() => go(`student-edit/${x.id}`)}>Edit Intake &amp; Profile</Button>
               </h3>
               <div className={s.kv}>Admission No.<b>{x.adm}</b></div>
               <div className={s.kv}>Admission Date<b>{formatDate(x.since)}</b></div>
@@ -290,7 +294,10 @@ export default function FD04Student360() {
             </div>
 
             <div className={s.panel}>
-              <h3 className={s.pTitle}>Parents &amp; Intake Questionnaire</h3>
+              <h3 className={s.pTitle}>
+                <span>Parents &amp; Intake Questionnaire</span>
+                {x.enquiryId && <Button size="xs" block={false} variant="outline" onClick={() => go(`intake/${x.enquiryId}`)}>Paper Intake Form</Button>}
+              </h3>
               <div className={s.kv}>Father<b>{[father.name || intake.fatherName || '—', father.age ? `${father.age} yrs` : '', father.occ || intake.fatherOcc || ''].filter(Boolean).join(' · ')}</b></div>
               <div className={s.kv}>Father Contact / Place / Aadhaar<b>{[father.phone || intake.fatherPhone || '—', father.place || '—', father.aadhaar || intake.fatherAadhaar || '—'].join(' · ')}</b></div>
               <div className={s.kv}>Mother<b>{[mother.name || intake.motherName || (x.relation === 'Mother' ? x.parent : '—'), mother.age ? `${mother.age} yrs` : '', mother.occ || intake.motherOcc || ''].filter(Boolean).join(' · ')}</b></div>

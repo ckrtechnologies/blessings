@@ -104,7 +104,7 @@ export default function A24Appointments() {
       label: 'Actions',
       render: (r) => (
         <Button size="xs" block={false} variant="outline" onClick={(e) => { e.stopPropagation(); setSelected(r); }}>
-          Update
+          View
         </Button>
       ),
     },
@@ -197,10 +197,8 @@ export default function A24Appointments() {
             <div className={s.kv}>Date<b>{formatDate(toIstIso(selected.startsAt))}</b></div>
             <div className={s.kv}>Status<Badge>{selected.status}</Badge></div>
             {selected.note && <div className={s.kv}>Note<b>{selected.note}</b></div>}
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap', marginTop: 6 }}>
-              <Button size="xs" block={false} variant="outline" disabled={saving} onClick={() => setOutcome('attended')}>Visited</Button>
-              <Button size="xs" block={false} variant="outline" disabled={saving} onClick={() => setOutcome('no_show')}>No Show</Button>
-              <Button size="xs" block={false} variant="danger" disabled={saving} onClick={() => setOutcome('cancelled')}>Cancel</Button>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
+              <Button size="xs" block={false} variant="outline" onClick={() => setSelected(null)}>Close</Button>
             </div>
           </div>
         )}

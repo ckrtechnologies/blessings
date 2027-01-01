@@ -1,4 +1,5 @@
 import { query } from '../../shared/db/query.js';
+import { withTx } from '../../shared/db/withTx.js';
 import { mapRow, mapRows } from '../../shared/db/mapRow.js';
 
 export function createFeesRepository(db = null) {
@@ -8,26 +9,35 @@ export function createFeesRepository(db = null) {
         db,
         `SELECT DISTINCT ON (hours) id, hours, monthly_paise, effective_from
          FROM fee_slabs
-         WHERE effective_from <= current_date
+         WHERE effective_from <= (NOW() AT TIME ZONE 'Asia/Kolkata')::date
          ORDER BY hours ASC, effective_from DESC`
       );
       return mapRows(rows);
     },
 
     async replaceSlabs({ effectiveFrom, slabs, userId }) {
-      const inserted = [];
-      for (const s of slabs) {
-        const { rows } = await query(
-          db,
-          `INSERT INTO fee_slabs (hours, monthly_paise, effective_from, created_by)
-           VALUES ($1, $2, $3::date, $4)
-           ON CONFLICT (hours, effective_from) DO UPDATE SET monthly_paise = EXCLUDED.monthly_paise
-           RETURNING id, hours, monthly_paise, effective_from`,
-          [s.hours, s.monthlyPaise, effectiveFrom, userId]
+      return withTx(async (tx) => {
+        const hoursList = slabs.map((s) => Number(s.hours));
+        await query(tx, `DELETE FROM fee_slabs WHERE effective_from = $1::date`, [effectiveFrom]);
+        await query(
+          tx,
+          `DELETE FROM fee_slabs WHERE effective_from <= $1::date AND hours <> ALL($2::numeric[])`,
+          [effectiveFrom, hoursList]
         );
-        inserted.push(mapRow(rows[0]));
-      }
-      return inserted;
+        const inserted = [];
+        for (const s of slabs) {
+          const { rows } = await query(
+            tx,
+            `INSERT INTO fee_slabs (hours, monthly_paise, effective_from, created_by)
+             VALUES ($1, $2, $3::date, $4)
+             ON CONFLICT (hours, effective_from) DO UPDATE SET monthly_paise = EXCLUDED.monthly_paise
+             RETURNING id, hours, monthly_paise, effective_from`,
+            [s.hours, s.monthlyPaise, effectiveFrom, userId]
+          );
+          inserted.push(mapRow(rows[0]));
+        }
+        return inserted;
+      });
     },
 
     async getStudentLedger(studentId) {
@@ -42,10 +52,12 @@ export function createFeesRepository(db = null) {
       const payRes = await query(
         db,
         `SELECT p.id, p.fee_id, p.source, p.ref, p.amount_paise, p.received_on, p.excess,
-                r.id AS receipt_id, r.no AS receipt_no
+                r.id AS receipt_id, r.no AS receipt_no,
+                eb.name AS recorded_by_name
          FROM payments p
          JOIN fees f ON f.id = p.fee_id
          LEFT JOIN receipts r ON r.payment_id = p.id
+         LEFT JOIN users eb ON eb.id = p.entered_by
          WHERE f.student_id = $1
          ORDER BY p.received_on DESC, p.created_at DESC`,
         [studentId]

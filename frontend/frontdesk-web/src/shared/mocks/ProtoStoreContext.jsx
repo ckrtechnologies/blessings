@@ -253,7 +253,11 @@ export function ProtoStoreProvider({ children }) {
   const { data: guestsRaw } = useGetGuestUsersQuery(undefined, { skip });
   const { data: roomsRaw } = useGetRoomsQuery(undefined, { skip });
   const { data: therapyTypesRaw } = useGetTherapyTypesQuery(undefined, { skip });
-  const { data: feeSlabsRaw } = useGetFeeSlabsQuery(undefined, { skip });
+  const { data: feeSlabsRaw } = useGetFeeSlabsQuery(undefined, {
+    skip,
+    refetchOnFocus: true,
+    refetchOnMountOrArgChange: true,
+  });
   const { data: holidaysRaw } = useGetHolidaysQuery(undefined, { skip });
   const { data: timetableRaw } = useGetTimetableQuery({ from: '2020-01-01', to: '2099-12-31' }, { skip });
   const { data: myAttendanceRaw } = useGetMyAttendanceQuery({}, { skip });
@@ -869,7 +873,7 @@ export function ProtoStoreProvider({ children }) {
           },
           enrolments,
           plan: {
-            hoursPerDay: Math.min(6, Math.max(1, Number(payload?.hours || 1) || 1)),
+            hoursPerDay: Math.min(8, Math.max(0.5, Number(payload?.hours || 1) || 1)),
             discountPaise: Math.max(0, Math.round(Number(payload?.discount || 0) * 100)),
             joinedOn,
           },
@@ -889,7 +893,7 @@ export function ProtoStoreProvider({ children }) {
         if (payload?.address !== undefined) {
           body.address = String(payload.address || '').trim() || null;
         }
-        if (payload?.hours != null) body.hoursPerDay = Math.min(6, Math.max(1, Number(payload.hours) || 1));
+        if (payload?.hours != null) body.hoursPerDay = Math.min(8, Math.max(0.5, Number(payload.hours) || 1));
         if (payload?.discount != null) body.discountPaise = Math.max(0, Math.round(Number(payload.discount) * 100));
         if (payload?.startDate && /^\d{4}-\d{2}-\d{2}$/.test(payload.startDate)) body.joinedOn = payload.startDate;
         if (payload?.status) {
@@ -1015,7 +1019,10 @@ export function ProtoStoreProvider({ children }) {
         } else {
           const d = new Date(`${dateStr}T12:00:00Z`);
           const dow = d.getUTCDay();
-          weekdays = [dow >= 1 && dow <= 6 ? dow : 1];
+          if (dow === 0) {
+            throw new Error('Centre is closed on Sunday. Please pick Mon–Sat.');
+          }
+          weekdays = [dow];
         }
 
         const start24 = to24hTime(payload?.startAt || payload?.start);

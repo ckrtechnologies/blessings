@@ -396,9 +396,6 @@ export default function A02Dashboard() {
               <div className={s.panel} style={{ padding: 12 }}>
                 <h3 className={s.pTitle} style={{ marginBottom: 8 }}>
                   <span>Money To-Dos &amp; Quick Actions</span>
-                  <Button size="xs" block={false} onClick={() => go('record-payment')}>
-                    Record payment
-                  </Button>
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div className={s.kv}>

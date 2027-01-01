@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
-import { IconAlertTriangle, IconArrowLeft, IconCash, IconEdit, IconFileTypePdf, IconTrash } from '@tabler/icons-react';
+import { IconAlertTriangle, IconArrowLeft, IconCheck, IconEdit, IconFileTypePdf, IconTrash } from '@tabler/icons-react';
 import { Avatar, Badge, Button, Input, Modal, StateView } from '@shared/ui';
 import useToast from '@shared/hooks/useToast';
 import { formatDate, formatINR, monthLabel } from '@shared/utils/format';
@@ -9,6 +9,7 @@ import { exportExcel, exportPdf } from '@shared/utils/exportData';
 import { getApiErrorMessage } from '@shared/utils/errorMessage';
 import DataTable from '@shared/web/DataTable';
 import PageHeader from '@shared/web/PageHeader';
+import SearchSelect from '@shared/web/SearchSelect/SearchSelect';
 import Tabs from '@shared/web/Tabs';
 import {
   useDeleteStudentMutation,
@@ -17,6 +18,7 @@ import {
   useGetStudentLedgerQuery,
   useGetStudentQuery,
   useGetTimetableQuery,
+  useUpdateStudentMutation,
 } from '../../../store/adminApi';
 import { openReceiptPdf } from '../../finance/utils/openReceiptPdf';
 import useGo from '../../../hooks/useGo';
@@ -27,9 +29,10 @@ export const meta = { id: 'A-06', title: 'Student 360', path: 'student', section
 const toRs = (paise) => Math.round(Number(paise || 0) / 100);
 const toIso = (val) => {
   if (!val) return '';
-  if (val instanceof Date) return val.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-  const str = String(val);
-  return /^\d{4}-\d{2}-\d{2}/.test(str) ? str.slice(0, 10) : str;
+  const str = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const dt = val instanceof Date ? val : new Date(str);
+  return Number.isNaN(dt.getTime()) ? str.slice(0, 10) : dt.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 };
 
 export default function A06Student360() {
@@ -40,9 +43,13 @@ export default function A06Student360() {
   const [tab, setTab] = useState('overview');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmWord, setConfirmWord] = useState('');
+  const [planOpen, setPlanOpen] = useState(false);
+  const [editDiscountRs, setEditDiscountRs] = useState('0');
+  const [studentStatus, setStudentStatus] = useState('active');
 
   const stQ = useGetStudentQuery({ id, view: 'full' }, { skip: !id });
   const [deleteStudent, { isLoading: deleting }] = useDeleteStudentMutation();
+  const [updateStudent, { isLoading: savingPlan }] = useUpdateStudentMutation();
   const ledgerQ = useGetStudentLedgerQuery(id, { skip: !id });
   const attQ = useGetStudentAttendanceQuery(id, { skip: !id });
   const ttQ = useGetTimetableQuery({ studentId: id, from: '2020-01-01', to: '2099-12-31' }, { skip: !id });
@@ -82,6 +89,7 @@ export default function A06Student360() {
         method: pay?.source ? String(pay.source).replace(/_/g, ' ').toUpperCase() : '—',
         ref: pay?.ref || '—',
         paidOn: pay?.receivedOn ? toIso(pay.receivedOn) : '',
+        recordedByName: pay?.recordedByName || '—',
         receiptNo: pay?.receiptNo || '',
         receiptId: pay?.receiptId || '',
         status: String(f.displayStatus || f.status || 'due').replace(/_/g, ' '),
@@ -100,6 +108,7 @@ export default function A06Student360() {
       source: p.source ? String(p.source).replace(/_/g, ' ').toUpperCase() : '—',
       ref: p.ref || '—',
       receivedOn: p.receivedOn ? toIso(p.receivedOn) : '',
+      recordedByName: p.recordedByName || '—',
     }));
   }, [ledgerQ.data]);
 
@@ -127,11 +136,17 @@ export default function A06Student360() {
                 <Button size="sm" block={false} variant="outline" onClick={() => go('students')}>
                   <IconArrowLeft size={15} />Back
                 </Button>
-                <Button size="sm" block={false} variant="outline" onClick={() => go(`student-edit/${st.id}`)}>
-                  <IconEdit size={15} />Edit student &amp; discount
-                </Button>
-                <Button size="sm" block={false} onClick={() => go(`record-payment?studentId=${st.id}`)}>
-                  <IconCash size={15} />Record payment
+                <Button
+                  size="sm"
+                  block={false}
+                  variant="outline"
+                  onClick={() => {
+                    setEditDiscountRs(String(discountRs));
+                    setStudentStatus(st.status || 'active');
+                    setPlanOpen(true);
+                  }}
+                >
+                  <IconEdit size={15} />Discount &amp; Status
                 </Button>
                 <Button size="sm" block={false} variant="danger" onClick={() => { setConfirmWord(''); setDeleteOpen(true); }}>
                   <IconTrash size={15} />Delete
@@ -178,20 +193,62 @@ export default function A06Student360() {
             </div>
           )}
 
-          {tab === 'intake' && (
-            <div className={s.panel}>
-              <h3 className={s.pTitle}>
-                <span>Intake &amp; Profile</span>
-                {st.enquiryId && <Button size="xs" block={false} variant="outline" onClick={() => go(`intake/${st.enquiryId}`)}>Edit intake</Button>}
-              </h3>
-              <div className={s.kv}>Gender<b>{st.gender || '—'}</b></div>
-              <div className={s.kv}>Date of Birth<b>{formatDate(st.dob)}</b></div>
-              <div className={s.kv}>Diagnosis<b>{st.intake?.diagnosis || '—'}</b></div>
-              <div className={s.kv}>Medicines<b>{st.intake?.medicines || '—'}</b></div>
-              <div className={s.kv}>Father<b>{st.intake?.fatherName || '—'} {st.intake?.fatherContact ? `(${st.intake.fatherContact})` : ''}</b></div>
-              <div className={s.kv}>Mother<b>{st.intake?.motherName || '—'} {st.intake?.motherContact ? `(${st.intake.motherContact})` : ''}</b></div>
-            </div>
-          )}
+          {tab === 'intake' && (() => {
+            const ind = st.intake || {};
+            const father = ind.father || {};
+            const mother = ind.mother || {};
+            const issues = Array.isArray(ind.issues) ? ind.issues : [];
+            const apiOrigin = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api/v1').replace(/\/api\/v1\/?$/, '');
+            const reportHref = ind.reportUrl ? (ind.reportUrl.startsWith('http') ? ind.reportUrl : `${apiOrigin}${ind.reportUrl}`) : '';
+            const fmtParent = (p, fallbackName, fallbackContact) => {
+              const nm = p.name || fallbackName;
+              const mob = p.mobile || p.phone || fallbackContact;
+              const parts = [nm, p.age ? `${p.age} yrs` : '', p.occupation || p.occ, p.place, mob].filter(Boolean);
+              return parts.length ? parts.join(' · ') : '—';
+            };
+            return (
+              <div className={s.half}>
+                <div className={s.panel}>
+                  <h3 className={s.pTitle}>
+                    <span>1. Child &amp; Health Intake</span>
+                    <Badge>View only</Badge>
+                  </h3>
+                  <div className={s.kv}>Child Name<b>{ind.childName || st.name || '—'}</b></div>
+                  <div className={s.kv}>Gender<b>{st.gender || '—'}</b></div>
+                  <div className={s.kv}>Date of Birth<b>{formatDate(st.dob)}</b></div>
+                  <div className={s.kv}>Place / Address<b>{ind.place || st.address || '—'}</b></div>
+                  <div className={s.kv}>Weight / Height<b>{ind.weightKg ? `${ind.weightKg} kg` : '—'} / {ind.heightCm ? `${ind.heightCm} cm` : '—'}</b></div>
+                  <div className={s.kv}>Child Aadhaar (last 4)<b>{ind.childAadhaarLast4 || ind.aadhaarLast4 || '—'}</b></div>
+                  <div className={s.kv}>Diagnosis<b>{ind.diagnosis || '—'}</b></div>
+                  <div className={s.kv}>Medicines<b>{ind.medicines || '—'}</b></div>
+                  <div className={s.kv}>Food Allergy Details<b>{ind.foodAllergyDetails || '—'}</b></div>
+                  <div className={s.kv}>
+                    Reported Conditions
+                    <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      {issues.length ? issues.map((c) => <Badge key={c} tone={['Fits', 'Seizures', 'Food Allergy'].includes(c) ? 'danger' : 'brand'}>{c}</Badge>) : 'None reported'}
+                    </span>
+                  </div>
+                  <div className={s.kv}>
+                    Diagnosis Report
+                    <b>{reportHref ? <a href={reportHref} target="_blank" rel="noreferrer" style={{ color: '#065f46', textDecoration: 'underline' }}>View PDF / Image</a> : '—'}</b>
+                  </div>
+                </div>
+
+                <div className={s.panel}>
+                  <h3 className={s.pTitle}>
+                    <span>2. Parents &amp; Declaration</span>
+                    <Badge>{ind.method === 'paper' ? 'Filled on paper' : ind.method === 'online' ? 'Submitted online' : 'Recorded'}</Badge>
+                  </h3>
+                  <div className={s.kv}>Father<b>{fmtParent(father, ind.fatherName, ind.fatherContact)}</b></div>
+                  <div className={s.kv}>Father Aadhaar (last 4)<b>{father.aadhaarLast4 || father.aadhaar || '—'}</b></div>
+                  <div className={s.kv}>Mother<b>{fmtParent(mother, ind.motherName, ind.motherContact)}</b></div>
+                  <div className={s.kv}>Mother Aadhaar (last 4)<b>{mother.aadhaarLast4 || mother.aadhaar || '—'}</b></div>
+                  <div className={s.kv}>Primary Login ({parentRelation})<b>{parentName} · {parentMobile}</b></div>
+                  <div className={s.kv}>Email<b>{parentEmail}</b></div>
+                </div>
+              </div>
+            );
+          })()}
 
           {tab === 'fees' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: '1 1 0%', minHeight: 0 }}>
@@ -215,14 +272,9 @@ export default function A06Student360() {
                   { key: 'paid', label: 'Paid', num: true, render: (f) => formatINR(f.paid) },
                   { key: 'balance', label: 'Balance', num: true, render: (f) => <b>{f.balance ? formatINR(f.balance) : 'Nil'}</b> },
                   { key: 'method', label: 'Mode', render: (f) => f.method },
+                  { key: 'recordedByName', label: 'Recorded By', render: (f) => f.recordedByName },
                   { key: 'receiptNo', label: 'Receipt', render: (f) => f.receiptId ? <Button size="xs" block={false} variant="outline" onClick={() => openReceiptPdf(accessToken, f.receiptId, f.receiptNo, toast)}>{f.receiptNo}</Button> : '—' },
                   { key: 'status', label: 'Status', render: (f) => <Badge>{f.status}</Badge> },
-                  {
-                    key: 'actions',
-                    label: 'Action',
-                    sort: false,
-                    render: (f) => f.balance > 0 ? <Button size="xs" block={false} onClick={() => go(`record-payment?studentId=${st.id}&feeId=${f.id}`)}>Record</Button> : '—',
-                  },
                 ]}
                 onExportCsv={() => { exportExcel(`${st.admissionNo}-ledger.csv`, ['Month', 'Due', 'Net', 'Paid', 'Balance', 'Status'], feeRows.map((f) => [monthLabel(f.monthYm), f.dueDate, f.net, f.paid, f.balance, f.status])); }}
                 onExportPdf={() => { exportPdf(`${st.name} — Fee Ledger`, ['Month', 'Due', 'Net', 'Paid', 'Balance', 'Status'], feeRows.map((f) => [monthLabel(f.monthYm), f.dueDate, f.net, f.paid, f.balance, f.status])); }}
@@ -242,6 +294,7 @@ export default function A06Student360() {
                 { key: 'amountRs', label: 'Amount', num: true, render: (r) => <b style={{ color: 'var(--color-success)' }}>{formatINR(r.amountRs)}</b> },
                 { key: 'source', label: 'Mode', render: (r) => <Badge>{r.source}</Badge> },
                 { key: 'ref', label: 'Ref / UTR', render: (r) => r.ref },
+                { key: 'recordedByName', label: 'Recorded By', render: (r) => r.recordedByName },
                 { key: 'receivedOn', label: 'Date', render: (r) => formatDate(r.receivedOn) },
                 {
                   key: 'pdf',
@@ -294,6 +347,53 @@ export default function A06Student360() {
               ]}
             />
           )}
+
+          <Modal open={planOpen} onClose={() => !savingPlan && setPlanOpen(false)} title={`Discount & Status · ${st.name}`} size="sm">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <Input
+                label="Admin Monthly Discount (₹)"
+                type="number"
+                min="0"
+                step="1"
+                value={editDiscountRs}
+                onChange={(e) => setEditDiscountRs(e.target.value)}
+              />
+              <SearchSelect
+                label="Student Status"
+                value={studentStatus}
+                onChange={setStudentStatus}
+                options={[
+                  { value: 'active', label: 'Active' },
+                  { value: 'paused', label: 'Paused' },
+                  { value: 'discharged', label: 'Discharged' },
+                ]}
+              />
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                <Button size="sm" block={false} variant="outline" disabled={savingPlan} onClick={() => setPlanOpen(false)}>Cancel</Button>
+                <Button
+                  size="sm"
+                  block={false}
+                  loading={savingPlan}
+                  disabled={savingPlan}
+                  onClick={async () => {
+                    try {
+                      await updateStudent({
+                        id: st.id,
+                        discountPaise: Math.max(0, Math.round(Number(editDiscountRs || 0) * 100)),
+                        status: studentStatus,
+                      }).unwrap();
+                      toast('Updated discount & status');
+                      setPlanOpen(false);
+                    } catch (err) {
+                      toast.error(getApiErrorMessage(err, 'Unable to update student'));
+                    }
+                  }}
+                >
+                  <IconCheck size={14} />Save
+                </Button>
+              </div>
+            </div>
+          </Modal>
 
           <Modal open={deleteOpen} onClose={() => !deleting && setDeleteOpen(false)} title="Permanently Delete Student" size="sm">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

@@ -108,10 +108,6 @@ export default function RecordFeeModal({ open, onClose, fee, student, onOpenRece
       toast.error('Enter a valid amount greater than ₹0');
       return;
     }
-    if (maxBalance > 0 && parsedAmount > maxBalance) {
-      toast.error(`Amount cannot exceed remaining balance (${formatINR(maxBalance)})`);
-      return;
-    }
     if (mode === 'upi_qr' && !reference.trim()) {
       toast.error('Enter the UPI / UTR transaction reference');
       return;
@@ -251,11 +247,11 @@ export default function RecordFeeModal({ open, onClose, fee, student, onOpenRece
                 <Input
                   label="Amount (₹)"
                   type="number"
-                  min="1"
-                  max={maxBalance || undefined}
-                  step="1"
+                  min="0.01"
+                  step="0.01"
                   value={amountRs}
                   onChange={(e) => setAmountRs(e.target.value)}
+                  hint={parsedAmount > maxBalance ? `Overpayment of ${formatINR(Number((parsedAmount - maxBalance).toFixed(2)))} will be recorded` : undefined}
                   required
                 />
                 <Input

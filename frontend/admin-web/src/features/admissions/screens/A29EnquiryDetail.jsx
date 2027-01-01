@@ -74,11 +74,6 @@ export default function A29EnquiryDetail() {
                   <Button size="sm" block={false} variant="outline" onClick={() => go(`intake/${e.id}`)}>
                     <IconClipboardText size={15} />Intake Form
                   </Button>
-                  {e.status !== 'admitted' && (
-                    <Button size="sm" block={false} onClick={() => go(`admit?enquiryId=${e.id}`)}>
-                      <IconUserPlus size={15} />Admit Student
-                    </Button>
-                  )}
                 </span>
               }
             />
@@ -96,24 +91,10 @@ export default function A29EnquiryDetail() {
                 <div className={s.kv}>Concern<b>{e.concern}</b></div>
                 <div className={s.kv}>Source<b>{e.source}</b></div>
                 <div className={s.kv}>Logged<b>{formatDate(e.createdAt)}</b></div>
-                {e.status !== 'admitted' && (
-                  <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-                    <Button size="xs" block={false} variant="outline" disabled={patching} onClick={() => handleStage('follow_up')}>Mark Follow Up</Button>
-                    <Button size="xs" block={false} variant="danger" disabled={patching} onClick={() => handleStage('not_interested')}>Not Interested</Button>
-                  </div>
-                )}
               </div>
 
               <div className={s.panel}>
                 <h3 className={s.pTitle}>Interaction Log ({interactions.length})</h3>
-                <form onSubmit={handleAddNote} style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-                  <div style={{ flex: 1 }}>
-                    <Input placeholder="Log call summary or follow-up note…" value={note} onChange={(ev) => setNote(ev.target.value)} />
-                  </div>
-                  <Button type="submit" size="sm" block={false} loading={adding} disabled={adding || !note.trim()}>
-                    <IconSend size={14} />Add
-                  </Button>
-                </form>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {interactions.length === 0 ? (
                     <p className={s.muted} style={{ margin: 0 }}>No interactions logged yet.</p>

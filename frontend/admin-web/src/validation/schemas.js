@@ -54,7 +54,7 @@ export const FeeSlabsSchema = z.object({
   slabs: z
     .array(
       z.object({
-        hours: z.number().min(1).max(6),
+        hours: z.number().min(0.5, 'Minimum 0.5 hr/day').max(8, 'Maximum 8 hrs/day'),
         monthlyPaise: z.number().int().positive('Slab fee must be positive'),
       })
     )

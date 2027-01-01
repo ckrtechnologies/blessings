@@ -120,22 +120,15 @@ export default function A03Enquiries() {
             render: (e) => (
               <span style={{ display: 'inline-flex', gap: 6 }}>
                 <Button size="xs" block={false} variant="outline" onClick={(ev) => { ev.stopPropagation(); go(`enquiry/${e.id}`); }}>
-                  Open
+                  View
                 </Button>
-                {e.status !== 'admitted' && e.status !== 'converted' && (
-                  <Button size="xs" block={false} onClick={(ev) => { ev.stopPropagation(); go(`admit?enquiryId=${e.id}`); }}>
-                    <IconUserPlus size={13} />Admit
-                  </Button>
-                )}
               </span>
             ),
           },
         ]}
         toolbar={
           <>
-            <Button size="sm" block={false} onClick={() => setOpen(true)}>
-              <IconPlus size={15} />Log enquiry
-            </Button>
+            <Badge>View only</Badge>
             <label className={s.search}>
               <IconSearch size={16} />
               <input placeholder="Search child, parent, mobile or code…" value={term} onChange={(e) => setTerm(e.target.value)} />
@@ -158,29 +151,6 @@ export default function A03Enquiries() {
         onExportCsv={() => { exportExcel('blessings-enquiries.csv', hdrs, rws); toast('Exported enquiries to CSV'); }}
         onExportPdf={() => { if (!exportPdf('Blessings — Enquiries', hdrs, rws)) toast.error('Allow popups to export PDF'); }}
       />
-
-      <Modal open={open} onClose={() => setOpen(false)} title="Log New Enquiry" size="md">
-        <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }}>
-            <Input label="Child Name" value={form.childName} onChange={(e) => setForm({ ...form, childName: e.target.value })} error={errs.childName} required />
-            <Input label="Age (yrs)" type="number" min="0" max="25" value={form.childAge} onChange={(e) => setForm({ ...form, childAge: e.target.value })} error={errs.childAge} required />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <Input label="Parent Name" value={form.parentName} onChange={(e) => setForm({ ...form, parentName: e.target.value })} error={errs.parentName} required />
-            <Input label="Mobile (10 digits)" value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} error={errs.mobile} required />
-          </div>
-          <Input label="Primary Concern" value={form.concern} onChange={(e) => setForm({ ...form, concern: e.target.value })} error={errs.concern} required />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <SearchSelect label="Source" value={form.source} onChange={(val) => setForm({ ...form, source: val })} options={SOURCE_OPTS} />
-            <Input label="Follow-up Date (optional)" type="date" value={form.followUpOn} onChange={(e) => setForm({ ...form, followUpOn: e.target.value })} error={errs.followUpOn} />
-          </div>
-          <Input label="Notes (optional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} error={errs.notes} />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <Button type="button" size="sm" block={false} variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" size="sm" block={false} loading={saving} disabled={saving}>Save Enquiry</Button>
-          </div>
-        </form>
-      </Modal>
     </>
   );
 }

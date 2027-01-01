@@ -182,13 +182,9 @@ export default function FD15Admission() {
 
   const slabOptions = useMemo(() => {
     if (!feeSlabs.length) return [];
-    const byH = new Map(feeSlabs.map((x) => [Number(x.hours), Number(x.fee || 0)]));
-    const unitFee = byH.get(1) || Number(feeSlabs[0]?.fee || 0);
-    const steps = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
-    return steps.map((h) => ({
-      hours: h,
-      fee: byH.has(h) ? byH.get(h) : Math.round(unitFee * h),
-    }));
+    return [...feeSlabs]
+      .map((x) => ({ hours: Number(x.hours), fee: Number(x.fee || 0) }))
+      .sort((a, b) => a.hours - b.hours);
   }, [feeSlabs]);
   const fee = (slabOptions.find((x) => Number(x.hours) === Number(slab)) || slabOptions[0] || { fee: 0 }).fee;
   const netFee = Math.max(0, fee - (Number(disc) || 0));

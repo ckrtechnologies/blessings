@@ -46,14 +46,6 @@ export function createPaymentsService(repo = paymentsRepository, { feesService =
         throw new NotFound('NOT_FOUND', 'Fee record not found');
       }
 
-      const balancePaise = Math.max(0, Number(fee.amountPaise) - Number(fee.paidPaise || 0));
-      if (balancePaise > 0 && input.amountPaise > balancePaise) {
-        throw new Unprocessable(
-          'AMOUNT_EXCEEDS_BALANCE',
-          `Amount exceeds remaining fee balance (${balancePaise} paise)`
-        );
-      }
-
       const ref =
         input.source === 'cash'
           ? input.registerRef || `CASH-${input.receivedOn.replace(/-/g, '')}-${randomUuid().slice(0, 6).toUpperCase()}`

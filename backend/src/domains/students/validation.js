@@ -48,7 +48,7 @@ export const admitStudentBody = z.object({
     )
     .default([]),
   plan: z.object({
-    hoursPerDay: z.number().min(1).max(6),
+    hoursPerDay: z.number().min(0.5).max(8),
     discountPaise: z.number().int().min(0).default(0),
     joinedOn: z
       .string()
@@ -62,7 +62,7 @@ export const updateStudentBody = z.object({
   dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').optional(),
   gender: z.enum(['boy', 'girl', 'other']).optional(),
   address: z.string().trim().max(300).optional().nullable(),
-  hoursPerDay: z.number().min(1).max(6).optional(),
+  hoursPerDay: z.number().min(0.5).max(8).optional(),
   discountPaise: z.number().int().min(0).optional(),
   joinedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').optional(),
   status: StudentStatusEnum.optional(),

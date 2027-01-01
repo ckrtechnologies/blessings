@@ -24,7 +24,7 @@ export default function FD14EnquiryDetail() {
   const { '*': id } = useParams();
   const go = useGo();
   const toast = useToast();
-  const { enquiries, appointments, intakeStatus, ownerAvailability, specialities: therapyTypes, therapists, updateEnquiryStage, addEnquiryInteraction, bookEnquiryAppointment, admitStudent } = useProtoStore();
+  const { enquiries, appointments, intakeStatus, ownerAvailability, specialities: therapyTypes, therapists, feeSlabs, updateEnquiryStage, addEnquiryInteraction, bookEnquiryAppointment, admitStudent } = useProtoStore();
 
   const e = useMemo(() => enquiries.find((x) => x.id === id) || enquiries[0], [enquiries, id]);
   const { data: liveInteractions } = useGetEnquiryInteractionsQuery(e?.id, { skip: !e?.id });
@@ -173,7 +173,7 @@ export default function FD14EnquiryDetail() {
         <Section title="Admission details" desc={`${e.child} (${e.age} yrs) · ${e.parent} · ${e.phone}`}>
           <SearchSelect label="Primary therapy" value={admitForm.therapy} onChange={(v) => setAdmitForm((f) => ({ ...f, therapy: v }))} options={therapyTypes.map((t) => ({ value: t.id, label: t.name }))} />
           <SearchSelect label="Assigned therapist" value={admitForm.therapistId} onChange={(v) => setAdmitForm((f) => ({ ...f, therapistId: v }))} options={therapists.map((t) => ({ value: t.id, label: t.name, sub: t.speciality }))} />
-          <SearchSelect label="Hours per day" value={admitForm.hours} onChange={(v) => setAdmitForm((f) => ({ ...f, hours: v }))} options={['1', '1.5', '2', '2.5', '3', '4', '5', '6'].map((h) => ({ value: h, label: `${h} hrs/day` }))} />
+          <SearchSelect label="Hours per day" value={admitForm.hours} onChange={(v) => setAdmitForm((f) => ({ ...f, hours: v }))} options={(feeSlabs.length ? feeSlabs : [{ hours: 1 }]).map((sl) => ({ value: String(sl.hours), label: `${sl.hours} hrs/day` }))} />
           <SearchSelect label="Parent relation" value={admitForm.relation} onChange={(v) => setAdmitForm((f) => ({ ...f, relation: v }))} options={['Mother', 'Father', 'Guardian'].map((r) => ({ value: r, label: r }))} />
           <Full><Input label="Area" value={admitForm.area} onChange={(ev) => setAdmitForm((f) => ({ ...f, area: ev.target.value }))} /></Full>
         </Section>
